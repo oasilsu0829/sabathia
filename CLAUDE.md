@@ -38,7 +38,7 @@
 
 ## 현재 상태
 - [x] 코드 작성, 로컬 검증 완료 (API, cron, 푸시 암호화는 http_ece로 복호화 확인, VAPID JWT 서명 검증)
-- [x] D1 `jarvis-db` 생성, 테이블 생성 완료. ID는 `wrangler.toml`에 반영됨
+- [x] D1 `sabathia`(예전 이름 jarvis-db, id 985e94ca…) 생성, 테이블 생성 완료. ID는 `wrangler.toml`에 반영됨
 - [x] **배포 완료: https://sabathia.oasilsu0829.workers.dev** (Project name `sabathia`, 브랜치는 위 기본 브랜치. Build command는 비우고 Deploy command는 `npx wrangler deploy`)
 - [ ] 배포 주소의 `/keys.html`에서 키 생성 → Worker Settings에 Secret 등록: `VAPID_PUBLIC`, `VAPID_PRIVATE_JWK` (완료)
 - [ ] 폰 크롬에서 Sabathia 설치 → 15577·어원 단어의 온라인 저장에서 예전 ID로 연결 (Firestore 키는 도메인 제한이 없어 새 주소에서도 동작 확인함)
@@ -80,25 +80,54 @@ public/exam/        시험대비 (EXM-08, 2026-11-10). 2026 1학년 2학기 기�
 public/music/index.html  음악은 별도 앱 T/L/L(저장소 oasilsu0829/tll, https://tll.oasilsu0829.workers.dev)로 옮김(2026-11-13).
                     이 페이지는 처음 한 번 이 기기의 music.*·mag.* (토큰 제외)를 #from= 에 담아 넘기고, 그 뒤엔 그냥 넘긴다(tll.moved).
                     /deck/·/music/<파일>은 Worker가 새 주소로 301, /api/music/* 은 410. T/L/L은 Sabathia와 연결 없는 독자 앱(사용자 결정): 홈 아이콘 없음, D1도 따로(tll-db). jarvis-db의 music.*·jam_q는 T/L/L이 한 번 복사해 간 뒤 안 씀
-public/decide/      판단 (DEC-09, 2026-11-18). Sabathia Decision Engine v1.0 명세(sabathiaWS 저장소에서 만든 MVP를 옮김). 규칙 기반, AI 호출 없음
-                    - engine/: 순수 모듈(time·config·planner·capacity·simulate·decide). test/decide.mjs(명세 §11 완료 기준 + 어댑터)
+public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 → 2026-12-17부터 이쪽이 유일한 기준). 규칙 기반 판단, AI 호출 없음
+                    - 2026-12-17 사용자 결정: 예전 판단 화면(/decide/ index.html·app.js)과 홈 아이콘(DEC-09)을 지움. /decide/·/decide 는 Worker가 /decide/ws 로 302. WS만 남음(따로 설치하는 PWA)
+                    - sabathiaWS 저장소는 정리함: 코드 전부 지우고 예전 Pages 주소(/, /ws/)를 이쪽으로 넘기는 페이지 + 옛 서비스 워커 정리만 남김. "둘 다 고칠 것"은 이제 없음(boot.js 머리 주석에 그 문구가 남아 있음)
+                    - engine/: 순수 모듈(time·config·planner·capacity·simulate·decide). test/decide.mjs(명세 §11 완료 기준 + 어댑터). 엔진·sources.js·compute()는 화면 개편과 무관하게 그대로
                     - sources.js: 다른 앱 기록을 읽기만 한다. 15577 blockplanner.v1(블록 = 작업, 문풀은 est·정리/인강은 dur, 사용자가 누른 progress만 반영, 고정 블록은 날짜별로 펼침·자습/schoolOff 반영, log로 과목별 오차 보정 5건부터, D-day가 시험이면 시험 집중), /api/events(시각+끝 시각 일정 = 바쁜 시간, 할 일·마감 = 마감 목록. 예상 시간을 넣거나 15577 블록과 연결해야 계산에 들어감), projects.v1(진행 중 프로젝트의 다음 단계, 예상 60분 임시), exam.v1(이번 주 남은 할 일 수 = 과목 필요도. 주차 날짜는 /exam/ WEEKS와 같이 바꿀 것)
-                    - 이 앱의 저장은 decide.v1 하나: settings(요일별 기상·취침, 시험 목록 기본 2학기 기말 12/10, 지연 분, 기준), ov(항목별 마감 연결·남은 시간·종류·예상 시간), log(남은 시간 수정: 일정 비용과 학습(개념 확인)을 따로)
-                    - 완료·진행률·블록 시간은 15577에서 바꾼다(여기서 15577 기록을 쓰지 않음). 홈 아이콘 보고 Sabathia.report('decide', {mode, badge=마감 위험 수})
-                    - ws.html·ws.js (2026-11-18): 같은 buildState·decide 결과를 WS 창 화면(NOW·TODAY·DEADLINES·PLANNER, 정돈/자유 모드)으로 그린다. 읽기 전용, 시작·완료는 15577, 마감은 일정 앱. 기존 화면 제목 옆 'WS 화면' 링크
-                    - WS 최종 UI(2026-11-19, Claude Design 인계): 첫 화면은 창 4개 닫힘 + '지금 할 일'(누르면 사라짐). 코로나 일정 시계(타임라인)는 2026-11-19 사용자 요청으로 Sabathia에서 지우고 '지금 할 일' 글자를 크게 키움(가로 제목 최대 176px). sabathiaWS ws/에는 시계가 아직 있음 독은 NOW·TODAY·DEADLINES·PLANNER. 같은 화면이 sabathiaWS 저장소 ws/에도 있다(둘 다 고칠 것)
-                    - 화면 비율(2026-11-19): 무대 크기를 화면에 맞춘다(ws.js measure). f-wide 가로(두 줄, 높이 640~1100 기준으로 배율), f-tall 세로 태블릿·f-phone 폰(<600)은 창을 한 줄로 쌓고 페이지 스크롤, 창 높이는 내용만큼(STACK 상한). 폰은 자유 모드·창 끌기 없음
+                    - decide.v1(settings: 요일별 기상·취침·시험 목록·지연 분·기준, ov: 항목별 마감 연결·남은 시간·종류·예상 시간)은 WS가 읽기만 한다. 고치던 화면(예전 판단)을 지워서 지금은 화면에서 바꿀 곳이 없음(기본값 사용). 필요하면 WS에 설정 시트를 새로 만들 것
+                    - 완료·진행률·블록 시간은 15577에서, 마감은 일정 앱에서 바꾼다(WS는 15577 기록을 쓰지 않음)
+                    - 화면 = 가로로 넘기는 슬라이드 4장(2026-12-17, 시안 https://claude.ai/artifact/DGkXQJc6XRmgYQX6JMDhuG): NOW → TODAY → DEADLINES → PLANNER(순서 고정). 창 관리(접기·크게 보기·닫기·정돈/자유 모드·끌기·독·scrim·첫 화면 안내 #brief)는 전부 없앰
+                      .sl-rail(overflow-x:auto, scroll-snap x mandatory, 슬라이드마다 snap center·snap-stop always). 슬라이드 폭 --sw: 가로·세로 태블릿 min(860px, 100vw-120px), 폰(<600) 100vw-40px. 양옆 여백 = (화면-폭)/2 라서 지금 슬라이드 = scrollLeft / (폭+간격) 반올림
+                      지금 슬라이드만 .cur, 나머지는 opacity .4 · scale .96. 옆 슬라이드를 누르면 그쪽으로. 슬라이드 안(.wb)만 세로 스크롤(overscroll contain)
+                      아래 위치 표시(.sl-pips): 막대 4개 + 이름(폰은 지금 것만), DEADLINES에 마감 위험 수(R.risks.exp.length) 빨간 숫자. 누르면 smooth 이동(동작 줄이기면 즉시) + pushState
+                      주소 ?v=now|today|dl|pl. 넘길 때 replaceState, 위치 표시 누를 때만 pushState(뒤로가기 = 이전 슬라이드). 해시(#city·#noboot)는 건드리지 않음. 첫 화면은 항상 NOW(?v=dl로 열어도)
+                      PC: 휠 세로 굴림 = 슬라이드 안을 먼저 내리고 끝이면 한 장 이동(300ms 관성 무시, 450ms 간격). ←/→, 1–4 키. Esc = PLANNER 편집 닫기
+                      터치: 처음 움직임이 세로면 손 뗄 때까지 .ylock(가로 넘기기 잠금) — 세로 스크롤 중 옆으로 안 넘어가게
+                      CSS 클래스 이름 주의: .rail(마감 줄 색 막대)·.pips(NOW 15분 칸)·.strip·.track 은 원래 있던 이름이라 슬라이드 쪽은 .sl-rail·.sl-pips
+                    - NOW 슬라이드 맨 위 = '지금 할 일' 제목(예전 #brief 내용: R.card.title·message + 다른 공부에 쓸 시간). NOW만 밝은 유리 카드
+                    - TODAY = Remainbar(2026-12-17, sabathiaWS 11/26 변경을 옮김): 큰 숫자 = 취침 전 다른 공부에 쓸 예상 시간 = 남은 가용 시간 - 오늘 남은 15577 블록 - 블록 밖에 더 필요한 숙제(엔진 today_.work.exp 중 블록 몫을 뺀 것). progress 막대 + 범례 3개(ws.js remainOf). 예전 1시간 타일은 없앰
+                    - '안하면 병신'(must.js, 닫을 때 확인·나갈 때 알림)은 2026-12-17 사용자 결정으로 지움(sabathiaWS 11/26과 같게). localStorage sabathia.ws.must 는 남아 있어도 안 씀
                     - 배경(2026-11-19 사용자 요청 'Unsplash에서 하나'): bg.webp = Unsplash aHQMMwWUdWE(ran liwen, 밤하늘 아래 설산과 호수, 2732px webp 47KB). 주소 끝 #city 면 예전 도시 24시간
                     - 예전 배경 city.js(#city 일 때만): 같은 도시 2시간 간격 사진 12장(city/00.webp … 22.webp, 옆으로 누운 원본을 CSS가 회전)을 지금 시각에 맞춰 두 장씩 섞는다. #city=14 로 미리보기. sw.js가 /decide/city/ 를 따로 캐시(sabathia-city-1, 처음 볼 때 받음)
-                    - PLANNER 창 = 진짜 15577(2026-11-19, 사용자가 시안 C 고름): 평소엔 요약, 블록을 누르면 창을 크게 열고 iframe /plan/?embed=1 에서 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·크게 보기 해제로 돌아감. 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다(사본 늘리지 말 것). 창 안 15577은 밝은 그대로(사용자 결정)
+                    - PLANNER = 진짜 15577(2026-11-19 시안 C): 평소엔 요약, 블록을 누르면 PLANNER 슬라이드 안에서 iframe /plan/?embed=1 의 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·Esc로 닫음. 여는 동안 넘기기 잠금(.sl-rail.locked = overflow-x hidden, 위치 표시·키도 막고 안내). 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다. 안의 15577은 밝은 그대로(사용자 결정)
                     - /plan/?embed=1: Sabathia 줄·전체 화면 버튼 숨김, 큰 날짜 줄임. 같은 주소에서 온 메시지만 받음
-                    - '안하면 병신' 창(2026-11-19 사용자 요청): 오늘 꼭 할 일 체크리스트. must.js(sabathiaWS ws/must.js와 같은 파일, 테스트는 그쪽 tests/ws-must.test.js). 저장 localStorage sabathia.ws.must(기기마다). 매일 항목은 날마다 다시, 한 번 항목은 끝낸 다음 날 지움. 정돈 모드 가로 = 오른쪽 맨 위(높이 30%), 세로·폰 = NOW 다음
-                      닫을 때: 남은 게 있으면 beforeunload 확인 창(컴퓨터 브라우저만, 문구는 브라우저가 정함). 아이폰·아이패드 사파리는 닫기를 막을 수 없어서 화면을 떠날 때(visibilitychange·pagehide) 알림(켜야 함, 홈 화면 앱 + 권한, 30분에 한 번). 실기기 확인 안 함
-                    - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage)로. 열 때마다 나온다. 탭 없이 바로 재생. 소리는 자동 재생을 시도하고, 막히면(사파리는 항상 막음) 부팅 중 첫 터치 때 그 위치부터 재생(2026-11-20). #noboot 이면 건너뜀. sabathiaWS ws/boot.js와 같은 파일
-                    - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS)를 쓴다. 예전엔 Sabathia 매니페스트를 써서 폰에 설치하면 홈이 열렸음. 아이콘은 리퀴드 글라스 남색 아이콘 그대로(decide/ws-icon-*.png = public/icon-*.png 사본, 사용자: "어두운 버전 = 원래 만든 리퀴드 글라스", 2026-11-21). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
-                    - 아직 동기화 없음(기기마다 decide.v1). 홈 앱 격자 9번째라 셋째 줄에 혼자 있음(배치는 사용자에게 물을 것)
+                    - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
+                    - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
+                    - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
+                    - 동기화 없음(기기마다 decide.v1)
+                    - 오늘 · 이번 주 슬라이드(2026-12-17, 사용자 요청): 슬라이드 6장 = 오늘 → 이번 주 → NOW → TODAY → DEADLINES → PLANNER, 첫 화면 = 오늘. ?v=brief|week, 키 1–6
+                      brief.js가 /api/today·/api/week 를 읽는다(쓰지 않음, 기기에 저장하지 않음, 10분마다·돌아올 때 다시). 위 = 오늘 일정(하루 띠 06–24 + 시간순 줄, 종일 먼저, 진행 중·다음 = 파랑, 겹침 = 빨강), 아래 = 브리프 마크다운(작은 안전 렌더러: 전부 이스케이프, 링크는 http(s)만). 데이터 없으면 '아직 오늘 브리프가 없어요'
+                      종류(kind) 표시: 학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색(디자인 언어가 파랑·빨강 외 색을 막아서 회색 단계로 나눔)
+                      ?date=YYYY-MM-DD 로 그날을 오늘로 보고 확인(API도 같은 꼬리). test/brief.mjs
+                    - Morning Brief 슬라이드(2026-12-17, 사용자 요청 '새 윈도우'): 슬라이드 7장 = 오늘 → Morning Brief → 이번 주 → NOW → TODAY → DEADLINES → PLANNER. ?v=news, 키 2(1–7)
+                      news.js가 /api/news 를 읽는다(쓰지 않음, 메모리에만, 30분마다·돌아올 때 다시). 과학 뉴스 카드(보통 5장): 이미지 · 번호 · 제목(세리프) · 요약 · '왜 흥미로운가' 칸 · 출처 링크(파랑, 새 창)
+                      카드도 유리(슬라이드와 같은 빛 테두리 + 뒤 흐림 14px). 첫 카드는 전체 폭(슬라이드 640px 이상이면 사진 왼쪽), 나머지는 격자. 이미지가 없거나 못 받으면 큰 외곽선 번호만
+                      데이터 없으면 '아직 오늘 브리핑이 없어요', cards_json이 깨졌으면 '형식이 맞지 않아'. test/news.mjs
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
+src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
+                    표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
+                    migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
+src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date PK, cards_json, updated_at)를 읽기만 한다. 날짜는 Asia/Seoul, ?date= 확인용
+                    cards_json = 카드 배열(또는 {cards:[…]}). 카드 {title, summary, why, source:{name,url}, image:{url,alt,credit}}. 비슷한 이름(headline, why_interesting, source_name/url, image_url)도 받음
+                    서버가 모양을 맞추고 링크·이미지는 http(s)만 남김. 제목 없는 카드는 버림. /api/today·week 처럼 늘 잠금
+                    migrations/0002_news_briefs.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
+src/lock.js         잠금(2026-12-17): Worker secret WS_CODE. /lock 에서 맞히면 HMAC 서명 쿠키 sab_lock(HttpOnly·Secure·Lax, 180일). 틀리면 IP마다 15분에 10번(lock_try)
+                    잠그는 곳(/api/news 포함): /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
+                    /api/* 는 Bearer API_TOKEN 또는 쿠키. WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열림(단 /api/today·week 는 늘 닫힘). /lock?out=1 = 이 기기 잠그기
+                    sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [코드 입력]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저
+                    Cloudflare Access는 대시보드(Zero Trust)에서만 켤 수 있어 이 방식으로 함. 쓰려면 Access를 켜고 이 잠금은 그대로 둬도 됨
 src/index.js        /api/* 라우터: API_TOKEN 확인(/api/vapid 제외) → 테이블 준비 → events / projects / notify. scheduled() 1분 cron은 notify.tick()
 src/util.js         json·httpError·readBody·authorized, ensureTables(모든 테이블을 첫 요청·첫 cron 때 자동 생성)
 src/notify.js       알림: /api/subscribe·unsubscribe·test, /api/notify(설정), /api/repeats(반복 알림), /api/reminders(한 번짜리, 화면 없음)
@@ -129,6 +158,7 @@ test/               notify.mjs(알림 고르기), merge.mjs(장부 합치기), e
   - 홈: 오늘 시각 있는 일이 없으면 '다음' 칸(폰)·다음 줄(가로)에 장부의 다음 할 일. 세로 화면 '오늘 할 일'에는 날짜 없는 다음 할 일 3개(today.js projects())
 - 장부 동기화(2026-11-10): 이 기기 저장(projects.v1)이 먼저, 고치면 1.5초 뒤 /api/projects/sync. 예시 프로젝트는 demo: true 라 올리지 않고 진짜 프로젝트가 생기면 사라짐. 지운 것은 projects.gone, 마감(due)은 일정에 id prj-<id> 마감으로 올림(dueSynced로 한 번만), 일정에서 지울 것은 projects.evdel
 - 백업: 장부·수업 녹음 화면의 내보내기/가져오기(.json)
+- Worker 'ws'(Cloudflare)는 sabathiaWS 저장소의 예전 배포(ws.oasilsu0829.workers.dev). WS 기준은 이 저장소 /decide/ws. sabathiaWS 정리 브랜치를 병합하면 그쪽은 이 주소로 넘기는 페이지만 남는다
 - 토큰 이름은 API_TOKEN 하나(keys.html·gen-keys도 이 이름). 주소·토큰은 일정 앱 설정의 sab.base·sab.token을 홈·장부가 같이 읽는다
 - 일정 묶음(2026-11-08): 오늘·일정 탭 위에 요약 3칸 + 묶음 카드 3개(보고서 제출 / 학교 수행 / 학원 수행). 일정마다 `cat`(report·school·academy·none, D1 열은 첫 요청 때 ALTER로 추가). 비어 있으면 제목·메모로 짐작(학원 → 학원 수행, 보고서|리포트|레포트 → 보고서, 수행 → 학교 수행). 묶음에 든 할 일은 아래 '할 일' 목록에서 빠지고, 마감·일정은 타임라인에도 남는다. 상세 시트에서 묶음을 바꾸면 바로 저장
 - /api/* 전체(/api/vapid 제외)는 Worker에 secret `API_TOKEN`이 있으면 Bearer 토큰 필요. OpenClaw는 PC 사용자 환경 변수 SABATHIA_TOKEN으로 읽는다(토큰을 채팅·설정 파일에 쓰지 않기)

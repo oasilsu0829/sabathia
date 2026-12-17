@@ -8,8 +8,9 @@
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
     "keys": "node scripts/gen-keys.mjs",
-    "db:local": "wrangler d1 execute jarvis-db --local --file=schema.sql",
-    "db:remote": "wrangler d1 execute jarvis-db --remote --file=schema.sql"
+    "db:local": "wrangler d1 execute sabathia --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute sabathia --remote --file=schema.sql",
+    "db:migrate": "wrangler d1 migrations apply sabathia --remote"
   },
   "keywords": [],
   "author": "",

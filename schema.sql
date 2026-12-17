@@ -58,3 +58,30 @@ CREATE TABLE IF NOT EXISTS jam_q (
   at    INTEGER NOT NULL,
   kind  TEXT NOT NULL DEFAULT ''  -- '' 곡 넣기, 'ctl' 참가자 조작(q = 'next:-1' 등)
 );
+
+-- WS '오늘' 슬라이드(2026-12-17, migrations/0001_brief_calendar.sql). 외부(Claude)가 채우고 Worker는 읽기만
+CREATE TABLE IF NOT EXISTS briefs (
+  date       TEXT PRIMARY KEY,  -- 'YYYY-MM-DD' (KST)
+  body_md    TEXT NOT NULL,     -- 마크다운 본문
+  updated_at TEXT NOT NULL
+);
+-- 구글 캘린더 사본. 위 events(Sabathia 일정)와 다른 표
+CREATE TABLE IF NOT EXISTS gcal_events (
+  id         TEXT PRIMARY KEY,  -- 구글 캘린더 이벤트 id
+  date       TEXT NOT NULL,     -- 'YYYY-MM-DD' (KST)
+  start      TEXT,              -- 'HH:MM', 종일이면 NULL
+  "end"      TEXT,
+  title      TEXT NOT NULL,
+  location   TEXT,
+  kind       TEXT,              -- school / academy / plan 등
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gcal_events_date ON gcal_events (date);
+-- 잠금 코드 틀린 횟수(주소별, 15분)
+CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL);
+-- WS 'Morning Brief' 슬라이드(2026-12-17, migrations/0002_news_briefs.sql). 외부(Claude)가 채우고 Worker는 읽기만
+CREATE TABLE IF NOT EXISTS news_briefs (
+  date       TEXT PRIMARY KEY,  -- 'YYYY-MM-DD' (KST)
+  cards_json TEXT NOT NULL,     -- 카드 배열 JSON: [{title, summary, why, source:{name,url}, image:{url,alt,credit}}]
+  updated_at TEXT NOT NULL
+);

@@ -1,26 +1,21 @@
 import { mountCity } from './city.js';
-// 판단 · WS 화면. 기존 판단(/decide/)과 같은 데이터(sources.js: 15577·일정·장부·시험대비)와 같은 엔진(engine/decide.js)을 쓰고,
-// 화면만 WS 창(NOW · TODAY · DEADLINES · PLANNER)으로 그린다. 저장값은 읽기만 한다(decide.v1 보정은 기존 화면에서).
+// 판단 · WS 화면. 데이터(sources.js: 15577·일정·장부·시험대비)를 엔진(engine/decide.js)으로 계산하고,
+// 화면은 가로로 넘기는 슬라이드 7장(오늘 · Morning Brief · 이번 주 · NOW · TODAY · DEADLINES · PLANNER)으로 그린다(2026-12-17). 저장값은 읽기만 한다.
+// 오늘·이번 주는 brief.js가 /api/today·/api/week(외부가 채우는 D1 briefs·gcal_events)를 읽어 그린다.
 import { decide } from './engine/decide.js';
 import { DEFAULT_SETTINGS } from './engine/config.js';
 import { remainingOf, estimateOf } from './engine/planner.js';
 import { fmtTime, fmtDur, toDateStr, addDays, daysBetween, weekdayOf, weekdayLabel, roundTo } from './engine/time.js';
 import { buildState } from './sources.js';
-import * as MU from './must.js';
+import { mountBrief } from './brief.js';
+import { mountNews } from './news.js';
 
 // ---------- Icons ----------
 const P = {
   chevron: '<path d="M6 9l6 6 6-6"/>',
-  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
-  shrink: '<path d="M4 14h6v6M20 10h-6V4M10 14l-6.5 6.5M14 10l6.5-6.5"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  grid: '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
-  free: '<rect x="3.5" y="4.5" width="10" height="8"/><rect x="10.5" y="11.5" width="10" height="8"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const ic = (n, s = 16) =>
@@ -73,7 +68,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dur = (m) => fmtDur(Math.max(0, Math.round(m)));
 const r5 = (v) => Math.max(5, roundTo(v, 5));
-const hmShort = (m) => `${Math.floor(m / 60)}:${String(Math.round(m) % 60).padStart(2, '0')}`;
 const SUBJ_COLOR = { math: 'var(--math)', korean: 'var(--kor)', english: 'var(--eng)', science: 'var(--eng)', other: 'var(--school)' };
 const taskOf = (id) => STATE.tasks.find((t) => t.id === id);
 const ddayTxt = (d) => (d == null ? '' : d < 0 ? '지남' : d === 0 ? '오늘' : d === 1 ? '내일' : `D-${d}`);
@@ -112,141 +106,9 @@ function judgeDeadline(d) {
 }
 
 // ---------- UI state ----------
-const TOP = 76, PAD = 20, GAP = 12, HEAD = 48;
-// 화면 모양 (2026-11-19): 예전엔 1366×1024(패드 가로) 무대를 폭에 맞춰 줄이기만 했다.
-// 이제 무대 크기를 화면 비율에 맞춘다. wide = 가로 화면(두 줄 배치), tall = 세로 태블릿, phone = 폰(한 줄로 쌓고 아래로 스크롤).
-let W = 1366, H = 1024, VH = 1024, FORM = 'wide', scale = 1;
-function measure() {
-  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight || vw;
-  if (vw >= vh * 1.05) {
-    FORM = 'wide';
-    scale = Math.min(vw / 1100, vh < 640 ? vh / 640 : vh > 1100 ? vh / 1100 : 1);
-  } else {
-    FORM = vw < 600 ? 'phone' : 'tall';
-    scale = Math.min(1, vw / (FORM === 'phone' ? 360 : 600));
-  }
-  W = Math.round(vw / scale); VH = Math.round(vh / scale); H = VH;
-}
-measure();
-const ids = ['now', 'must', 'today', 'dl', 'pl'];
-const NAMES = { now: 'NOW', must: '안하면 병신', today: 'TODAY', dl: 'DEADLINES', pl: 'PLANNER' };
-const freeDefault = () => {
-  if (FORM !== 'wide') {
-    const w = Math.min(W - PAD * 2 - 42, 640), h = Math.max(320, Math.min(560, VH - TOP - 200));
-    return Object.fromEntries(ids.map((id, i) => [id, { x: PAD + i * 14, y: TOP + 12 + i * 46, w, h }]));
-  }
-  const sx = W / 1366, sy = H / 1024, r = (x, y, w, h) => ({ x: Math.round(x * sx), y: Math.round(y * sy), w: Math.round(w * sx), h: Math.round(h * sy) });
-  return { now: r(48, 96, 560, 540), must: r(470, 250, 440, 400), today: r(640, 88, 680, 268), dl: r(690, 384, 640, 540), pl: r(132, 580, 520, 360) };
-};
-const S = { mode: 'organized', focus: null, collapsed: {}, closed: Object.fromEntries(ids.map((id) => [id, true])), order: ['pl', 'dl', 'today', 'must', 'now'], free: freeDefault(), selBlock: null, sort: 'group', open: {} };
-const anyClosed = () => ids.some((id) => S.closed[id]);
-
-// 창 내용 높이(머리 + 본문). 내용이 STACK보다 짧으면 그만큼만 차지한다
-function natural(id) {
-  const wb = win(id).querySelector('.wb');
-  let end = 0;
-  for (const c of wb.children) end = Math.max(end, c.offsetTop - wb.offsetTop + c.offsetHeight);
-  return end ? HEAD + end + 22 : STACK[id];
-}
-const restack = () => { if (FORM !== 'wide' && S.mode === 'organized' && !S.focus) applyLayout(); };
-// 폰·세로 화면: 열린 창을 한 줄로 쌓는다. 화면보다 짧으면 남는 높이를 나눠 채운다.
-const STACK = { now: 640, must: 420, today: 330, dl: 560, pl: 620 };
-function stackRects() {
-  const open = ids.filter((id) => !S.closed[id]);
-  const avail = VH - TOP - PAD - (anyClosed() ? 64 : 0);
-  const want = open.map((id) => (S.collapsed[id] ? HEAD : Math.min(STACK[id], natural(id))));
-  const used = want.reduce((a, b) => a + b, 0) + GAP * Math.max(0, open.length - 1);
-  const grow = open.filter((id) => !S.collapsed[id]).length;
-  const extra = used < avail && grow ? (avail - used) / grow : 0;
-  const out = {};
-  let y = TOP;
-  open.forEach((id, i) => { const h = Math.round(want[i] + (S.collapsed[id] ? 0 : extra)); out[id] = { x: PAD, y, w: W - PAD * 2, h }; y += h + GAP; });
-  return out;
-}
-function orgRects() {
-  if (FORM !== 'wide') return stackRects();
-  const avail = H - TOP - PAD - (anyClosed() ? 64 : 0);
-  const L = ['now', 'pl'].filter((id) => !S.closed[id]), Rr = ['must', 'today', 'dl'].filter((id) => !S.closed[id]);
-  const full = W - PAD * 2;
-  let lw = Math.round(clamp(full * 0.443, 480, 820)), rx = PAD + lw + GAP, rw = full - lw - GAP;
-  if (!L.length) { rx = PAD; rw = full; }
-  if (!Rr.length) lw = full;
-  const ratio = { now: 0.7, today: 0.343 };
-  // 오른쪽 맨 위 '안하면 병신'(높이 30%), 그 아래 TODAY·DEADLINES가 남은 높이를 나눈다
-  const col = (list, x, w) => {
-    if (!list.length) return {};
-    const out = {};
-    let y = TOP, av = avail;
-    if (list[0] === 'must' && list.length > 1) {
-      const h = S.collapsed.must ? HEAD : clamp(Math.round(avail * 0.3), HEAD + 100, avail - (GAP + HEAD) * (list.length - 1) - 100);
-      out.must = { x, y, w, h }; y += h + GAP; av -= h + GAP; list = list.slice(1);
-    }
-    if (list.length === 1) { const a = list[0]; out[a] = { x, y, w, h: S.collapsed[a] ? HEAD : av }; return out; }
-    const [a, b] = list, ca = S.collapsed[a], cb = S.collapsed[b];
-    const ha = ca ? HEAD : cb ? av - GAP - HEAD : Math.round(av * ratio[a]);
-    const hb = cb ? HEAD : av - GAP - ha;
-    out[a] = { x, y, w, h: ha }; out[b] = { x, y: y + ha + GAP, w, h: hb };
-    return out;
-  };
-  return { ...col(L, PAD, lw), ...col(Rr, rx, rw) };
-}
-function focusRect() {
-  if (FORM === 'wide') return { x: Math.round(W * 0.088), y: 88, w: Math.round(W * 0.824), h: H - 144 };
-  const sy = scrollY / scale, y = Math.max(TOP, Math.round(sy + 12));
-  return { x: 10, y, w: W - 20, h: Math.round(sy + VH - 12 - y) };
-}
-const stage = document.getElementById('stage');
-const win = (id) => document.getElementById('w-' + id);
-const brief = document.getElementById('brief');
-let briefDismissed = false;
-brief.addEventListener('click', () => {
-  briefDismissed = true;
-  document.querySelector('#dock button')?.focus({ preventScroll: true });
-  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-    brief.classList.add('leaving');
-    setTimeout(() => { brief.hidden = true; }, 320);
-  } else {
-    brief.hidden = true;
-  }
-});
-function applyLayout() {
-  if (FORM === 'phone' && S.mode === 'free') S.mode = 'organized';
-  stage.className = (S.mode === 'free' ? 'free' : 'organized') + ' f-' + FORM;
-  stage.classList.toggle('has-closed', anyClosed());
-  if (ids.some((id) => !S.closed[id])) {
-    briefDismissed = true;
-    brief.hidden = true;
-  }
-  const org = S.mode === 'organized' ? orgRects() : null;
-  const fr = S.focus ? focusRect() : null;
-  // 무대 높이: 가로 화면은 화면 높이 그대로, 폰·세로는 쌓인 창 길이만큼 늘어난다(페이지 스크롤)
-  let bottom = 0;
-  if (FORM !== 'wide') ids.forEach((id) => { if (S.closed[id]) return; const r = org ? org[id] : S.free[id]; bottom = Math.max(bottom, r.y + (org || !S.collapsed[id] ? r.h : HEAD)); });
-  H = Math.max(VH, bottom ? bottom + PAD + (anyClosed() ? 64 : 0) : 0);
-  sizeStage();
-  ids.forEach((id) => {
-    const el = win(id), closed = !!S.closed[id];
-    el.classList.toggle('closed', closed);
-    el.inert = closed;
-    if (!closed) {
-      const r = S.focus === id ? fr : org ? org[id] : { ...S.free[id], h: S.collapsed[id] ? HEAD : S.free[id].h };
-      Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
-    }
-    el.style.zIndex = S.focus === id ? 100 : 10 + S.order.indexOf(id);
-    el.classList.toggle('collapsed', !!S.collapsed[id] && S.focus !== id);
-    el.classList.toggle('focused', S.focus === id);
-    el.classList.toggle('dim', !!S.focus && S.focus !== id);
-    el.classList.toggle('front', S.mode === 'free' && S.order[S.order.length - 1] === id);
-    const fb = el.querySelector('.foc');
-    fb.innerHTML = ic(S.focus === id ? 'shrink' : 'expand');
-    el.querySelector('.col').setAttribute('aria-expanded', String(!S.collapsed[id]));
-  });
-  if (plFramed && S.focus !== 'pl') plFrame(false); // 크게 보기를 풀면 요약으로
-  document.getElementById('scrim').classList.toggle('on', !!S.focus);
-  document.querySelectorAll('[data-act="mode"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
-  renderDock();
-}
-const front = (id) => { S.order = S.order.filter((x) => x !== id).concat(id); };
+const ids = ['brief', 'news', 'week', 'now', 'today', 'dl', 'pl'];
+const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주', now: 'NOW', today: 'TODAY', dl: 'DEADLINES', pl: 'PLANNER' };
+const S = { selBlock: null, sort: 'group', open: {} };
 
 const prevW = {};
 const bar = (p, key, c) => `<div class="track" style="--c:${c}"><i class="fill" data-k="${key}" data-p="${clamp(p, 0, 100)}" style="width:${prevW[key] ?? 0}%"></i></div>`;
@@ -289,15 +151,24 @@ else {
   document.getElementById('city').replaceWith(bg);
 }
 
+// Remainbar: 취침 전 다른 공부에 쓸 예상 시간 = 남은 가용 시간 - 오늘 남은 15577 블록 - 블록 밖에 더 필요한 숙제(엔진 배치)
+function remainOf() {
+  const t = R.today_, n = R.now, avail = R.sleeping ? 0 : t.freeMin;
+  const blockRem = todayBlocks()
+    .filter((b) => b.t.status !== 'done' && b.end > n && b.start < t.end)
+    .reduce((s, b) => s + (Math.min(b.end, t.end) - Math.max(b.start, n)) / MINMS, 0);
+  const planned = Math.min(avail, blockRem);
+  const extra = Math.min(avail - planned, Math.max(0, t.work.exp - planned));
+  return { avail, planned, extra, remain: Math.max(0, avail - planned - extra) };
+}
+
 function renderNow() {
-  if (!briefDismissed) {
-    const bt = document.getElementById('briefTitle');
-    bt.textContent = R.card.title;
-    // 긴 제목은 글자를 줄인다(두 줄 안쪽으로): 10자까지 그대로, 길수록 작게
-    bt.style.setProperty('--fit', String(Math.max(0.5, Math.min(1, 10 / Math.max(10, [...bt.textContent].length * 0.82)))));
-    document.getElementById('briefDetail').textContent = R.card.message;
-    brief.hidden = false;
-  }
+  const bt = document.getElementById('briefTitle');
+  bt.textContent = R.card.title;
+  // 긴 제목은 글자를 줄인다: 10자까지 그대로, 길수록 작게
+  bt.style.setProperty('--fit', String(Math.max(0.5, Math.min(1, 10 / Math.max(10, [...bt.textContent].length * 0.82)))));
+  document.getElementById('briefDetail').textContent = R.card.message;
+  document.getElementById('briefRemain').textContent = `다른 공부에 쓸 시간 · 약 ${dur(Math.floor(remainOf().remain))}`;
   const box = document.getElementById('b-now'), link = document.getElementById('nowLink');
   const n = R.now, blocks = todayBlocks();
   const sel = S.selBlock && blocks.find((b) => b.t.id === S.selBlock);
@@ -338,43 +209,14 @@ function renderNow() {
   document.getElementById('clock').textContent = fmtTime(nowMs());
 }
 
-// ---------- TODAY ----------
-function tile(segs, key, past) {
-  const qs = [25, 50, 75].map((p) => `<span class="q${past ? '' : ' dk'}" style="left:${p}%"></span>`).join('');
-  return `<div class="tile">${segs.map((s, i) => `<span class="s ${s.t}" data-k="${key}-${i}" data-p="${s.w}" style="left:${s.l}%;width:${prevW[key + '-' + i] ?? 0}%"></span>`).join('')}${qs}</div>`;
-}
+// ---------- TODAY (Remainbar) ----------
 function renderToday() {
-  const t = R.today_;
-  const avail = R.sleeping ? 0 : t.freeMin, work = Math.min(avail, t.work.exp);
-  const completed = STATE.tasks.filter((x) => x.source === 'plan' && x.date === TODAY && x.status === 'done').reduce((s, x) => s + estimateOf(x), 0);
-  const over = Math.max(0, t.work.high - avail);
-  let html = '';
-  const pastN = Math.max(1, Math.ceil(completed / 60));
-  for (let i = 0; i < pastN; i++) html += `<div class="tile-wrap" style="flex:.8">${tile([{ t: 'done', l: 0, w: (clamp(completed - i * 60, 0, 60) / 60) * 100 }], 'tp' + i, true)}<span class="tile-lbl">${i === 0 ? 'DONE' : ''}</span></div>`;
-  html += `<span class="now-mark" aria-hidden="true"><span class="num">${fmtTime(R.now)}</span></span>`;
-  const nT = Math.max(1, Math.ceil(avail / 60));
-  for (let i = 0; i < nT; i++) {
-    const a = i * 60, segs = [];
-    const p = clamp(work - a, 0, 60), f = clamp(avail - a, 0, 60);
-    if (p > 0) segs.push({ t: 'plan', l: 0, w: (p / 60) * 100 });
-    if (f > p) segs.push({ t: 'free', l: (p / 60) * 100, w: ((f - p) / 60) * 100 });
-    const rest = avail - a;
-    html += `<div class="tile-wrap">${tile(segs, 'tf' + i, false)}<span class="tile-lbl">${rest >= 60 ? `+${i + 1}H` : `+${Math.round(rest)}M`}</span></div>`;
-  }
-  const lo = roundTo(t.slack.lo, 5), hi = roundTo(t.slack.hi, 5);
-  const risky = R.risks.exp.length;
-  const line = risky ? { warn: true, txt: `마감 위험 ${risky}개 · ${R.risks.exp[0].task.title}` }
-    : over > 5 ? { warn: true, txt: `오래 걸리면 오늘 시간이 약 ${dur(r5(over))} 모자라요` }
-    : { warn: false, txt: `여유 ${lo === hi ? dur(lo) : `${lo}~${hi}분`} · 오늘 배치대로면 마감 위험 없음` };
+  const d = remainOf();
   document.getElementById('b-today').innerHTML = `
-    <div class="td-head"><span class="td-big num">${hmShort(avail)}</span><span class="td-cap"><b>H:MM AVAILABLE</b>남은 가용 시간 · 취침 ${fmtTime(t.end)}까지</span><span class="td-key"><i></i>1 Block = 1H</span></div>
-    <div class="tiles">${html}</div>
-    <div class="legend">
-      <span class="done"><i></i>완료 <b class="num">${dur(completed)}</b></span>
-      <span class="plan"><i></i>오늘 배치 <b class="num">${dur(t.work.exp)}</b>${t.work.high - t.work.low >= 5 ? `<span class="of">/ 길어지면 ${dur(t.work.high)}</span>` : ''}</span>
-      <span class="free"><i></i>여유 <b class="num">${dur(Math.max(0, avail - work))}</b></span>
-    </div>
-    <div class="td-judge${line.warn ? ' warn' : ''}"><i></i>${esc(line.txt)}</div>`;
+    <div class="td-head"><span class="td-big num">${dur(Math.floor(d.remain))}</span>
+      <span class="td-cap">다른 공부에 쓸 예상 시간<br>취침 ${fmtTime(R.today_.end)}까지</span></div>
+    <progress class="remain-bar" aria-label="남은 가용 시간 중 다른 공부에 쓸 시간" max="${Math.max(1, Math.round(d.avail))}" value="${Math.round(d.remain)}"></progress>
+    <div class="legend"><span>남은 가용 시간 <b class="num">${dur(d.avail)}</b></span><span>예정된 공부 <b class="num">${dur(d.planned)}</b></span><span>추가로 필요한 숙제 약 <b class="num">${dur(d.extra)}</b></span></div>`;
 }
 
 // ---------- DEADLINES ----------
@@ -454,11 +296,10 @@ function renderPl() {
   document.getElementById('pl-side').innerHTML = detail;
 }
 
-// ---------- PLANNER 창 안의 15577 ----------
-// 평소엔 요약. 블록을 누르면 창을 크게 열고 /plan/?embed=1 에서 그 블록 편집 시트를 연다('15577 편집'은 그날 화면).
-// 같은 주소라 15577 기록(blockplanner.v1)이 하나이고, 저장하면 storage 이벤트로 WS가 바로 다시 계산한다
+// ---------- PLANNER 슬라이드 안의 15577 ----------
+// 평소엔 요약. 블록을 누르면 슬라이드 안에서 /plan/?embed=1 의 그 블록 편집 시트를 연다('15577 편집'은 그날 화면).
+// 같은 주소라 15577 기록(blockplanner.v1)이 하나이고, 저장하면 storage 이벤트로 WS가 바로 다시 계산한다. 여는 동안은 넘기기를 잠근다
 let plFramed = false;
-document.getElementById('plEdit').hidden = false;
 function plFrame(show, blockId) {
   const box = document.getElementById('pl-frame');
   const id = blockId ? String(blockId).replace(/^p:/, '') : '';
@@ -477,109 +318,114 @@ function plFrame(show, blockId) {
   box.hidden = !show;
   document.getElementById('pl-sum').hidden = show;
   document.getElementById('b-pl').classList.toggle('framed', show);
+  rail.classList.toggle('locked', show);
   const btn = document.getElementById('plEdit');
   btn.textContent = show ? '요약으로' : '15577 편집';
   btn.setAttribute('aria-pressed', String(show));
 }
-function plOpen(blockId) {
-  S.closed.pl = false; S.collapsed.pl = false; S.focus = 'pl'; front('pl');
-  plFrame(true, blockId); applyLayout();
+function plOpen(blockId) { go(ids.indexOf('pl')); plFrame(true, blockId); }
+function plClose() { plFrame(false); }
+
+// ---------- 슬라이드 ----------
+// 가로 줄(.rail)이 scroll-snap으로 한 장씩 멈춘다. 지금 슬라이드 = scrollLeft / (폭 + 간격) 반올림
+const rail = document.getElementById('rail');
+const slides = ids.map((id) => document.getElementById('w-' + id));
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
+const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
+let cur = 0, target = null, targetT;
+function setCur(i) {
+  if (i === cur) return;
+  cur = i;
+  slides.forEach((el, k) => el.classList.toggle('cur', k === i));
+  updatePips();
 }
-function plClose() {
-  if (S.focus === 'pl') S.focus = null;
-  plFrame(false); applyLayout();
+// 주소에 ?v=brief|news|week|now|today|dl|pl. 넘길 때는 replaceState, 위치 표시를 누를 때만 pushState. 해시(#city·#noboot)는 그대로 둔다
+function setUrl(push) {
+  const u = new URL(location.href);
+  if (!push && u.searchParams.get('v') === ids[cur]) return;
+  u.searchParams.set('v', ids[cur]);
+  history[push ? 'pushState' : 'replaceState'](history.state, '', u.pathname + u.search + u.hash);
+}
+function go(i, { push = false, instant = false } = {}) {
+  i = clamp(i, 0, ids.length - 1);
+  if (rail.classList.contains('locked') && i !== cur) { toast('15577 편집을 닫아야 넘길 수 있어요'); return; }
+  target = i; clearTimeout(targetT); targetT = setTimeout(() => { target = null; }, 900);
+  rail.scrollTo({ left: i * step(), behavior: instant || still() ? 'auto' : 'smooth' });
+  setCur(i); setUrl(push);
+}
+let settleT;
+rail.addEventListener('scroll', () => {
+  const i = readIdx();
+  if (target != null) { if (i !== target) return; target = null; }
+  setCur(i);
+  clearTimeout(settleT); settleT = setTimeout(() => setUrl(false), 140);
+}, { passive: true });
+addEventListener('popstate', () => {
+  const i = ids.indexOf(new URL(location.href).searchParams.get('v'));
+  if (i >= 0 && i !== cur) { if (plFramed) plClose(); go(i); }
+});
+
+// 위치 표시: 막대 6개(지금 것만 길고 밝게) + 이름, DEADLINES 마감 위험 수는 빨간 숫자
+const pipsEl = document.getElementById('pips');
+pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="${i === cur}"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('');
+function updatePips() {
+  const badge = { dl: R ? R.risks.exp.length : 0 };
+  pipsEl.querySelectorAll('.pip-b').forEach((b, i) => {
+    const id = ids[i], n = badge[id] || 0;
+    b.setAttribute('aria-current', String(i === cur));
+    b.setAttribute('aria-label', `${NAMES[id]}${n ? ` · 마감 위험 ${n}개` : ''}`);
+    b.querySelector('.bd').textContent = n ? String(n) : '';
+  });
 }
 
-// ---------- 안하면 병신 (오늘 꼭 할 일, must.js) ----------
-// 날짜는 판단과 같은 오늘(TODAY). 같은 화면이 sabathiaWS ws/에도 있다. 닫을 때 남은 게 있으면 확인 창, 나갈 때 알림(켰을 때)
-let MUST = (() => { try { return MU.normalize(JSON.parse(localStorage.getItem(MU.MUST_KEY))); } catch { return MU.normalize(null); } })();
-const mustDay = () => TODAY || toDateStr(nowMs());
-function saveMust() { try { localStorage.setItem(MU.MUST_KEY, JSON.stringify(MUST)); } catch {} }
-function mustLeft() { return MU.left(MUST, mustDay()).length; }
-function renderMust() {
-  const day = mustDay();
-  const rolled = MU.rollover(MUST, day);
-  if (JSON.stringify(rolled) !== JSON.stringify(MUST)) { MUST = rolled; saveMust(); }
-  const n = MUST.items.length, l = mustLeft();
-  document.getElementById('mustSub').textContent = n ? (l ? `${l}개 남음` : '오늘 끝') : '오늘 꼭';
-  win('must').classList.toggle('must-left', l > 0);
-  const top = `<div class="mu-top${l ? ' hot' : ''}"><span class="big num">${n ? l : '—'}</span><span class="cap"><b>${!n ? 'EMPTY' : l ? 'LEFT' : 'CLEAR'}</b>${!n ? '꼭 할 것을 아래에 적어 두세요' : l ? `${n}개 중 ${l}개 남음 · 안 하면 병신` : '오늘 할 건 다 했음'}</span></div>`;
-  const rows = MUST.items.map((x) => {
-    const on = MU.isDoneOn(MUST, x.id, day);
-    return `<li class="mu-row${on ? ' done' : ''}">
-      <button class="mu-chk" data-act="mtog" data-id="${esc(x.id)}" aria-pressed="${on}"><span class="mu-box">${on ? ic('check', 14) : ''}</span><span class="mu-t">${esc(x.t)}</span>${x.daily ? '' : '<span class="mu-once">한 번</span>'}</button>
-      <button class="wbtn mu-del" data-act="mdel" data-id="${esc(x.id)}" aria-label="${esc(x.t)} 지우기">${ic('close', 14)}</button></li>`;
-  }).join('');
-  document.getElementById('mustList').innerHTML = top + (n ? `<ul class="mu-list">${rows}</ul>` : '');
-  const notifyOk = 'Notification' in window;
-  document.getElementById('mustOpts').innerHTML = `
-    <button data-act="mwarn" aria-pressed="${MUST.warn}">닫을 때 확인 ${MUST.warn ? '켬' : '끔'}</button>
-    <button data-act="mnotify" aria-pressed="${MUST.notify && notifyOk && Notification.permission === 'granted'}">나갈 때 알림 ${MUST.notify && notifyOk && Notification.permission === 'granted' ? '켬' : '끔'}</button>`;
-}
-document.getElementById('mustAdd').addEventListener('submit', (e) => {
+// 휠: 세로로 굴리면 슬라이드 안을 먼저 내리고, 더 내릴 게 없으면 옆 슬라이드로(한 번에 한 장)
+let wAcc = 0, wLast = 0, wBusy = 0, wInner = 0;
+rail.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  const now = performance.now(), box = e.target.closest('.wb');
+  const can = box && (e.deltaY > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0);
+  if (can) { wInner = now; return; }
   e.preventDefault();
-  const f = e.target, t = f.t.value.trim();
-  if (!t) return;
-  MUST = MU.add(MUST, t, f.daily.checked);
-  saveMust(); f.t.value = '';
-  renderMust(); renderDock(); restack();
-});
-async function mustAction(act, a) {
-  const day = mustDay();
-  if (act === 'mtog') {
-    MUST = MU.toggle(MUST, a.dataset.id, day);
-    if (!mustLeft() && MUST.items.length) toast('오늘 꼭 할 건 다 했어요');
-  } else if (act === 'mdel') {
-    const x = MUST.items.find((i) => i.id === a.dataset.id);
-    if (x && !confirm(`‘${x.t}’을(를) 목록에서 지울까요?`)) return;
-    MUST = MU.remove(MUST, a.dataset.id);
-  } else if (act === 'mwarn') {
-    MUST = { ...MUST, warn: !MUST.warn };
-    toast(MUST.warn ? '남은 게 있으면 창을 닫기 전에 한 번 묻습니다 (컴퓨터 브라우저)' : '닫을 때 확인을 껐어요');
-  } else if (act === 'mnotify') {
-    if (MUST.notify && 'Notification' in window && Notification.permission === 'granted') {
-      MUST = { ...MUST, notify: false }; toast('나갈 때 알림을 껐어요');
-    } else if (!('Notification' in window) || !navigator.serviceWorker) {
-      toast('이 브라우저는 알림을 못 써요 · 아이폰·아이패드는 홈 화면에 추가한 앱에서만 돼요');
-    } else {
-      const p = await Notification.requestPermission();
-      if (p === 'granted') { MUST = { ...MUST, notify: true, lastPing: 0 }; toast('앱을 나갈 때 남은 걸 알림으로 알려 줄게요 (30분에 한 번까지)'); }
-      else toast('알림 권한이 꺼져 있어요 · 설정에서 허용해 주세요');
-    }
-  }
-  saveMust(); renderMust(); renderDock(); restack();
-}
-// 닫기 전에: 컴퓨터 브라우저(맥 사파리·크롬)는 '이 페이지를 나가시겠습니까' 확인 창이 뜬다(문구는 브라우저가 정함).
-// 아이폰·아이패드 사파리는 탭·앱을 닫을 때 막을 방법이 없어서, 화면을 떠나는 순간 알림을 보낸다(홈 화면 앱 + 알림 허용일 때).
-addEventListener('beforeunload', (e) => {
-  if (!MUST.warn || !mustLeft()) return;
-  e.preventDefault();
-  e.returnValue = '';
-});
-// 서비스 워커는 /sw.js(sabathia.js가 등록). 알림을 누르면 data.url로 돌아온다
-let swReg = null;
-navigator.serviceWorker?.ready.then((r) => { swReg = r; }).catch(() => {});
-function pingLeave() {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const now = Date.now();
-  if (!MU.shouldPing(MUST, now)) return;
-  const tx = MU.leaveText(MUST, mustDay());
-  if (!tx) return;
-  MUST = { ...MUST, lastPing: now }; saveMust();
-  const opt = { body: tx.body, tag: 'sabathia-must', renotify: true, data: { url: location.pathname + location.search } };
-  try { if (swReg) swReg.showNotification(tx.title, opt); else new Notification(tx.title, opt); } catch {}
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) pingLeave(); });
-addEventListener('pagehide', pingLeave);
+  if (rail.classList.contains('locked')) return;
+  if (now - wInner < 300) { wInner = now; return; } // 안쪽 스크롤 끝에 닿은 관성으로는 넘기지 않는다
+  if (now - wLast > 250) wAcc = 0;
+  wLast = now; wAcc += e.deltaY;
+  if (now < wBusy || Math.abs(wAcc) < 50) return;
+  go(cur + Math.sign(wAcc)); wAcc = 0; wBusy = now + 450;
+}, { passive: false });
 
-function renderDock() {
-  document.getElementById('dock').innerHTML = Object.keys(NAMES).map((id) => {
-    const off = !!S.closed[id];
-    const minimized = S.collapsed[id] && !off;
-    const n = id === 'must' ? mustLeft() : 0;
-    return `<button data-act="dock" data-id="${id}" class="${minimized ? 'min' : ''}${n ? ' must-on' : ''}" aria-label="${NAMES[id]}${n ? ` ${n}개 남음` : ''} ${off ? '창 다시 열기' : '창 앞으로'}">${NAMES[id]}${n ? `<b class="num">${n}</b>` : ''}</button>`;
-  }).join('');
-}
+// 터치: 처음 움직인 방향이 세로면 손을 뗄 때까지 가로 넘기기를 잠근다(세로 스크롤 중 옆으로 넘어가지 않게)
+let tx = 0, ty = 0, axis = null;
+rail.addEventListener('touchstart', (e) => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; axis = null; }, { passive: true });
+rail.addEventListener('touchmove', (e) => {
+  if (axis || e.touches.length > 1) return;
+  const t = e.touches[0], dx = Math.abs(t.clientX - tx), dy = Math.abs(t.clientY - ty);
+  if (dx < 8 && dy < 8) return;
+  axis = dy > dx ? 'y' : 'x';
+  if (axis === 'y' && Math.abs(rail.scrollLeft - cur * step()) < 2) rail.classList.add('ylock');
+}, { passive: true });
+const touchEnd = () => { axis = null; rail.classList.remove('ylock'); };
+rail.addEventListener('touchend', touchEnd);
+rail.addEventListener('touchcancel', touchEnd);
+
+// 옆에 흐리게 보이는 슬라이드를 누르면 그 슬라이드로
+rail.addEventListener('click', (e) => {
+  const s = e.target.closest('.slide');
+  if (!s || s.classList.contains('cur')) return;
+  e.preventDefault(); e.stopPropagation();
+  go(slides.indexOf(s));
+}, true);
+
+// 키: ←/→, 1–7로 이동, Esc는 PLANNER 편집 닫기
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (e.key === 'Escape') { if (plFramed) plClose(); return; }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  else if (/^[1-7]$/.test(e.key)) go(+e.key - 1);
+});
 
 function render() {
   compute();
@@ -587,79 +433,35 @@ function render() {
   document.getElementById('dateTxt').textContent = `${m}월 ${d}일 ${w}요일`;
   document.getElementById('plSub').textContent = `${m}/${d} (${w}) 15577`;
   document.getElementById('volTag').textContent = `Vol.${TODAY.slice(2, 4)} / No.${m}`;
-  document.getElementById('volMeta').textContent = `Vol.${TODAY.slice(2, 4)} No.${m}`;
-  renderNow(); renderMust(); renderToday(); renderDl(); renderPl(); renderDock();
-  restack();
+  renderNow(); renderToday(); renderDl(); renderPl(); updatePips();
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-k]').forEach((el) => { el.style.width = el.dataset.p + '%'; prevW[el.dataset.k] = +el.dataset.p; })));
-  try { window.Sabathia?.report?.('decide', { mode: R.mode, badge: R.risks.exp.length || '' }); } catch {}
 }
 
 let tt;
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
-function toFree(msg) {
-  if (S.mode === 'free') return;
-  const o = orgRects();
-  ids.forEach((id) => { if (o[id]) S.free[id] = { ...o[id] }; });
-  S.mode = 'free'; applyLayout(); if (msg) toast(msg);
-}
 
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]'); if (!a) return;
-  const act = a.dataset.act, w = a.closest('.win'), wid = w && w.dataset.id;
-  switch (act) {
-    case 'mode': if (a.dataset.mode === 'free') toFree(); else { S.mode = 'organized'; applyLayout(); } break;
-    case 'reset': S.free = freeDefault(); S.collapsed = {}; S.closed = {}; applyLayout(); break;
-    case 'collapse': if (S.focus === wid) S.focus = null; S.collapsed[wid] = !S.collapsed[wid]; applyLayout(); break;
-    case 'focus': S.focus = S.focus === wid ? null : wid; if (S.focus) front(wid); applyLayout(); break;
-    case 'close': if (S.focus === wid) S.focus = null; S.closed[wid] = true; applyLayout(); toast(`${NAMES[wid]} 창을 닫았어요 · 아래 독에서 다시 열 수 있어요`); break;
-    case 'unfocus': S.focus = null; applyLayout(); break;
-    case 'dock': { const id = a.dataset.id; S.closed[id] = false; S.collapsed[id] = false; front(id); applyLayout(); break; }
+  switch (a.dataset.act) {
+    case 'pip': { const i = +a.dataset.i; if (i !== cur) go(i, { push: true }); break; }
     case 'sort': S.sort = a.dataset.sort; render(); break;
-    case 'group': { const g = a.dataset.id; S.open[g] = !S.open[g]; a.closest('.grp').classList.toggle('open', S.open[g]); setTimeout(restack, 520); break; }
+    case 'group': { const g = a.dataset.id; S.open[g] = !S.open[g]; a.closest('.grp').classList.toggle('open', S.open[g]); a.setAttribute('aria-expanded', String(S.open[g])); break; }
     case 'selblock': S.selBlock = a.dataset.id; render(); break;
     case 'pledit': if (plFramed && !a.dataset.id) plClose(); else plOpen(a.dataset.id); break;
     case 'follow': S.selBlock = null; render(); break;
-    case 'mtog': case 'mdel': case 'mwarn': case 'mnotify': mustAction(act, a); break;
   }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.focus) { S.focus = null; applyLayout(); } });
 
-stage.addEventListener('pointerdown', (e) => {
-  const w = e.target.closest('.win'); if (!w) return;
-  const id = w.dataset.id;
-  if (S.mode === 'free' && !S.focus) { front(id); ids.forEach((x) => { win(x).style.zIndex = 10 + S.order.indexOf(x); }); }
-  const head = e.target.closest('.wh'), rz = e.target.closest('.rz');
-  if ((!head && !rz) || e.target.closest('button,a') || S.focus || FORM === 'phone') return;
-  e.preventDefault();
-  const sx = e.clientX, sy = e.clientY;
-  let started = false, r0;
-  const move = (ev) => {
-    const dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
-    if (!started) { if (Math.hypot(dx, dy) < 4) return; started = true; toFree(head ? '자유 모드로 전환했어요' : null); r0 = { ...S.free[id] }; w.classList.add(head ? 'dragging' : 'resizing'); }
-    const r = S.free[id];
-    if (head) { r.x = clamp(r0.x + dx, -r.w + 120, W - 120); r.y = clamp(r0.y + dy, TOP - 10, H - HEAD); w.style.left = r.x + 'px'; w.style.top = r.y + 'px'; }
-    else { r.w = clamp(r0.w + dx, 340, W - r.x - 8); r.h = clamp(r0.h + dy, 200, H - r.y - 8); w.style.width = r.w + 'px'; w.style.height = r.h + 'px'; }
-  };
-  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); w.classList.remove('dragging', 'resizing'); };
-  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-});
-function sizeStage() {
-  Object.assign(stage.style, { width: W + 'px', height: H + 'px', transform: scale === 1 ? 'none' : `scale(${scale})` });
-  stage.style.setProperty('--W', W + 'px'); stage.style.setProperty('--VH', VH + 'px'); stage.style.setProperty('--SH', H + 'px');
-  document.body.style.height = Math.ceil(H * scale) + 'px';
-}
-function fit() {
-  const was = FORM;
-  measure();
-  if (was !== FORM) S.free = freeDefault();
-  else ids.forEach((id) => { const r = S.free[id]; r.w = Math.min(r.w, W - 16); r.h = Math.min(r.h, Math.max(200, H - TOP - 8)); r.x = clamp(r.x, 0, W - r.w); r.y = clamp(r.y, TOP - 10, Math.max(TOP, H - r.h)); });
-  sizeStage();
-}
+// 화면 크기가 바뀌어도 지금 슬라이드를 가운데에
 let fitT;
-window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { fit(); applyLayout(); }, 80); });
-window.addEventListener('storage', render);
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { rail.scrollLeft = cur * step(); }, 80); });
+addEventListener('storage', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); loadEvents(); } });
 setInterval(() => { document.getElementById('clock').textContent = fmtTime(nowMs()); }, 1000);
 setInterval(render, 60_000);
-fit(); applyLayout(); render(); loadEvents();
-document.fonts && document.fonts.ready.then(applyLayout);
+// 첫 화면은 항상 '오늘'
+render(); loadEvents();
+const briefUi = mountBrief({ briefEl: document.getElementById('b-brief'), weekEl: document.getElementById('b-week'), nowMs });
+setInterval(() => briefUi.draw(), 60_000);
+mountNews({ el: document.getElementById('b-news'), nowMs });
+go(0, { instant: true });

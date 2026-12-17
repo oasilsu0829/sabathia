@@ -88,6 +88,19 @@ export function ensureTables(env) {
         id TEXT PRIMARY KEY, pid TEXT NOT NULL, uris TEXT NOT NULL DEFAULT '[]', q TEXT NOT NULL DEFAULT '',
         label TEXT NOT NULL DEFAULT '', by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT '')`),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_jam_q ON jam_q (pid, at)'),
+      // WS '오늘' 슬라이드(2026-12-17): 외부(Claude)가 매일 아침 채우고 Worker는 읽기만 한다. migrations/0001과 같다
+      // 일정 표는 gcal_events: 위 events(Sabathia 일정)와 열이 달라 이름을 나눴다
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS briefs (
+        date TEXT PRIMARY KEY, body_md TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS gcal_events (
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT, "end" TEXT, title TEXT NOT NULL,
+        location TEXT, kind TEXT, updated_at TEXT NOT NULL)`),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS gcal_events_date ON gcal_events (date)'),
+      // WS 'Morning Brief'(2026-12-17): 과학 뉴스 카드. 외부가 채우고 Worker는 읽기만 한다. migrations/0002와 같다
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS news_briefs (
+        date TEXT PRIMARY KEY, cards_json TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+      // 잠금 코드 틀린 횟수(주소별)
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)'),
     ])
       // 예전에 만든 events 테이블에는 cat 열이 없다. 이미 있으면 duplicate column 오류가 나므로 무시한다.
       .then(() => env.DB.prepare("ALTER TABLE events ADD COLUMN cat TEXT NOT NULL DEFAULT ''").run().catch((e) => {
