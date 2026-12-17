@@ -6,14 +6,14 @@
 // - 잠금(2026-12-17): /lock 은 건드리지 않고, WS 화면(/decide/*)은 네트워크를 먼저 써서 잠금이 늘 적용되게 한다(오프라인이면 캐시).
 //   잠겨서 401이 오면 저장하지 않는다(storable). 설치 때 WS 파일이 401이면 그냥 넘어간다
 // 공통 파일(theme.css, sabathia.js, today.js, apps.js)이나 여러 화면을 함께 고쳤으면 VERSION을 올린다
-const VERSION = 'sabathia-v61';
+const VERSION = 'sabathia-v62';
 const FONTS = 'sabathia-fonts-1';
 const CDN = 'sabathia-cdn-1';
 const CITY = 'sabathia-city-1'; // 판단 WS 배경 사진 12장. 처음 볼 때 받아 두고, 버전을 올려도 다시 받지 않는다
 const KEEP = [VERSION, FONTS, CDN, CITY];
 const SHELL = [
   '/', '/plan/', '/vocab/', '/schedule/', '/pdf/', '/lecture/', '/projects/', '/focus/', '/exam/',
-  '/decide/ws', '/decide/ws.webmanifest', '/decide/ws-icon-192.png', '/decide/ws.js', '/decide/boot.js', '/decide/boot.mp3', '/decide/city.js', '/decide/bg.webp', '/decide/sources.js', '/decide/engine/decide.js', '/decide/engine/simulate.js', '/decide/engine/capacity.js',
+  '/decide/ws', '/decide/ws.webmanifest', '/decide/ws-icon-192.png', '/decide/ws.js', '/decide/boot.js', '/decide/boot.mp3', '/decide/city.js', '/decide/brief.js', '/decide/news.js', '/decide/bg.webp', '/decide/sources.js', '/decide/engine/decide.js', '/decide/engine/simulate.js', '/decide/engine/capacity.js',
   '/decide/engine/planner.js', '/decide/engine/config.js', '/decide/engine/time.js',
   '/theme.css', '/sabathia.js', '/today.js', '/apps.js', '/projects/merge.js', '/exam/merge.js', '/manifest.webmanifest', '/icon-192.png',
 ];

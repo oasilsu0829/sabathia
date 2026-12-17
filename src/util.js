@@ -96,6 +96,9 @@ export function ensureTables(env) {
         id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT, "end" TEXT, title TEXT NOT NULL,
         location TEXT, kind TEXT, updated_at TEXT NOT NULL)`),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS gcal_events_date ON gcal_events (date)'),
+      // WS 'Morning Brief'(2026-12-17): 과학 뉴스 카드. 외부가 채우고 Worker는 읽기만 한다. migrations/0002와 같다
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS news_briefs (
+        date TEXT PRIMARY KEY, cards_json TEXT NOT NULL, updated_at TEXT NOT NULL)`),
       // 잠금 코드 틀린 횟수(주소별)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)'),
     ])

@@ -429,11 +429,11 @@
      디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘, 빨강 = 겹침(문제)만.
      일정 종류는 회색 단계와 무늬로 나눈다(학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색) */
   #stage{--blue:#4fb3e0;--warn:#d1001f;--serif:"Hahmlet","Noto Serif KR",serif}
-  #w-brief .wt,#w-week .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
+  #w-brief .wt,#w-week .wt,#w-news .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
   .bf-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
   .bf-h{margin:0;font:700 clamp(28px,6cqi,40px)/1.1 var(--serif);letter-spacing:-.02em}
   .bf-h span{color:var(--ink3);font-weight:600}
-  .bf-count{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink3)}
+  .bf-count{white-space:nowrap;margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink3)}
   .bf-sec+.bf-sec{margin-top:26px;padding-top:18px;border-top:1px solid var(--line2)}
   .bf-label{margin:0 0 10px;font:600 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--ink3)}
   .bf-k{display:inline-block;flex:none;width:4px;align-self:stretch;min-height:14px;border-radius:2px}
@@ -495,6 +495,47 @@
   .bf-md hr{border:0;border-top:1px solid var(--line2);margin:1.2em 0}
   .bf-upd{margin:14px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink4)}
   /* 빈 상태 */
+  /* ---------- Morning Brief (2026-12-17, news.js) ----------
+     슬라이드와 같은 유리(남색 기운, 위쪽 빛 테두리, 뒤 흐림)를 카드 한 장마다 한 겹 더. 첫 카드는 크게(넓으면 사진 왼쪽).
+     색은 회색 단계만, 파랑은 링크에만. 이미지가 없거나 못 받으면 번호(Archivo Black)만 */
+  .nw-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  .nw-card{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;
+    background:linear-gradient(160deg,rgba(245,249,255,.10),rgba(245,249,255,.03) 42%,rgba(188,203,220,.05));
+    box-shadow:inset 0 1px 0 rgba(221,233,246,.24),inset 0 0 0 1px rgba(175,194,211,.13),0 10px 30px -18px rgba(0,0,0,.7)}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    .nw-card{-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
+  }
+  @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+    .nw-card{background:#2a3440;-webkit-backdrop-filter:none;backdrop-filter:none}
+  }
+  .nw-card.lead{grid-column:1/-1}
+  .nw-img{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:rgba(10,14,20,.45)}
+  .nw-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .nw-img::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,rgba(12,16,22,.5));pointer-events:none}
+  .nw-img figcaption{position:absolute;right:10px;bottom:7px;z-index:1;font:500 10px/1.2 var(--mono);color:rgba(241,240,236,.75);letter-spacing:.02em;max-width:70%;text-align:right}
+  .nw-no{display:none;position:absolute;left:16px;bottom:6px;font-size:64px;line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(241,240,236,.28)}
+  .nw-img.none img,.nw-img.none figcaption{display:none}
+  .nw-img.none .nw-no{display:block}
+  .nw-img.none{aspect-ratio:auto;height:84px;background:linear-gradient(135deg,rgba(241,240,236,.06),transparent)}
+  .nw-body{display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;flex:1}
+  .nw-card:has(.nw-img.none) .nw-idx{display:none}
+  .nw-idx{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--ink3)}
+  .nw-t{margin:0;font:700 19px/1.32 var(--serif);letter-spacing:-.015em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+  .nw-card.lead .nw-t{font-size:clamp(22px,4.4cqi,30px);line-height:1.22}
+  .nw-sum{margin:0;font-size:14.5px;line-height:1.62;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+  .nw-why{padding:10px 12px;border-radius:10px;background:rgba(241,240,236,.06);box-shadow:inset 0 0 0 1px rgba(241,240,236,.07)}
+  .nw-why p{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+  .nw-card .lbl{font:600 10px/1 var(--mono);letter-spacing:.12em;color:var(--ink3)}
+  .nw-src{margin:auto 0 0;padding-top:6px;display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--ink3);min-width:0}
+  .nw-src a,.nw-src span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nw-src a{color:var(--blue);text-decoration:none;font-weight:600}
+  .nw-src a:hover{text-decoration:underline;text-underline-offset:3px}
+  @container (min-width:640px){
+    .nw-card.lead{flex-direction:row}
+    .nw-card.lead .nw-img{flex:0 0 54%;aspect-ratio:auto;min-height:280px}
+    .nw-card.lead .nw-img.none{flex-basis:30%;height:auto}
+    .nw-card.lead .nw-body{padding:22px 24px}
+  }
   .bf-empty{padding:28px 0 8px;color:var(--ink3);font-size:14px}
   .bf-empty.sm{padding:6px 0 0}
   .bf-empty p{margin:6px 0 0}
@@ -564,33 +605,38 @@
 
   <main class="sl-rail" id="rail" aria-label="WS 슬라이드">
     <section class="slide cur" id="w-brief" data-id="brief" aria-label="오늘 · 브리프와 일정">
-      <div class="sh"><span class="si">01 / 06</span><span class="wt">오늘</span><span class="ws">일정 · 브리프</span></div>
+      <div class="sh"><span class="si">01 / 07</span><span class="wt">오늘</span><span class="ws">일정 · 브리프</span></div>
       <div class="wb" id="b-brief"></div>
     </section>
 
+    <section class="slide" id="w-news" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
+      <div class="sh"><span class="si">02 / 07</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
+      <div class="wb" id="b-news"></div>
+    </section>
+
     <section class="slide" id="w-week" data-id="week" aria-label="이번 주 · 7일 일정">
-      <div class="sh"><span class="si">02 / 06</span><span class="wt">이번 주</span><span class="ws">7일 일정</span></div>
+      <div class="sh"><span class="si">03 / 07</span><span class="wt">이번 주</span><span class="ws">7일 일정</span></div>
       <div class="wb" id="b-week"></div>
     </section>
 
     <section class="slide" id="w-now" data-id="now" aria-label="NOW · 지금 할 일">
-      <div class="sh"><span class="si">03 / 06</span><span class="wt">NOW</span><span class="ws">지금 공부</span><div class="wc"><span class="link-chip" id="nowLink"></span></div></div>
+      <div class="sh"><span class="si">04 / 07</span><span class="wt">NOW</span><span class="ws">지금 공부</span><div class="wc"><span class="link-chip" id="nowLink"></span></div></div>
       <div class="wb"><div class="now-brief"><span class="brief-label">지금 할 일</span><strong id="briefTitle"></strong><span id="briefDetail"></span><span id="briefRemain"></span></div><div id="b-now"></div></div>
     </section>
 
     <section class="slide" id="w-today" data-id="today" aria-label="TODAY · 오늘 시간">
-      <div class="sh"><span class="si">04 / 06</span><span class="wt">TODAY</span><span class="ws">Remainbar</span></div>
+      <div class="sh"><span class="si">05 / 07</span><span class="wt">TODAY</span><span class="ws">Remainbar</span></div>
       <div class="wb" id="b-today"></div>
     </section>
 
     <section class="slide" id="w-dl" data-id="dl" aria-label="DEADLINES · 마감">
-      <div class="sh"><span class="si">05 / 06</span><span class="wt">DEADLINES</span><span class="ws">숙제 · 마감</span>
+      <div class="sh"><span class="si">06 / 07</span><span class="wt">DEADLINES</span><span class="ws">숙제 · 마감</span>
         <div class="wc"><div class="dl-tools" role="group" aria-label="정렬"><button data-act="sort" data-sort="group" aria-pressed="true">분류별</button><button data-act="sort" data-sort="due" aria-pressed="false">마감순</button></div></div></div>
       <div class="wb" id="b-dl"></div>
     </section>
 
     <section class="slide" id="w-pl" data-id="pl" aria-label="PLANNER · 오늘 계획">
-      <div class="sh"><span class="si">06 / 06</span><span class="wt">PLANNER</span><span class="ws" id="plSub">오늘 계획</span>
+      <div class="sh"><span class="si">07 / 07</span><span class="wt">PLANNER</span><span class="ws" id="plSub">오늘 계획</span>
         <div class="wc"><button class="pl-edit" id="plEdit" data-act="pledit">15577 편집</button></div></div>
       <div class="wb" id="b-pl"><div class="pl-wrap"><div class="pl-main"><div class="pl-list" id="pl-sum"></div><div class="pl-frame" id="pl-frame" hidden></div></div><div class="pl-detail" id="pl-side"></div></div></div>
     </section>

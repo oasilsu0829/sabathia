@@ -79,3 +79,9 @@ CREATE TABLE IF NOT EXISTS gcal_events (
 CREATE INDEX IF NOT EXISTS gcal_events_date ON gcal_events (date);
 -- 잠금 코드 틀린 횟수(주소별, 15분)
 CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL);
+-- WS 'Morning Brief' 슬라이드(2026-12-17, migrations/0002_news_briefs.sql). 외부(Claude)가 채우고 Worker는 읽기만
+CREATE TABLE IF NOT EXISTS news_briefs (
+  date       TEXT PRIMARY KEY,  -- 'YYYY-MM-DD' (KST)
+  cards_json TEXT NOT NULL,     -- 카드 배열 JSON: [{title, summary, why, source:{name,url}, image:{url,alt,credit}}]
+  updated_at TEXT NOT NULL
+);

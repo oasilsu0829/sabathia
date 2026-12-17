@@ -110,13 +110,21 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       brief.js가 /api/today·/api/week 를 읽는다(쓰지 않음, 기기에 저장하지 않음, 10분마다·돌아올 때 다시). 위 = 오늘 일정(하루 띠 06–24 + 시간순 줄, 종일 먼저, 진행 중·다음 = 파랑, 겹침 = 빨강), 아래 = 브리프 마크다운(작은 안전 렌더러: 전부 이스케이프, 링크는 http(s)만). 데이터 없으면 '아직 오늘 브리프가 없어요'
                       종류(kind) 표시: 학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색(디자인 언어가 파랑·빨강 외 색을 막아서 회색 단계로 나눔)
                       ?date=YYYY-MM-DD 로 그날을 오늘로 보고 확인(API도 같은 꼬리). test/brief.mjs
+                    - Morning Brief 슬라이드(2026-12-17, 사용자 요청 '새 윈도우'): 슬라이드 7장 = 오늘 → Morning Brief → 이번 주 → NOW → TODAY → DEADLINES → PLANNER. ?v=news, 키 2(1–7)
+                      news.js가 /api/news 를 읽는다(쓰지 않음, 메모리에만, 30분마다·돌아올 때 다시). 과학 뉴스 카드(보통 5장): 이미지 · 번호 · 제목(세리프) · 요약 · '왜 흥미로운가' 칸 · 출처 링크(파랑, 새 창)
+                      카드도 유리(슬라이드와 같은 빛 테두리 + 뒤 흐림 14px). 첫 카드는 전체 폭(슬라이드 640px 이상이면 사진 왼쪽), 나머지는 격자. 이미지가 없거나 못 받으면 큰 외곽선 번호만
+                      데이터 없으면 '아직 오늘 브리핑이 없어요', cards_json이 깨졌으면 '형식이 맞지 않아'. test/news.mjs
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
 src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
                     표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
                     migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
+src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date PK, cards_json, updated_at)를 읽기만 한다. 날짜는 Asia/Seoul, ?date= 확인용
+                    cards_json = 카드 배열(또는 {cards:[…]}). 카드 {title, summary, why, source:{name,url}, image:{url,alt,credit}}. 비슷한 이름(headline, why_interesting, source_name/url, image_url)도 받음
+                    서버가 모양을 맞추고 링크·이미지는 http(s)만 남김. 제목 없는 카드는 버림. /api/today·week 처럼 늘 잠금
+                    migrations/0002_news_briefs.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
 src/lock.js         잠금(2026-12-17): Worker secret WS_CODE. /lock 에서 맞히면 HMAC 서명 쿠키 sab_lock(HttpOnly·Secure·Lax, 180일). 틀리면 IP마다 15분에 10번(lock_try)
-                    잠그는 곳: /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
+                    잠그는 곳(/api/news 포함): /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
                     /api/* 는 Bearer API_TOKEN 또는 쿠키. WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열림(단 /api/today·week 는 늘 닫힘). /lock?out=1 = 이 기기 잠그기
                     sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [코드 입력]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저
                     Cloudflare Access는 대시보드(Zero Trust)에서만 켤 수 있어 이 방식으로 함. 쓰려면 Access를 켜고 이 잠금은 그대로 둬도 됨
