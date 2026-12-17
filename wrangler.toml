@@ -5,10 +5,12 @@ compatibility_date = "2026-09-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+# WS 화면(/decide/*)은 잠금을 거쳐야 해서 정적 파일보다 Worker가 먼저 받는다(src/lock.js)
+run_worker_first = ["/decide/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "jarvis-db"
+database_name = "sabathia"  # 예전 이름 jarvis-db. Cloudflare에서의 이름은 sabathia
 database_id = "985e94ca-450f-49d2-a67b-f60269f6861b"
 
 # 배포 버전(id·시각). /api/version 이 돌려주고 화면의 업데이트 확인이 쓴다
@@ -21,4 +23,5 @@ crons = ["* * * * *"]
 [vars]
 VAPID_SUBJECT = "https://github.com/oasilsu0829/sabathia"
 # VAPID_PUBLIC, VAPID_PRIVATE_JWK 는 secret 으로 등록 (README 참고)
+# WS_CODE (secret): WS 화면과 /api/* 잠금 코드. /lock 에서 넣으면 180일 쿠키. 없으면 /api/today·week 와 WS 화면은 닫힌다
 # API_TOKEN (secret, 선택): 있으면 /api/events 에 Bearer 토큰이 필요하다. OpenClaw 스킬이 이 값을 쓴다

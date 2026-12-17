@@ -38,7 +38,7 @@
 
 ## 현재 상태
 - [x] 코드 작성, 로컬 검증 완료 (API, cron, 푸시 암호화는 http_ece로 복호화 확인, VAPID JWT 서명 검증)
-- [x] D1 `jarvis-db` 생성, 테이블 생성 완료. ID는 `wrangler.toml`에 반영됨
+- [x] D1 `sabathia`(예전 이름 jarvis-db, id 985e94ca…) 생성, 테이블 생성 완료. ID는 `wrangler.toml`에 반영됨
 - [x] **배포 완료: https://sabathia.oasilsu0829.workers.dev** (Project name `sabathia`, 브랜치는 위 기본 브랜치. Build command는 비우고 Deploy command는 `npx wrangler deploy`)
 - [ ] 배포 주소의 `/keys.html`에서 키 생성 → Worker Settings에 Secret 등록: `VAPID_PUBLIC`, `VAPID_PRIVATE_JWK` (완료)
 - [ ] 폰 크롬에서 Sabathia 설치 → 15577·어원 단어의 온라인 저장에서 예전 ID로 연결 (Firestore 키는 도메인 제한이 없어 새 주소에서도 동작 확인함)
@@ -106,8 +106,20 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
                     - 동기화 없음(기기마다 decide.v1)
+                    - 오늘 · 이번 주 슬라이드(2026-12-17, 사용자 요청): 슬라이드 6장 = 오늘 → 이번 주 → NOW → TODAY → DEADLINES → PLANNER, 첫 화면 = 오늘. ?v=brief|week, 키 1–6
+                      brief.js가 /api/today·/api/week 를 읽는다(쓰지 않음, 기기에 저장하지 않음, 10분마다·돌아올 때 다시). 위 = 오늘 일정(하루 띠 06–24 + 시간순 줄, 종일 먼저, 진행 중·다음 = 파랑, 겹침 = 빨강), 아래 = 브리프 마크다운(작은 안전 렌더러: 전부 이스케이프, 링크는 http(s)만). 데이터 없으면 '아직 오늘 브리프가 없어요'
+                      종류(kind) 표시: 학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색(디자인 언어가 파랑·빨강 외 색을 막아서 회색 단계로 나눔)
+                      ?date=YYYY-MM-DD 로 그날을 오늘로 보고 확인(API도 같은 꼬리). test/brief.mjs
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
+src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
+                    표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
+                    migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
+src/lock.js         잠금(2026-12-17): Worker secret WS_CODE. /lock 에서 맞히면 HMAC 서명 쿠키 sab_lock(HttpOnly·Secure·Lax, 180일). 틀리면 IP마다 15분에 10번(lock_try)
+                    잠그는 곳: /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
+                    /api/* 는 Bearer API_TOKEN 또는 쿠키. WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열림(단 /api/today·week 는 늘 닫힘). /lock?out=1 = 이 기기 잠그기
+                    sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [코드 입력]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저
+                    Cloudflare Access는 대시보드(Zero Trust)에서만 켤 수 있어 이 방식으로 함. 쓰려면 Access를 켜고 이 잠금은 그대로 둬도 됨
 src/index.js        /api/* 라우터: API_TOKEN 확인(/api/vapid 제외) → 테이블 준비 → events / projects / notify. scheduled() 1분 cron은 notify.tick()
 src/util.js         json·httpError·readBody·authorized, ensureTables(모든 테이블을 첫 요청·첫 cron 때 자동 생성)
 src/notify.js       알림: /api/subscribe·unsubscribe·test, /api/notify(설정), /api/repeats(반복 알림), /api/reminders(한 번짜리, 화면 없음)
@@ -138,6 +150,7 @@ test/               notify.mjs(알림 고르기), merge.mjs(장부 합치기), e
   - 홈: 오늘 시각 있는 일이 없으면 '다음' 칸(폰)·다음 줄(가로)에 장부의 다음 할 일. 세로 화면 '오늘 할 일'에는 날짜 없는 다음 할 일 3개(today.js projects())
 - 장부 동기화(2026-11-10): 이 기기 저장(projects.v1)이 먼저, 고치면 1.5초 뒤 /api/projects/sync. 예시 프로젝트는 demo: true 라 올리지 않고 진짜 프로젝트가 생기면 사라짐. 지운 것은 projects.gone, 마감(due)은 일정에 id prj-<id> 마감으로 올림(dueSynced로 한 번만), 일정에서 지울 것은 projects.evdel
 - 백업: 장부·수업 녹음 화면의 내보내기/가져오기(.json)
+- Worker 'ws'(Cloudflare)는 sabathiaWS 저장소의 예전 배포(ws.oasilsu0829.workers.dev). WS 기준은 이 저장소 /decide/ws. sabathiaWS 정리 브랜치를 병합하면 그쪽은 이 주소로 넘기는 페이지만 남는다
 - 토큰 이름은 API_TOKEN 하나(keys.html·gen-keys도 이 이름). 주소·토큰은 일정 앱 설정의 sab.base·sab.token을 홈·장부가 같이 읽는다
 - 일정 묶음(2026-11-08): 오늘·일정 탭 위에 요약 3칸 + 묶음 카드 3개(보고서 제출 / 학교 수행 / 학원 수행). 일정마다 `cat`(report·school·academy·none, D1 열은 첫 요청 때 ALTER로 추가). 비어 있으면 제목·메모로 짐작(학원 → 학원 수행, 보고서|리포트|레포트 → 보고서, 수행 → 학교 수행). 묶음에 든 할 일은 아래 '할 일' 목록에서 빠지고, 마감·일정은 타임라인에도 남는다. 상세 시트에서 묶음을 바꾸면 바로 저장
 - /api/* 전체(/api/vapid 제외)는 Worker에 secret `API_TOKEN`이 있으면 Bearer 토큰 필요. OpenClaw는 PC 사용자 환경 변수 SABATHIA_TOKEN으로 읽는다(토큰을 채팅·설정 파일에 쓰지 않기)

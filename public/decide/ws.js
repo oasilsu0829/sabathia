@@ -1,11 +1,13 @@
 import { mountCity } from './city.js';
 // 판단 · WS 화면. 데이터(sources.js: 15577·일정·장부·시험대비)를 엔진(engine/decide.js)으로 계산하고,
-// 화면은 가로로 넘기는 슬라이드 4장(NOW · TODAY · DEADLINES · PLANNER)으로 그린다(2026-12-17). 저장값은 읽기만 한다.
+// 화면은 가로로 넘기는 슬라이드 6장(오늘 · 이번 주 · NOW · TODAY · DEADLINES · PLANNER)으로 그린다(2026-12-17). 저장값은 읽기만 한다.
+// 오늘·이번 주는 brief.js가 /api/today·/api/week(외부가 채우는 D1 briefs·gcal_events)를 읽어 그린다.
 import { decide } from './engine/decide.js';
 import { DEFAULT_SETTINGS } from './engine/config.js';
 import { remainingOf, estimateOf } from './engine/planner.js';
 import { fmtTime, fmtDur, toDateStr, addDays, daysBetween, weekdayOf, weekdayLabel, roundTo } from './engine/time.js';
 import { buildState } from './sources.js';
+import { mountBrief } from './brief.js';
 
 // ---------- Icons ----------
 const P = {
@@ -103,8 +105,8 @@ function judgeDeadline(d) {
 }
 
 // ---------- UI state ----------
-const ids = ['now', 'today', 'dl', 'pl'];
-const NAMES = { now: 'NOW', today: 'TODAY', dl: 'DEADLINES', pl: 'PLANNER' };
+const ids = ['brief', 'week', 'now', 'today', 'dl', 'pl'];
+const NAMES = { brief: '오늘', week: '이번 주', now: 'NOW', today: 'TODAY', dl: 'DEADLINES', pl: 'PLANNER' };
 const S = { selBlock: null, sort: 'group', open: {} };
 
 const prevW = {};
@@ -337,7 +339,7 @@ function setCur(i) {
   slides.forEach((el, k) => el.classList.toggle('cur', k === i));
   updatePips();
 }
-// 주소에 ?v=now|today|dl|pl. 넘길 때는 replaceState, 위치 표시를 누를 때만 pushState. 해시(#city·#noboot)는 그대로 둔다
+// 주소에 ?v=brief|week|now|today|dl|pl. 넘길 때는 replaceState, 위치 표시를 누를 때만 pushState. 해시(#city·#noboot)는 그대로 둔다
 function setUrl(push) {
   const u = new URL(location.href);
   if (!push && u.searchParams.get('v') === ids[cur]) return;
@@ -363,7 +365,7 @@ addEventListener('popstate', () => {
   if (i >= 0 && i !== cur) { if (plFramed) plClose(); go(i); }
 });
 
-// 위치 표시: 막대 4개(지금 것만 길고 밝게) + 이름, DEADLINES 마감 위험 수는 빨간 숫자
+// 위치 표시: 막대 6개(지금 것만 길고 밝게) + 이름, DEADLINES 마감 위험 수는 빨간 숫자
 const pipsEl = document.getElementById('pips');
 pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="${i === cur}"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('');
 function updatePips() {
@@ -414,14 +416,14 @@ rail.addEventListener('click', (e) => {
   go(slides.indexOf(s));
 }, true);
 
-// 키: ←/→, 1–4로 이동, Esc는 PLANNER 편집 닫기
+// 키: ←/→, 1–6으로 이동, Esc는 PLANNER 편집 닫기
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (e.key === 'Escape') { if (plFramed) plClose(); return; }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
-  else if (/^[1-4]$/.test(e.key)) go(+e.key - 1);
+  else if (/^[1-6]$/.test(e.key)) go(+e.key - 1);
 });
 
 function render() {
@@ -456,6 +458,8 @@ addEventListener('storage', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); loadEvents(); } });
 setInterval(() => { document.getElementById('clock').textContent = fmtTime(nowMs()); }, 1000);
 setInterval(render, 60_000);
-// 첫 화면은 항상 NOW
+// 첫 화면은 항상 '오늘'
 render(); loadEvents();
+const briefUi = mountBrief({ briefEl: document.getElementById('b-brief'), weekEl: document.getElementById('b-week'), nowMs });
+setInterval(() => briefUi.draw(), 60_000);
 go(0, { instant: true });

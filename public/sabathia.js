@@ -43,7 +43,7 @@
   const setVer = (v) => { try { localStorage.setItem(VER, v); } catch {} };
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
-  function showBar(text, action) {
+  function showBar(text, action, label) {
     if (!document.body) return;
     if (!bar) {
       bar = document.createElement('div');
@@ -54,7 +54,7 @@
     bar.innerHTML = '';
     const t = document.createElement('span'); t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;margin-right:4px'; t.textContent = text; bar.appendChild(t);
     const btn = (label, fn, main) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = `flex:none;border:0;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer;${main ? 'background:#004ac6;color:#fff' : 'background:transparent;color:#c4c6d0'}`; b.onclick = fn; bar.appendChild(b); };
-    if (action) btn('새로고침', action, true);
+    if (action) btn(label || '새로고침', action, true);
     btn(action ? '나중에' : '닫기', hideBar, false);
   }
   function hideBar() { if (bar) { bar.remove(); bar = null; } }
@@ -86,6 +86,24 @@
     if (manual) showBar(`최신 버전이에요${latest.at ? ' · ' + when(latest.at) : ''}`);
     return false;
   };
+
+  /* ---------- 잠금 ----------
+     /api/* 가 잠금(X-Sabathia-Lock)으로 401을 돌려주면 위쪽 띠로 알리고 '코드 입력'으로 /lock 에 보낸다(코드를 넣으면 이 화면으로 돌아옴).
+     쿠키는 같은 주소의 모든 앱이 같이 쓴다(src/lock.js) */
+  if (window.fetch && !S.lockWatch) {
+    S.lockWatch = true;
+    const f0 = window.fetch.bind(window);
+    let told = false;
+    window.fetch = async (...a) => {
+      const res = await f0(...a);
+      if (res.status === 401 && !told && res.headers.get('X-Sabathia-Lock')) {
+        told = true;
+        const next = location.pathname + location.search;
+        showBar('잠겨 있어요', () => { location.href = '/lock?next=' + encodeURIComponent(next); }, '코드 입력');
+      }
+      return res;
+    };
+  }
 
   if (navigator.onLine !== false) addEventListener('load', () => setTimeout(() => S.checkUpdate(false), 1500));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 5 * 60e3) S.checkUpdate(false); });
