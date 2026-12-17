@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_widget_label">날씨 · 해의 궤적</string>
+    <string name="weather_widget_desc">서울 기온과 해의 위치. 누르면 새로고침</string>
+</resources>
