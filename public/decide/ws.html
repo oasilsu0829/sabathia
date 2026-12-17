@@ -50,73 +50,48 @@
   .num{font-family:var(--mono),var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
   .disp{font-family:var(--disp);font-weight:400;letter-spacing:-.02em}
 
-  /* ---------- Stage ---------- */
-  #stage{position:relative;width:1366px;height:1024px;transform-origin:0 0;overflow:hidden;background-color:var(--bg);
-    background-image:linear-gradient(90deg,rgba(241,240,236,.028) 1px,transparent 1px);
-    background-size:110.5px 100%;background-position:20px 0}
+  /* ---------- Stage: 머리줄 + 가로로 넘기는 슬라이드 + 위치 표시 (2026-12-17) ---------- */
+  html,body{height:100%;overflow:hidden}
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background-color:var(--bg);
+    --sw:min(860px,calc(100vw - 120px));--gap:24px}
   .bg-word{position:absolute;left:10px;bottom:-74px;font-family:var(--disp);font-size:300px;line-height:1;letter-spacing:-.065em;color:transparent;-webkit-text-stroke:1px rgba(241,240,236,.07);pointer-events:none;user-select:none;white-space:nowrap}
-  .bg-meta{position:absolute;right:22px;bottom:84px;font-family:var(--mono);font-size:10.5px;line-height:1.7;color:var(--ink4);text-align:right;text-transform:uppercase;letter-spacing:.1em;pointer-events:none}
 
   /* ---------- Top bar ---------- */
-  .topbar{position:absolute;left:20px;right:20px;top:0;height:60px;display:flex;align-items:center;gap:18px;z-index:200;border-bottom:1px solid var(--line2)}
+  .topbar{position:relative;flex:none;height:60px;margin:0 20px;padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:18px;z-index:2;border-bottom:1px solid var(--line2)}
   .brand{display:flex;align-items:flex-end;gap:12px}
   .brand .disp{font-size:30px;line-height:.8;letter-spacing:-.055em;color:var(--ink)}
   .brand .tag{font-family:var(--mono);font-size:10px;line-height:1.25;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase;padding-bottom:1px}
   .brand .tag b{display:block;color:var(--ink);font-weight:600}
-  .topbar,.dock,.toast{font-family:var(--disp);letter-spacing:-.035em}
-  .seg{display:flex;gap:10px}
-  .seg button,.tb-btn,.dock button{min-height:44px;padding:0 10px;color:var(--ink2);font-weight:650}
-  .seg button[aria-pressed="true"],.dock button.min{text-decoration:underline;text-underline-offset:.36em;text-decoration-thickness:2px}
-  .seg button[aria-pressed="true"]{font-weight:850}
-  .mode-seg{margin-left:auto;margin-right:auto;transform:translateX(60px)}
-  .tb-right{display:flex;align-items:center;gap:16px;font-size:12.5px;color:var(--ink3);font-weight:500}
+  .topbar,.toast{font-family:var(--disp);letter-spacing:-.035em}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:12.5px;color:var(--ink3);font-weight:500}
   .tb-right .clock{font-family:inherit;font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink);font-size:24px;letter-spacing:-.05em}
-  .tb-btn{display:flex;align-items:center;font-size:13px;visibility:hidden}
-  #stage.free .tb-btn,#stage.has-closed .tb-btn,.tb-right a.tb-btn{visibility:visible}
-  .tb-btn:hover,.seg button:hover,.dock button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.36em}
 
-  /* ---------- Windows ---------- */
-  .win{position:absolute;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--surf);color:var(--ink);visibility:visible;
+  /* ---------- Slides ---------- */
+  /* 가로 줄: 한 장씩 가운데에 멈춘다. 양옆 여백 = (화면 - 슬라이드)/2 라서 i번째 슬라이드의 scrollLeft = i × (폭 + 간격) */
+  .sl-rail{position:relative;z-index:1;flex:1;min-height:0;display:flex;align-items:stretch;gap:var(--gap);
+    padding:14px calc((100% - var(--sw)) / 2) 6px;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .sl-rail::-webkit-scrollbar{display:none}
+  .sl-rail.locked,.sl-rail.ylock{overflow-x:hidden}
+  .slide{position:relative;flex:none;width:var(--sw);display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--surf);color:var(--ink);
+    scroll-snap-align:center;scroll-snap-stop:always;
     box-shadow:inset 0 0 0 1px var(--line),0 14px 34px -12px rgba(0,0,0,.6);
-    transition:left .6s var(--spring),top .6s var(--spring),width .6s var(--spring),height .6s var(--spring),box-shadow .35s,opacity .35s,filter .4s,transform .45s var(--spring),visibility 0s}
-  #stage.free .win{box-shadow:inset 0 0 0 1px var(--line),0 18px 40px -14px rgba(0,0,0,.7)}
-  #stage.free .win.front{box-shadow:inset 0 0 0 1px var(--line2),0 28px 60px -18px rgba(0,0,0,.85)}
-  #stage.free .win:not(.front) .wt{color:var(--ink3)}
-  .win.dragging{transition:box-shadow .2s,transform .25s var(--spring);transform:scale(1.008);box-shadow:inset 0 0 0 1px var(--line2),0 36px 70px -16px rgba(0,0,0,.9)!important}
-  .win.resizing{transition:box-shadow .2s}
-  .win.dim{opacity:.3;filter:blur(1px);transform:scale(.985);pointer-events:none}
-  .win.focused{box-shadow:inset 0 0 0 1px var(--line2),0 40px 90px -20px rgba(0,0,0,.9)}
-  .win.closed{opacity:0;transform:scale(.96) translateY(10px);pointer-events:none;visibility:hidden;transition:opacity .3s,transform .4s var(--spring),visibility 0s .4s}
-
-  .wh{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-bottom:1px solid var(--line);transition:background .2s}
-  .wh:hover{background:var(--hover)}
-  .win.dragging .wh{cursor:grabbing}
-  .wi{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--ink4);letter-spacing:.04em}
-  .wi::before{content:"No."}
-  .wt{font-family:var(--disp);font-size:16px;letter-spacing:-.02em;line-height:1;color:var(--ink);transition:color .3s}
-  .ws{font-size:12px;color:var(--ink3);font-weight:500}
-  .wc{margin-left:auto;display:flex;gap:2px;align-items:center}
-  .wbtn{width:30px;height:30px;border-radius:999px;color:var(--ink3);display:grid;place-items:center;transition:background .15s,color .15s,transform .15s}
-  .wbtn:hover{background:var(--line2);color:var(--ink)}
-  .wbtn.cls:hover{background:var(--ink2);color:#111}
-  .wbtn:active{transform:scale(.9)}
-  .wbtn svg{transition:transform .45s var(--spring)}
-  .win.collapsed .wbtn.col svg{transform:rotate(-90deg)}
-  .win.collapsed .wh{border-bottom-color:transparent}
-  .wb{flex:1;min-height:0;overflow:auto;container-type:inline-size;padding:18px 20px 20px;transition:opacity .3s}
+    opacity:.4;transform:scale(.96);transition:opacity .3s,transform .3s var(--spring)}
+  .slide.cur{opacity:1;transform:none}
+  .sh{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 0 18px;border-bottom:1px solid var(--line)}
+  .si{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--ink4);letter-spacing:.08em;white-space:nowrap}
+  .wt{font-family:var(--disp);font-size:16px;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+  .ws{font-size:12px;color:var(--ink3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wc{margin-left:auto;flex:none;display:flex;gap:2px;align-items:center}
+  .sh .ws{min-width:0}
+  .dl-tools button,.pl-edit{white-space:nowrap}
+  /* 슬라이드 안은 세로 스크롤만 */
+  .wb{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;container-type:inline-size;padding:18px 20px 22px}
   .wb::-webkit-scrollbar{width:0}
-  .win.collapsed .wb{opacity:0;pointer-events:none}
-  .rz{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none;opacity:0;pointer-events:none;transition:opacity .3s}
-  .rz::after{content:"";position:absolute;right:7px;bottom:7px;width:8px;height:8px;border-right:1.5px solid var(--ink4);border-bottom:1.5px solid var(--ink4);border-bottom-right-radius:3px}
-  #stage.free .win:not(.collapsed):not(.focused) .rz{opacity:1;pointer-events:auto}
-  .scrim{position:absolute;inset:0;background:rgba(10,10,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .45s;z-index:90}
-  .scrim.on{opacity:1;pointer-events:auto}
 
   /* NOW = the only off-white sheet: loudest surface */
   #w-now{box-shadow:0 20px 50px -16px rgba(0,0,0,.8)}
-  #stage.free #w-now,#stage.free #w-now.front,#w-now.focused{box-shadow:0 30px 70px -18px rgba(0,0,0,.9)}
   #w-now .wt{font-size:18px}
-  #stage.free #w-now:not(.front) .wt{color:var(--ink)}
   .link-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--ink3);border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);margin-right:6px}
 
   /* ---------- Shared bits ---------- */
@@ -292,7 +267,7 @@
   .pl-edit{height:26px;padding:0 12px;margin-right:6px;border-radius:999px;font-size:12px;font-weight:700;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2);transition:background .2s,color .2s}
   .pl-edit[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
   .wb.framed{padding:0;overflow:hidden}
-  .wb.framed .pl-wrap{height:100%;gap:0}
+  .wb.framed .pl-wrap{height:100%;gap:0;grid-template-rows:minmax(0,1fr)}
   .wb.framed .pl-main{height:100%}
   .pl-frame{height:100%;background:#f5f6f8}
   .pl-frame iframe{display:block;width:100%;height:100%;border:0}
@@ -336,14 +311,17 @@
   .pd-task .t{font-size:14px;font-weight:650}
   .pd-task .c{font-size:11.5px;color:var(--ink3);display:flex;justify-content:space-between}
 
-  /* ---------- Dock & toast ---------- */
-  .dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;visibility:hidden;z-index:150;white-space:nowrap}
-  #stage.free .dock,#stage.has-closed .dock{visibility:visible}
-  #stage.free::after,#stage.has-closed::after{content:"";position:absolute;inset:auto 0 0;height:62px;background:linear-gradient(transparent,rgba(9,15,23,.92));pointer-events:none;z-index:149}
-  .dock button{font-size:16px;color:var(--ink);text-shadow:0 1px 4px #101722}
-  .toast{position:absolute;left:50%;top:76px;transform:translate(-50%,-14px);opacity:0;padding:8px 14px;background:#18212c;color:#f3f3f0;font-size:14px;pointer-events:none;z-index:300}
+  /* ---------- 위치 표시 & toast ---------- */
+  .sl-pips{position:relative;z-index:2;flex:none;height:58px;padding:0 18px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;gap:6px}
+  .pip-b{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;color:var(--ink3);font-size:12px;font-weight:700;white-space:nowrap}
+  .pip-b .bar{width:14px;height:4px;border-radius:2px;background:rgba(241,240,236,.22);transition:width .3s var(--spring),background .3s}
+  .pip-b[aria-current="true"]{color:var(--ink)}
+  .pip-b[aria-current="true"] .bar{width:28px;background:var(--ink)}
+  .pip-b .n{font-family:var(--sans);letter-spacing:-.01em}
+  .pip-b .bd{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--hot)}
+  .pip-b:hover{color:var(--ink)}
+  .toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-14px);opacity:0;padding:8px 14px;background:#18212c;color:#f3f3f0;font-size:14px;pointer-events:none;z-index:300;transition:opacity .25s,transform .25s}
   .toast.on{opacity:1;transform:translate(-50%,0)}
-
   /* ---------- Judgment (engine output) ---------- */
   .judge{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--surf2);display:flex;flex-direction:column;gap:5px}
   .judge-k{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
@@ -389,7 +367,7 @@
   }
   /* The source is sideways. Swap the fixed stage dimensions before rotating. */
   .workspace-photo {
-    position:absolute;top:50%;left:50%;width:var(--SH,1024px);height:var(--W,1366px);
+    position:absolute;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;
     transform:translate(-50%,-50%) rotate(-90deg);
     opacity:.58;pointer-events:none;
   }
@@ -399,7 +377,7 @@
   @media (prefers-reduced-motion:reduce) {
     #stage *,#stage *::before,#stage *::after {animation:none!important;transition:none!important}
   }
-  .win {
+  .slide {
     --glass-base:#202933;
     --glass-tint:rgba(24,33,45,.82);
     --rim:rgba(221,233,246,.22);
@@ -408,76 +386,57 @@
     background-color:var(--glass-base);
     background-image:linear-gradient(153deg,rgba(245,249,255,.09),transparent 30%,transparent 79%,rgba(188,203,220,.045));
   }
-  .win::after {
+  .slide::after {
     content:"";position:absolute;inset:0;pointer-events:none;
     border-radius:inherit;corner-shape:inherit;
     box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px rgba(175,194,211,.12);
   }
   @supports not (corner-shape:superellipse(1.6)) {
-    .win {clip-path:url(#glass-outline)}
+    .slide {clip-path:url(#glass-outline)}
   }
   #w-now {
     --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.91);
     --rim:rgba(255,255,255,.7); --ink4:#5f676f;
   }
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .win {
+    .slide {
       background-color:var(--glass-tint);
       -webkit-backdrop-filter:blur(10px);
       backdrop-filter:blur(10px);
     }
   }
-  .scrim {backdrop-filter:none;-webkit-backdrop-filter:none}
   #w-now .hw[aria-checked="true"] .radio::after {background:var(--cobalt)}
-  .seg button[aria-pressed="true"] {color:#fff}
-  .win.dragging {transform:none}
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    .win {background:var(--glass-base);-webkit-backdrop-filter:none;backdrop-filter:none}
+    .slide {background:var(--glass-base);-webkit-backdrop-filter:none;backdrop-filter:none}
   }
-  /* 첫 화면: 시계 없이 '지금 할 일'만 크게 (2026-11-19 사용자 요청: 타임라인 삭제 + 타이포 키우기) */
-  #brief {
-    position:absolute;top:17%;left:5%;width:max-content;max-width:88%;
-    color:#f4f4ef;text-align:left;text-shadow:0 2px 24px #101722;
-  }
-  #brief span,#brief strong {display:block}
-  .brief-label {font:700 26px var(--sans);letter-spacing:.1em}
-  #briefTitle {margin:22px 0 30px;font:900 calc(min(176px, calc(var(--W,1366px) * .118)) * var(--fit,1))/1.02 var(--disp);letter-spacing:-.065em;word-break:keep-all;overflow-wrap:anywhere}
-  #briefDetail {max-width:34ch;font:550 34px/1.45 var(--sans);word-break:keep-all}
-  @media (prefers-reduced-motion:no-preference) {
-    #brief:not([hidden]) > * {animation:type-arrive .44s cubic-bezier(.18,.78,.2,1) backwards}
-    #brief #briefTitle {animation-delay:65ms}
-    #brief #briefDetail {animation-delay:125ms}
-    #brief.leaving {animation:type-exit .32s ease-in both;pointer-events:none}
-    @keyframes type-arrive {from {opacity:0;transform:translateY(17px) skewX(-3deg)}}
-    @keyframes type-exit {to {opacity:0;filter:blur(9px);transform:translateX(12px)}}
-  }
+  /* NOW 맨 위: '지금 할 일' 제목 (예전 첫 화면 안내를 슬라이드 안으로) */
+  .now-brief{display:block;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .now-brief span,.now-brief strong{display:block}
+  .brief-label{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--ink3)}
+  #briefTitle{margin:10px 0 10px;font:900 calc(min(64px, 9cqi) * var(--fit,1))/1.04 var(--sans);letter-spacing:-.055em;word-break:keep-all;overflow-wrap:anywhere}
+  #briefDetail{font-size:14px;font-weight:550;line-height:1.5;color:var(--ink2);word-break:keep-all}
+  #briefRemain{margin-top:8px;font-size:13px;font-weight:700;color:var(--ink)}
+  #b-today .td-head{flex-wrap:wrap;row-gap:10px}
+  #b-today .td-big{white-space:nowrap}
+  /* Remainbar (TODAY): 취침 전 다른 공부에 쓸 예상 시간 */
+  .remain-bar{display:block;width:100%;height:12px;margin:16px 0 4px;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;background:var(--trk);overflow:hidden}
+  .remain-bar::-webkit-progress-bar{background:var(--trk);border-radius:999px}
+  .remain-bar::-webkit-progress-value{background:var(--ink);border-radius:999px}
+  .remain-bar::-moz-progress-bar{background:var(--ink);border-radius:999px}
 
-  /* ---------- 화면 모양: f-wide(가로) · f-tall(세로 태블릿) · f-phone(폰) ---------- */
-  /* 폰·세로: 창이 한 줄로 쌓이고 페이지가 스크롤되므로 독·알림은 화면에 붙인다 (무대 배율이 1일 때) */
-  #stage:not(.f-wide) .dock{position:fixed;bottom:max(10px,env(safe-area-inset-bottom))}
-  #stage.free:not(.f-wide)::after,#stage.has-closed:not(.f-wide)::after{position:fixed}
-  #stage:not(.f-wide) .toast{position:fixed}
-  #stage:not(.f-wide) .mode-seg{transform:none}
-  #stage:not(.f-wide) .brand .tag{display:none}
-  #stage:not(.f-wide) .bg-word{font-size:180px;bottom:-44px}
-  #stage:not(.f-wide) #brief{top:calc(var(--VH,800px) * .16);left:28px;right:28px;width:auto;max-width:none}
-  #stage.f-tall .brief-label{font-size:22px}
-  #stage.f-tall #briefTitle{font-size:calc(min(120px, calc(var(--W,600px) * .17)) * var(--fit,1));margin:18px 0 24px}
-  #stage.f-tall #briefDetail{font-size:28px}
-  #stage.f-phone .topbar{gap:8px}
-  #stage.f-phone .mode-seg,#stage.f-phone #dateTxt,#stage.f-phone .ws,#stage.f-phone .bg-meta{display:none}
-  #stage.f-phone .brand .disp{font-size:24px}
-  #stage.f-phone .tb-right{margin-left:auto;gap:2px}
-  #stage.f-phone .tb-btn{padding:0 6px;font-size:12px}
-  #stage.f-phone .dock button{font-size:12.5px;padding:0 5px;letter-spacing:-.04em}
-  #stage.f-phone .wh{padding-left:12px;gap:8px}
-  #stage.f-phone .link-chip,#stage.f-phone .wi{display:none}
-  #stage.f-phone .dl-tools{margin-right:2px}
-  #stage.f-phone .dl-tools button{padding:0 8px;white-space:nowrap}
-  #stage.f-phone #brief{left:20px;right:20px}
-  #stage.f-phone .brief-label{font-size:16px}
-  #stage.f-phone #briefTitle{font-size:calc(min(64px, calc(var(--W,360px) * .17)) * var(--fit,1));margin:12px 0 16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-  #stage.f-phone #briefDetail{font-size:20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+  /* ---------- 폰 (<600px): 슬라이드 = 화면 - 40px, 위치 표시는 지금 이름만 ---------- */
+  @media (max-width:599px){
+    #stage{--sw:calc(100vw - 40px);--gap:10px}
+    .topbar{margin:0 18px;gap:10px}
+    .brand .tag,#dateTxt{display:none}
+    .brand .disp{font-size:22px}
+    .bg-word{font-size:180px;bottom:-44px}
+    .pip-b{padding:0 2px}
+    .pip-b:not([aria-current="true"]) .n{display:none}
+    #w-dl .ws{display:none}
+    #b-today .td-big{font-size:44px}
+  }
+  @media (max-width:899px) and (min-width:600px){ .brand .tag{display:none} }
   /* 좁은 창 (폰 폭) */
   @container (max-width:460px){
     .now-hero{gap:12px;margin-top:14px}
@@ -493,35 +452,6 @@
     .dl-prog{display:none}
     .pl-row{grid-template-columns:44px 12px minmax(0,1fr);gap:8px}
   }
-  /* ---------- 안하면 병신 (2026-11-19) ---------- */
-  .mu-top{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
-  .mu-top .big{font-family:var(--disp);font-size:56px;line-height:.9;letter-spacing:-.04em}
-  .mu-top.hot .big{color:var(--hot)}
-  .mu-top .cap{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--ink2);font-weight:600}
-  .mu-top .cap b{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink3);font-weight:500}
-  .mu-top.hot .cap b{color:var(--hot)}
-  .mu-list{list-style:none;margin:0;padding:0}
-  .mu-row{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
-  .mu-row:last-child{border-bottom:1px solid var(--line)}
-  .mu-chk{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:12px;padding:8px 4px;text-align:left;border-radius:8px}
-  .mu-chk:hover{background:var(--hover)}
-  .mu-box{flex:none;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--hot);display:grid;place-items:center;color:var(--bg)}
-  .mu-row.done .mu-box{background:var(--ink);box-shadow:none}
-  .mu-t{font-size:15px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
-  .mu-row.done .mu-t{color:var(--ink3);text-decoration:line-through;text-decoration-thickness:1.5px}
-  .mu-once{flex:none;margin-left:auto;font-size:10.5px;font-weight:600;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);border-radius:999px;padding:2px 8px}
-  .mu-del{flex:none;opacity:.6}
-  .mu-del:hover{opacity:1}
-  .mu-add{display:flex;align-items:center;gap:8px;margin-top:14px}
-  .mu-add input[name="t"]{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:0;background:var(--surf2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2);font:inherit;font-size:16px}
-  .mu-add input[name="t"]:focus{outline:2px solid var(--ink);outline-offset:1px}
-  .mu-daily{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink2);font-weight:600;white-space:nowrap}
-  .mu-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-  .mu-opts button{height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:650;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2)}
-  .mu-opts button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
-  .mu-note{font-size:11.5px;color:var(--ink3);line-height:1.5;margin:10px 0 0}
-  .win.must-left .wt{color:var(--hot)}
-  .dock button.must-on b{margin-left:5px;font-size:.8em;color:var(--hot)}
 </style>
 </head>
 <body>
@@ -531,72 +461,39 @@
     <path d="M .06 .002 Q .5 -.002 .94 .002 C .989 .002 .998 .011 .998 .06 Q 1.002 .5 .998 .94 C .998 .989 .989 .998 .94 .998 Q .5 1.002 .06 .998 C .011 .998 .002 .989 .002 .94 Q -.002 .5 .002 .06 C .002 .011 .011 .002 .06 .002 Z"/>
   </clipPath>
 </defs></svg>
-<div id="stage" class="organized">
+<div id="stage">
   <div class="workspace-photo" id="city" aria-hidden="true"></div>
   <div class="bg-word" aria-hidden="true">SABATHIA</div>
-  <div class="bg-meta" aria-hidden="true">Sabathia WS — Personal Life OS<br /><span id="volMeta">Vol.26 No.11</span> / Self-Published<br />Study · Deadlines · Time</div>
-
-  <button id="brief" hidden aria-describedby="briefHint">
-    <span class="brief-label">지금 할 일</span>
-    <strong id="briefTitle"></strong>
-    <span id="briefDetail"></span>
-  </button>
-  <span hidden id="briefHint">누르면 이 안내를 닫습니다.</span>
   <header class="topbar">
     <div class="brand"><span class="disp">SABATHIA</span><span class="tag"><b>WS — Life OS</b><span id="volTag">Vol.26 / No.11</span></span></div>
-    <div class="seg mode-seg" role="group" aria-label="배치 모드">
-      <button data-act="mode" data-mode="organized" aria-pressed="true">정돈 모드</button>
-      <button data-act="mode" data-mode="free" aria-pressed="false">자유 모드</button>
-    </div>
-    <div class="tb-right">
-      <a class="tb-btn" href="/decide/">기존 화면</a>
-      <button class="tb-btn" data-act="reset">창 정리</button>
-      <span id="dateTxt"></span>
-      <span class="clock" id="clock">--:--</span>
-    </div>
+    <div class="tb-right"><span id="dateTxt"></span><span class="clock" id="clock">--:--</span></div>
   </header>
 
-  <section class="win closed" inert id="w-now" data-id="now" aria-label="지금 공부">
-    <div class="wh"><span class="wi">01</span><span class="wt">NOW</span><span class="ws">지금 공부</span>
-      <div class="wc"><span class="link-chip" id="nowLink"></span><button class="wbtn col" data-act="collapse" aria-label="접기"><span data-ic="chevron"></span></button><button class="wbtn foc" data-act="focus" aria-label="집중 보기"><span data-ic="expand"></span></button><button class="wbtn cls" data-act="close" aria-label="NOW 창 닫기"><span data-ic="close"></span></button></div></div>
-    <div class="wb" id="b-now"></div><span class="rz" aria-hidden="true"></span>
-  </section>
+  <main class="sl-rail" id="rail" aria-label="WS 슬라이드">
+    <section class="slide cur" id="w-now" data-id="now" aria-label="NOW · 지금 할 일">
+      <div class="sh"><span class="si">01 / 04</span><span class="wt">NOW</span><span class="ws">지금 공부</span><div class="wc"><span class="link-chip" id="nowLink"></span></div></div>
+      <div class="wb"><div class="now-brief"><span class="brief-label">지금 할 일</span><strong id="briefTitle"></strong><span id="briefDetail"></span><span id="briefRemain"></span></div><div id="b-now"></div></div>
+    </section>
 
-  <section class="win closed" inert id="w-must" data-id="must" aria-label="안하면 병신">
-    <div class="wh"><span class="wi">05</span><span class="wt">안하면 병신</span><span class="ws" id="mustSub">오늘 꼭</span>
-      <div class="wc"><button class="wbtn col" data-act="collapse" aria-label="접기"><span data-ic="chevron"></span></button><button class="wbtn foc" data-act="focus" aria-label="집중 보기"><span data-ic="expand"></span></button><button class="wbtn cls" data-act="close" aria-label="안하면 병신 창 닫기"><span data-ic="close"></span></button></div></div>
-    <div class="wb" id="b-must">
-      <div id="mustList"></div>
-      <form class="mu-add" id="mustAdd" autocomplete="off">
-        <input name="t" maxlength="80" placeholder="꼭 할 것 (예: 영단어 50개)" aria-label="꼭 할 것">
-        <label class="mu-daily"><input type="checkbox" name="daily" checked>매일</label>
-        <button class="btn-sm pri" type="submit">추가</button>
-      </form>
-      <div class="mu-opts" id="mustOpts"></div>
-      <p class="mu-note">남은 게 있으면 컴퓨터 브라우저는 창을 닫기 전에 묻고, 아이폰·아이패드는 화면을 떠날 때 알림으로 알려요(홈 화면에 추가한 앱 + 알림 허용). 사파리 탭을 닫는 것 자체는 막을 수 없어요.</p>
-    </div>
-  </section>
+    <section class="slide" id="w-today" data-id="today" aria-label="TODAY · 오늘 시간">
+      <div class="sh"><span class="si">02 / 04</span><span class="wt">TODAY</span><span class="ws">Remainbar</span></div>
+      <div class="wb" id="b-today"></div>
+    </section>
 
-  <section class="win closed" inert id="w-today" data-id="today" aria-label="오늘 시간">
-    <div class="wh"><span class="wi">02</span><span class="wt">TODAY</span><span class="ws">오늘의 시간</span>
-      <div class="wc"><button class="wbtn col" data-act="collapse" aria-label="접기"><span data-ic="chevron"></span></button><button class="wbtn foc" data-act="focus" aria-label="집중 보기"><span data-ic="expand"></span></button><button class="wbtn cls" data-act="close" aria-label="TODAY 창 닫기"><span data-ic="close"></span></button></div></div>
-    <div class="wb" id="b-today"></div><span class="rz" aria-hidden="true"></span>
-  </section>
+    <section class="slide" id="w-dl" data-id="dl" aria-label="DEADLINES · 마감">
+      <div class="sh"><span class="si">03 / 04</span><span class="wt">DEADLINES</span><span class="ws">숙제 · 마감</span>
+        <div class="wc"><div class="dl-tools" role="group" aria-label="정렬"><button data-act="sort" data-sort="group" aria-pressed="true">분류별</button><button data-act="sort" data-sort="due" aria-pressed="false">마감순</button></div></div></div>
+      <div class="wb" id="b-dl"></div>
+    </section>
 
-  <section class="win closed" inert id="w-dl" data-id="dl" aria-label="마감">
-    <div class="wh"><span class="wi">03</span><span class="wt">DEADLINES</span><span class="ws">숙제 · 마감</span>
-      <div class="wc"><div class="dl-tools" role="group" aria-label="정렬"><button data-act="sort" data-sort="group" aria-pressed="true">분류별</button><button data-act="sort" data-sort="due" aria-pressed="false">마감순</button></div><button class="wbtn col" data-act="collapse" aria-label="접기"><span data-ic="chevron"></span></button><button class="wbtn foc" data-act="focus" aria-label="집중 보기"><span data-ic="expand"></span></button><button class="wbtn cls" data-act="close" aria-label="DEADLINES 창 닫기"><span data-ic="close"></span></button></div></div>
-    <div class="wb" id="b-dl"></div><span class="rz" aria-hidden="true"></span>
-  </section>
+    <section class="slide" id="w-pl" data-id="pl" aria-label="PLANNER · 오늘 계획">
+      <div class="sh"><span class="si">04 / 04</span><span class="wt">PLANNER</span><span class="ws" id="plSub">오늘 계획</span>
+        <div class="wc"><button class="pl-edit" id="plEdit" data-act="pledit">15577 편집</button></div></div>
+      <div class="wb" id="b-pl"><div class="pl-wrap"><div class="pl-main"><div class="pl-list" id="pl-sum"></div><div class="pl-frame" id="pl-frame" hidden></div></div><div class="pl-detail" id="pl-side"></div></div></div>
+    </section>
+  </main>
 
-  <section class="win closed" inert id="w-pl" data-id="pl" aria-label="플래너">
-    <div class="wh"><span class="wi">04</span><span class="wt">PLANNER</span><span class="ws" id="plSub">오늘 계획</span>
-      <div class="wc"><button class="pl-edit" id="plEdit" data-act="pledit">15577 편집</button><button class="wbtn col" data-act="collapse" aria-label="접기"><span data-ic="chevron"></span></button><button class="wbtn foc" data-act="focus" aria-label="크게 보기"><span data-ic="expand"></span></button><button class="wbtn cls" data-act="close" aria-label="PLANNER 창 닫기"><span data-ic="close"></span></button></div></div>
-    <div class="wb" id="b-pl"><div class="pl-wrap"><div class="pl-main"><div class="pl-list" id="pl-sum"></div><div class="pl-frame" id="pl-frame" hidden></div></div><div class="pl-detail" id="pl-side"></div></div></div><span class="rz" aria-hidden="true"></span>
-  </section>
-
-  <div class="scrim" id="scrim" data-act="unfocus"></div>
-  <nav class="dock" id="dock" aria-label="창 목록"></nav>
+  <nav class="sl-pips" id="pips" aria-label="슬라이드"></nav>
   <div class="toast" id="toast" role="status"></div>
 </div>
 

@@ -9,6 +9,8 @@ const TLL = 'https://tll.oasilsu0829.workers.dev/';
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
+    // 판단 화면(/decide/)은 2026-12-17에 지웠다. WS(/decide/ws)로 보낸다
+    if (path === '/decide' || path === '/decide/' || path === '/decide/index.html') return Response.redirect(new URL('/decide/ws' + new URL(req.url).search, req.url).href, 302);
     // 음악은 별도 앱 T/L/L로 옮겼다(2026-11-13). /music/ 화면은 기록을 담아 넘기는 페이지(public/music/index.html)
     // 친구 링크(/deck/…)와 그 밖의 /music/… 파일은 새 주소로 보낸다(#jam 같은 꼬리는 브라우저가 붙여 간다)
     if (path === '/deck' || path.startsWith('/deck/')) return Response.redirect(TLL + path.replace(/^\/deck\/?/, 'deck/') + new URL(req.url).search, 301);
