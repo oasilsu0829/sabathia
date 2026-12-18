@@ -1,7 +1,7 @@
-// WS '오늘' 슬라이드 검사: 한국 날짜, 일정 정렬, 마크다운(안전), 겹침·지금 상태. 실행: node test/brief.mjs
+// WS '오늘' 슬라이드 검사: 한국 날짜, 일정 정렬, 마크다운(안전), 지금 상태. 실행: node test/brief.mjs
 import assert from 'node:assert/strict';
 import { kstDate, addDays, sortEvents } from '../src/brief.js';
-import { md, overlaps, states, toMin, kstHM } from '../public/decide/brief.js';
+import { md, states, toMin, kstHM } from '../public/decide/brief.js';
 
 // 한국 날짜: UTC 15:00 = 다음 날 00:00 KST
 assert.equal(kstDate(Date.parse('2026-12-17T14:59:00Z')), '2026-12-17');
@@ -35,7 +35,7 @@ assert.equal(md(''), '');
 assert.match(md('a *기울임* b'), /<em>기울임<\/em>/);
 assert.match(md('"따옴표" \'홑\''), /&quot;따옴표&quot; &#39;홑&#39;/);
 
-// 겹침·지금 상태
+// 지금 상태
 const day = [
   { id: '1', start: '09:00', end: '10:00' },
   { id: '2', start: '09:30', end: '11:00' },
@@ -44,7 +44,6 @@ const day = [
   { id: '5', start: null, end: null },      // 종일
   { id: '6', start: '18:00', end: '19:00' },
 ];
-assert.deepEqual([...overlaps(day)].sort(), ['1', '2', '3', '4']);
 const st = states(day, toMin('10:30'));
 assert.equal(st['1'], 'past');
 assert.equal(st['2'], 'now');

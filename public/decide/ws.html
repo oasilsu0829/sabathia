@@ -422,9 +422,9 @@
 
 
   /* ---------- 오늘 · 이번 주 (2026-12-17, brief.js) ----------
-     디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘, 빨강 = 겹침(문제)만.
+     디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘. 겹침 표시는 없앴다(2026-12-18 사용자 결정).
      일정 종류는 회색 단계와 무늬로 나눈다(학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색) */
-  #stage{--blue:#4fb3e0;--warn:#d1001f;--serif:"Hahmlet","Noto Serif KR",serif}
+  #stage{--blue:#4fb3e0;--serif:"Hahmlet","Noto Serif KR",serif}
   #w-brief .wt,#w-week .wt,#w-news .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
   .bf-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
   .bf-h{margin:0;font:700 clamp(28px,6cqi,40px)/1.1 var(--serif);letter-spacing:-.02em}
@@ -445,7 +445,6 @@
   .bf-track i{position:absolute;top:3px;bottom:3px;border-radius:2px;min-width:3px}
   .bf-track i.past{opacity:.35}
   .bf-track i.hl{box-shadow:0 0 0 2px var(--blue)}
-  .bf-track i.ov{outline:2px solid var(--warn);outline-offset:1px}
   .bf-now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--blue)}
   .bf-hours{position:relative;height:14px;margin-top:4px;font:500 10px/14px var(--mono);color:var(--ink4)}
   .bf-hours span{position:absolute;transform:translateX(-50%)}
@@ -467,7 +466,6 @@
   .bf-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:3px;font:700 11px/1 var(--sans);letter-spacing:0;white-space:nowrap}
   .bf-chip.on{background:var(--blue);color:#000}
   .bf-chip.nx{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
-  .bf-chip.warn{background:var(--warn);color:#fff}
   .bf-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--ink3)}
   .bf-legend span{display:inline-flex;align-items:center;gap:6px}
   .bf-legend .bf-k{width:10px;height:10px;min-height:0;align-self:auto}
