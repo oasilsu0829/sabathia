@@ -22,6 +22,9 @@ const END = ['#1a5a7a', '#2a6a3a', '#c86a8a', '#8ad8ff'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// 길게 누르면 복사하는 기사 코드: MB-YYYYMMDD-N (그날 news_briefs 의 N번째 카드, 1부터). Claude에 붙여넣어 그 기사를 가리킨다
+export const cardCode = (date, i) => `MB-${String(date).replace(/-/g, '')}-${i + 1}`;
+
 export function enDate(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
   const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -41,7 +44,7 @@ function colorsOf(c, i) {
   return { c: (cs.length === 3 ? cs : p.slice(0, 3)).join(','), a: hex(c.accent) || p[3] };
 }
 
-function card(c, i) {
+function card(c, i, date) {
   const { c: cs, a } = colorsOf(c, i);
   const img = web(c.image && c.image.url);
   const src = c.source || {};
@@ -57,7 +60,7 @@ function card(c, i) {
   const source = url
     ? `<a class="mb-src" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Source · ${esc(name || url)} ↗</a>`
     : name ? `<span class="mb-src">Source · ${esc(name)}</span>` : '';
-  return `<section class="mb-slide" data-c="${esc(cs)}" data-a="${esc(a)}"><article class="mb-glass">${media}<div class="mb-in">
+  return `<section class="mb-slide" data-c="${esc(cs)}" data-a="${esc(a)}"><article class="mb-glass" data-code="${esc(cardCode(date, i))}">${media}<div class="mb-in">
     <div class="mb-kind">${esc(c.kind || `Science · ${pad(i + 1)}`)}</div>
     <h1 class="mb-t">${esc(c.title)}</h1>
     ${body}
@@ -70,6 +73,7 @@ function shell(head, slides, nav = true) {
   return `<div class="mb"><div class="mb-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
     <header class="mb-head">${head}<div class="mb-prog" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div></header>
     <div class="mb-deck">${slides.join('')}</div>
+    <div class="mb-toast" role="status" aria-live="polite"></div>
     ${nav ? '<nav class="mb-nav"><button type="button" data-act="mb-prev">Back</button><button type="button" class="go" data-act="mb-next">Next</button></nav>' : ''}
   </div>`;
 }
@@ -91,7 +95,7 @@ export function renderNews(el, data, nowMs = Date.now()) {
     el.innerHTML = shell(head, [note('아직 오늘 브리핑이 없어', n && n.bad ? '오늘 데이터 형식이 맞지 않아 보여 줄 수 없어.' : '매일 아침 기사가 채워지면 여기에 보여.')], false);
     return;
   }
-  const slides = cards.map(card);
+  const slides = cards.map((c, i) => card(c, i, date));
   if (n.question) {
     slides.push(`<section class="mb-slide" data-c="${END.slice(0, 3).join(',')}" data-a="${END[3]}"><article class="mb-glass mb-q"><b>Question of the day</b><h1 class="mb-t">${esc(n.question)}</h1><p class="mb-dim">오늘은 여기까지야. 내일 아침에 또 보자.</p></article></section>`);
   }
@@ -155,6 +159,48 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     else if (a.dataset.act === 'mb-prev') to(cur - 1);
     else if (a.dataset.act === 'mb-next') { if (cur >= slides.length - 1) onDone(); else to(cur + 1); }
   });
+  // 기사 카드를 길게 누르면(0.5초) 진동 + 글로우 + 코드 복사. 움직이면(넘기기·스크롤) 취소
+  let hold = null, held = false;
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    try {
+      const t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove(); return ok;
+    } catch { return false; }
+  }
+  function toast(msg) {
+    const t = el.querySelector('.mb-toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2200);
+  }
+  function cancel() { if (hold) { clearTimeout(hold.t); hold = null; } }
+  el.addEventListener('pointerdown', (e) => {
+    held = false; cancel();
+    const g = e.target.closest('.mb-glass[data-code]');
+    if (!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    hold = { g, x: e.clientX, y: e.clientY, retry: false, t: setTimeout(async () => {
+      const h = hold; if (!h) return;
+      held = true;
+      try { navigator.vibrate && navigator.vibrate(30); } catch {}
+      g.classList.remove('mb-held'); void g.offsetWidth; g.classList.add('mb-held');
+      setTimeout(() => g.classList.remove('mb-held'), 1200);
+      if (await copy(g.dataset.code)) { toast(`복사됨 · ${g.dataset.code}`); hold = null; }
+      else h.retry = true; // 사용자 동작 없이는 막는 브라우저: 손을 뗄 때 한 번 더
+    }, 500) };
+  });
+  el.addEventListener('pointermove', (e) => { if (hold && !held && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); });
+  el.addEventListener('pointerup', async () => {
+    const h = hold; cancel();
+    if (h && h.retry) toast((await copy(h.g.dataset.code)) ? `복사됨 · ${h.g.dataset.code}` : `복사 못 함 · ${h.g.dataset.code}`);
+  });
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('scroll', cancel, true);
+  el.addEventListener('contextmenu', (e) => { if (e.target.closest('.mb-glass[data-code]')) e.preventDefault(); });
+  // 길게 누른 뒤 손을 뗄 때 생기는 클릭(출처 링크 등)은 무시
+  el.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
   return {
     load,
     step(dir) {

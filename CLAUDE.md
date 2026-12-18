@@ -117,6 +117,9 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       이 슬라이드만 WS 머리줄(.sh)을 숨기고 아티팩트 강조색·글꼴(Inter·JetBrains Mono·Noto Sans KR)을 쓴다(디자인 언어 예외). 폭 560px 가운데
                       휠·←/→ 는 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로(ws.js newsStep). 터치는 안쪽 덱이 끝에 닿으면 바깥 줄로 이어진다
                       카드 색은 데이터 colors[3]·accent, 없으면 아티팩트 5색을 순서대로. 질문·호 번호는 cards_json 이 {cards, question, issue} 일 때. issue 가 없으면 서버가 쌓인 날 수
+                      기사 카드 길게 누르기(2026-12-18, 0.5초, 10px 넘게 움직이면 취소): 진동 30ms + 강조색 글로우 + 코드 복사 + 토스트 '복사됨 · 코드'. 질문 카드에는 없음
+                      코드 = MB-YYYYMMDD-N (news.js cardCode): D1 news_briefs 의 그 날짜 행, cards 의 N번째(1부터). Claude가 이 코드를 받으면 그 행을 읽어 기사를 찾는다
+                      클립보드가 사용자 동작 없이 막히면 손을 뗄 때 다시 복사. 카드 글자는 길게 눌러 선택되지 않게 user-select:none
 src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
                     표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
                     migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함

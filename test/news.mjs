@@ -1,7 +1,7 @@
 // WS 'Morning Brief' 검사: 카드 모양 맞추기(서버), 안전한 그리기(화면). 실행: node test/news.mjs
 import assert from 'node:assert/strict';
 import { normCard, parseCards } from '../src/news.js';
-import { renderNews } from '../public/decide/news.js';
+import { renderNews, cardCode } from '../public/decide/news.js';
 
 // 서버: 이름이 달라도 받고, 링크·이미지는 http(s)만
 const a = normCard({ headline: '제목', summary: '요약', why_interesting: '이유', source_name: 'Nature', source_url: 'https://nature.com/x', image_url: 'javascript:alert(1)' });
@@ -48,6 +48,11 @@ assert.match(h, /<span>Photo · X<\/span>/);                           // 링크
 assert.match(h, /Question of the day<\/b><h1 class="mb-t">&lt;b&gt;질문/);
 assert.match(h, /data-act="mb-next">Next/);
 assert.equal((h.match(/class="mb-ph"/g) || []).length, 1);           // 사진 없는 카드는 사진 칸 없음
+
+// 길게 누르기 코드: 기사 카드에만, 질문 카드에는 없음
+assert.equal(cardCode('2026-12-18', 2), 'MB-20261218-3');
+assert.match(h, /data-code="MB-20261218-1"/); assert.match(h, /data-code="MB-20261218-2"/);
+assert.equal((h.match(/data-code=/g) || []).length, 2);
 
 // 질문 없으면 카드만
 renderNews(el, { date: '2026-12-18', news: { cards: [{ title: 'a' }] } });
