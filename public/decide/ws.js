@@ -379,11 +379,15 @@ function updatePips() {
   });
 }
 
+// Morning Brief 슬라이드에서는 휠·←/→ 가 카드를 먼저 넘기고, 끝 카드에서 옆 슬라이드로
+let newsUi = null;
+const newsStep = (dir) => ids[cur] === 'news' && !!newsUi && newsUi.step(dir);
+
 // 휠: 세로로 굴리면 슬라이드 안을 먼저 내리고, 더 내릴 게 없으면 옆 슬라이드로(한 번에 한 장)
 let wAcc = 0, wLast = 0, wBusy = 0, wInner = 0;
 rail.addEventListener('wheel', (e) => {
   if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-  const now = performance.now(), box = e.target.closest('.wb');
+  const now = performance.now(), box = e.target.closest('.mb-slide, .wb');
   const can = box && (e.deltaY > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0);
   if (can) { wInner = now; return; }
   e.preventDefault();
@@ -392,7 +396,9 @@ rail.addEventListener('wheel', (e) => {
   if (now - wLast > 250) wAcc = 0;
   wLast = now; wAcc += e.deltaY;
   if (now < wBusy || Math.abs(wAcc) < 50) return;
-  go(cur + Math.sign(wAcc)); wAcc = 0; wBusy = now + 450;
+  const dir = Math.sign(wAcc);
+  if (!newsStep(dir)) go(cur + dir);
+  wAcc = 0; wBusy = now + 450;
 }, { passive: false });
 
 // 터치: 처음 움직인 방향이 세로면 손을 뗄 때까지 가로 넘기기를 잠근다(세로 스크롤 중 옆으로 넘어가지 않게)
@@ -422,8 +428,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (e.key === 'Escape') { if (plFramed) plClose(); return; }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1)) go(cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1)) go(cur - 1); }
   else if (/^[1-7]$/.test(e.key)) go(+e.key - 1);
 });
 
@@ -463,5 +469,5 @@ setInterval(render, 60_000);
 render(); loadEvents();
 const briefUi = mountBrief({ briefEl: document.getElementById('b-brief'), weekEl: document.getElementById('b-week'), nowMs });
 setInterval(() => briefUi.draw(), 60_000);
-mountNews({ el: document.getElementById('b-news'), nowMs });
+newsUi = mountNews({ el: document.getElementById('b-news'), nowMs, onDone: () => go(ids.indexOf('news') + 1) });
 go(0, { instant: true });

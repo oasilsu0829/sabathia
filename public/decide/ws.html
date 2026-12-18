@@ -16,7 +16,7 @@
 <meta name="description" content="Sabathia WS — 숙제 분량·페이스·마감과 플래너를 읽고 지금 할 일을 판단하는 학습 워크스페이스" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hahmlet:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hahmlet:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@500;800&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
 <style>
   :root{
@@ -429,7 +429,7 @@
      디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘, 빨강 = 겹침(문제)만.
      일정 종류는 회색 단계와 무늬로 나눈다(학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색) */
   #stage{--blue:#4fb3e0;--warn:#d1001f;--serif:"Hahmlet","Noto Serif KR",serif}
-  #w-brief .wt,#w-week .wt,#w-news .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
+  #w-brief .wt,#w-week .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
   .bf-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
   .bf-h{margin:0;font:700 clamp(28px,6cqi,40px)/1.1 var(--serif);letter-spacing:-.02em}
   .bf-h span{color:var(--ink3);font-weight:600}
@@ -495,47 +495,69 @@
   .bf-md hr{border:0;border-top:1px solid var(--line2);margin:1.2em 0}
   .bf-upd{margin:14px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink4)}
   /* 빈 상태 */
-  /* ---------- Morning Brief (2026-12-17, news.js) ----------
-     슬라이드와 같은 유리(남색 기운, 위쪽 빛 테두리, 뒤 흐림)를 카드 한 장마다 한 겹 더. 첫 카드는 크게(넓으면 사진 왼쪽).
-     색은 회색 단계만, 파랑은 링크에만. 이미지가 없거나 못 받으면 번호(Archivo Black)만 */
-  .nw-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-  .nw-card{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;
-    background:linear-gradient(160deg,rgba(245,249,255,.10),rgba(245,249,255,.03) 42%,rgba(188,203,220,.05));
-    box-shadow:inset 0 1px 0 rgba(221,233,246,.24),inset 0 0 0 1px rgba(175,194,211,.13),0 10px 30px -18px rgba(0,0,0,.7)}
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .nw-card{-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
-  }
-  @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    .nw-card{background:#2a3440;-webkit-backdrop-filter:none;backdrop-filter:none}
-  }
-  .nw-card.lead{grid-column:1/-1}
-  .nw-img{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:rgba(10,14,20,.45)}
-  .nw-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .nw-img::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,rgba(12,16,22,.5));pointer-events:none}
-  .nw-img figcaption{position:absolute;right:10px;bottom:7px;z-index:1;font:500 10px/1.2 var(--mono);color:rgba(241,240,236,.75);letter-spacing:.02em;max-width:70%;text-align:right}
-  .nw-no{display:none;position:absolute;left:16px;bottom:6px;font-size:64px;line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(241,240,236,.28)}
-  .nw-img.none img,.nw-img.none figcaption{display:none}
-  .nw-img.none .nw-no{display:block}
-  .nw-img.none{aspect-ratio:auto;height:84px;background:linear-gradient(135deg,rgba(241,240,236,.06),transparent)}
-  .nw-body{display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;flex:1}
-  .nw-card:has(.nw-img.none) .nw-idx{display:none}
-  .nw-idx{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--ink3)}
-  .nw-t{margin:0;font:700 19px/1.32 var(--serif);letter-spacing:-.015em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
-  .nw-card.lead .nw-t{font-size:clamp(22px,4.4cqi,30px);line-height:1.22}
-  .nw-sum{margin:0;font-size:14.5px;line-height:1.62;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
-  .nw-why{padding:10px 12px;border-radius:10px;background:rgba(241,240,236,.06);box-shadow:inset 0 0 0 1px rgba(241,240,236,.07)}
-  .nw-why p{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
-  .nw-card .lbl{font:600 10px/1 var(--mono);letter-spacing:.12em;color:var(--ink3)}
-  .nw-src{margin:auto 0 0;padding-top:6px;display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--ink3);min-width:0}
-  .nw-src a,.nw-src span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .nw-src a{color:var(--blue);text-decoration:none;font-weight:600}
-  .nw-src a:hover{text-decoration:underline;text-underline-offset:3px}
-  @container (min-width:640px){
-    .nw-card.lead{flex-direction:row}
-    .nw-card.lead .nw-img{flex:0 0 54%;aspect-ratio:auto;min-height:280px}
-    .nw-card.lead .nw-img.none{flex-basis:30%;height:auto}
-    .nw-card.lead .nw-body{padding:22px 24px}
-  }
+  /* ---------- Morning Brief (2026-12-18, news.js) ----------
+     claude.ai 아티팩트 'Morning Brief · Glass'(https://claude.ai/artifact/BWPTE2aJHyp1RMw7GCUWrh) 모양 그대로.
+     어두운 바탕 + 카드마다 색이 바뀌는 번짐 3개, 'Morning' 머리 + 진행 막대, 옆으로 넘기는 유리 카드, 아래 Back/Next.
+     WS 디자인 언어(회색 단계·파랑)의 예외: 이 슬라이드만 아티팩트의 강조색(--acc)과 글꼴(Inter·JetBrains Mono·Noto Sans KR)을 쓴다 */
+  #w-news{background:#0b1016 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:#eef3f6}
+  #w-news .sh{display:none}
+  #w-news .wb{padding:0;overflow:hidden;display:flex}
+  .mb{--acc:#ffb35c;position:relative;flex:1;min-width:0;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;
+    font:16.5px/1.75 "Noto Sans KR",var(--sans);letter-spacing:0;color:#eef3f6}
+  .mb button{font:inherit;cursor:pointer}
+  .mb :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  .mb-mesh{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .mb-mesh i{position:absolute;width:max(75vmax,120%);aspect-ratio:1;border-radius:50%;filter:blur(80px);opacity:.55;animation:mbDrift 16s ease-in-out infinite alternate;transition:background-color 1.4s ease}
+  .mb-mesh i:nth-child(1){left:-55%;top:-45%}
+  .mb-mesh i:nth-child(2){right:-60%;top:10%;animation-duration:20s}
+  .mb-mesh i:nth-child(3){left:-20%;bottom:-60%;animation-duration:18s}
+  @keyframes mbDrift{to{transform:translate(12%,8%) scale(1.12)}}
+  .mb-head,.mb-deck,.mb-nav{width:100%;max-width:560px;margin:0 auto}
+  .mb-head{flex:none;padding:18px 22px 10px}
+  .mb-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .mb-row b{font:800 26px/1 Inter,var(--sans);letter-spacing:-.04em}
+  .mb-row span{font:400 13px "JetBrains Mono",var(--mono);letter-spacing:0;opacity:.7;white-space:nowrap}
+  .mb-prog{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin-top:14px}
+  .mb-prog i{height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+  .mb-prog i::after{content:"";display:block;height:100%;width:0;background:var(--acc);transition:width .5s cubic-bezier(.3,1.2,.5,1),background-color 1s}
+  .mb-prog i.f::after{width:100%}
+  .mb-deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .mb-deck::-webkit-scrollbar{display:none}
+  .sl-rail.ylock .mb-deck{overflow-x:hidden}
+  .mb-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;padding:6px 14px 24px;scrollbar-width:none}
+  .mb-slide::-webkit-scrollbar{display:none}
+  .mb-glass{border-radius:26px;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 48px -24px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.12);overflow:hidden;
+    transform:translateY(30px) scale(.97);opacity:0;transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .4s}
+  .mb-slide.on .mb-glass{transform:none;opacity:1}
+  .mb-in{padding:20px 22px 22px}
+  .mb-kind{font:500 13px Inter,var(--sans);color:var(--acc);transition:color 1s}
+  .mb-t{font:900 25px/1.32 "Noto Sans KR",var(--sans);letter-spacing:-.03em;margin:8px 0 16px;word-break:keep-all;overflow-wrap:anywhere}
+  .mb p{margin:0 0 14px;word-break:keep-all;overflow-wrap:anywhere}
+  .mb-why{margin:18px 0 12px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.09);border-left:3px solid var(--acc);word-break:keep-all}
+  .mb-why b{display:block;font:500 13px Inter,var(--sans);color:var(--acc);margin-bottom:4px}
+  .mb-src{display:inline-flex;align-items:center;font:500 13px Inter,var(--sans);color:#eef3f6;text-decoration:none;opacity:.75;min-height:44px;overflow-wrap:anywhere}
+  a.mb-src:hover{opacity:1;text-decoration:underline}
+  .mb-q{padding:34px 24px 36px}
+  .mb-q>b{font:500 13px Inter,var(--sans);color:var(--acc)}
+  .mb-q .mb-t{font-size:27px;margin-top:12px}
+  .mb-dim{opacity:.7}
+  .mb-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;border:0;background:var(--acc);color:#0b1016;font:500 15px Inter,var(--sans);text-decoration:none}
+  .mb-nav{flex:none;display:flex;gap:10px;padding:10px 18px 18px}
+  .mb-nav button{flex:1;display:flex;align-items:center;justify-content:center;padding:0 12px;min-height:48px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#eef3f6;
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font:500 15px Inter,var(--sans)}
+  .mb-nav button.go{background:var(--acc);color:#0b1016;border-color:transparent;transition:background-color 1s}
+  .mb-nav button:disabled{opacity:.35;cursor:default}
+  /* 사진: 천천히 다가온다(Ken Burns) */
+  .mb-ph{position:relative;margin:0;aspect-ratio:16/10;overflow:hidden;background:#05080c}
+  .mb-ph img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.12);opacity:0;transition:opacity 1s}
+  .mb-slide.on .mb-ph img{opacity:1;animation:mbKb 14s ease-out forwards}
+  @keyframes mbKb{from{transform:scale(1.12)}to{transform:scale(1.02)}}
+  .mb-ph::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(5,8,12,.55));pointer-events:none}
+  .mb-ph figcaption{position:absolute;right:10px;bottom:8px;z-index:1;font:500 11px Inter,var(--sans)}
+  .mb-ph figcaption a,.mb-ph figcaption span{color:#eef3f6;opacity:.7;text-decoration:none;display:inline-block;padding:6px 4px}
+  .mb-ph figcaption a:hover{opacity:1;text-decoration:underline}
+  @media (prefers-reduced-motion: reduce){.mb-ph img,.mb-slide.on .mb-ph img{animation:none;transform:none;opacity:1;transition:none}.mb-mesh i{animation:none}.mb-glass{transition:none}}
   .bf-empty{padding:28px 0 8px;color:var(--ink3);font-size:14px}
   .bf-empty.sm{padding:6px 0 0}
   .bf-empty p{margin:6px 0 0}

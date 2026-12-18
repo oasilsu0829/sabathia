@@ -1,12 +1,32 @@
-// WS 'Morning Brief' 슬라이드(2026-12-17). /api/news 를 읽어 과학 뉴스 카드(보통 5장)를 유리 카드로 그린다(쓰지 않는다).
+// WS 'Morning Brief' 슬라이드(2026-12-17, 2026-12-18 아티팩트 'Morning Brief · Glass' 모양으로 다시 그림).
+// /api/news 를 읽어(쓰지 않는다) 어두운 바탕 + 카드마다 바뀌는 색 번짐(mesh) 위에 유리 카드를 옆으로 넘긴다.
+// 위 = 'Morning' + 호 번호·날짜 + 진행 막대, 가운데 = 카드(사진 · 종류 · 제목 · 문단 · Why it matters · Source), 끝 = 오늘의 질문, 아래 = Back/Next.
 // 데이터는 외부(Claude)가 매일 아침 D1 news_briefs 에 채운다. 서버가 카드 모양을 맞추고 링크·이미지를 http(s)만 남긴다.
-// 여기서도 모든 글자를 이스케이프하고 http(s)가 아닌 주소는 버린다. renderNews()는 순수 함수라 test/news.mjs 가 확인한다.
-import { dayLabel, kstHM } from './brief.js';
+// 여기서도 모든 글자를 이스케이프하고 http(s)가 아닌 주소, #색이 아닌 색은 버린다. renderNews()는 순수 함수라 test/news.mjs 가 확인한다.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const web = (u) => (/^https?:\/\/\S+$/i.test(String(u || '')) ? String(u) : '');
+const hex = (v) => (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v || '')) ? String(v) : '');
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const pad = (n) => String(n).padStart(2, '0');
+
+// 아티팩트의 카드 색(번짐 3개 + 강조색)을 순서대로 돌려 쓴다. 데이터에 colors·accent 가 있으면 그것
+const PAL = [
+  ['#1a5a7a', '#6a2a8a', '#06121a', '#8ad8ff'],
+  ['#2a6a3a', '#c8a23a', '#08140a', '#c8f08a'],
+  ['#1a2a8a', '#1a6a8a', '#060a1a', '#9ab8ff'],
+  ['#3a1a8a', '#c83a8a', '#0e0618', '#ff9ad8'],
+  ['#c86a8a', '#2a6a6a', '#140a10', '#ffb8c8'],
+];
+const END = ['#1a5a7a', '#2a6a3a', '#c86a8a', '#8ad8ff'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function enDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${DOW[w]}, ${MON[m - 1]} ${d}`;
+}
 
 async function get(url) {
   const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
@@ -15,49 +35,106 @@ async function get(url) {
   return r.json();
 }
 
+function colorsOf(c, i) {
+  const p = PAL[i % PAL.length];
+  const cs = Array.isArray(c.colors) ? c.colors.map(hex).filter(Boolean) : [];
+  return { c: (cs.length === 3 ? cs : p.slice(0, 3)).join(','), a: hex(c.accent) || p[3] };
+}
+
 function card(c, i) {
+  const { c: cs, a } = colorsOf(c, i);
   const img = web(c.image && c.image.url);
   const src = c.source || {};
   const url = web(src.url);
   const name = src.name || host(url);
+  const credit = c.image && c.image.credit;
+  const creditUrl = web(c.image && c.image.link);
+  const cap = credit ? `<figcaption>${creditUrl ? `<a href="${esc(creditUrl)}" target="_blank" rel="noopener noreferrer">${esc(credit)}</a>` : `<span>${esc(credit)}</span>`}</figcaption>` : '';
   const media = img
-    ? `<figure class="nw-img"><img src="${esc(img)}" alt="${esc((c.image && c.image.alt) || '')}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer">${c.image.credit ? `<figcaption>${esc(c.image.credit)}</figcaption>` : ''}<span class="nw-no disp" aria-hidden="true">${pad(i + 1)}</span></figure>`
-    : `<figure class="nw-img none" aria-hidden="true"><span class="nw-no disp">${pad(i + 1)}</span></figure>`;
-  const source = name || url
-    ? `<p class="nw-src"><span class="lbl">출처</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name || url)}<span aria-hidden="true"> ↗</span></a>` : `<span>${esc(name)}</span>`}</p>`
+    ? `<figure class="mb-ph"><img src="${esc(img)}" alt="${esc((c.image && c.image.alt) || '')}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer">${cap}</figure>`
     : '';
-  return `<article class="nw-card${i === 0 ? ' lead' : ''}">${media}<div class="nw-body">
-    <span class="nw-idx num">${pad(i + 1)}</span>
-    <h3 class="nw-t">${esc(c.title)}</h3>
-    ${c.summary ? `<p class="nw-sum">${esc(c.summary)}</p>` : ''}
-    ${c.why ? `<div class="nw-why"><span class="lbl">왜 흥미로운가</span><p>${esc(c.why)}</p></div>` : ''}
+  const body = (Array.isArray(c.body) && c.body.length ? c.body : c.summary ? [c.summary] : []).map((p) => `<p>${esc(p)}</p>`).join('');
+  const source = url
+    ? `<a class="mb-src" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Source · ${esc(name || url)} ↗</a>`
+    : name ? `<span class="mb-src">Source · ${esc(name)}</span>` : '';
+  return `<section class="mb-slide" data-c="${esc(cs)}" data-a="${esc(a)}"><article class="mb-glass">${media}<div class="mb-in">
+    <div class="mb-kind">${esc(c.kind || `Science · ${pad(i + 1)}`)}</div>
+    <h1 class="mb-t">${esc(c.title)}</h1>
+    ${body}
+    ${c.why ? `<div class="mb-why"><b>Why it matters</b>${esc(c.why)}</div>` : ''}
     ${source}
-  </div></article>`;
+  </div></article></section>`;
 }
 
-const emptyHtml = (big, small, btn = '') => `<div class="bf-empty"><p class="bf-big">${big}</p><p>${small}</p>${btn}</div>`;
+function shell(head, slides, nav = true) {
+  return `<div class="mb"><div class="mb-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header class="mb-head">${head}<div class="mb-prog" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div></header>
+    <div class="mb-deck">${slides.join('')}</div>
+    ${nav ? '<nav class="mb-nav"><button type="button" data-act="mb-prev">Back</button><button type="button" class="go" data-act="mb-next">Next</button></nav>' : ''}
+  </div>`;
+}
+
+const note = (big, small, btn = '') =>
+  `<section class="mb-slide" data-c="${END.slice(0, 3).join(',')}" data-a="${END[3]}"><article class="mb-glass mb-q"><b>Morning Brief</b><h1 class="mb-t">${big}</h1>${small ? `<p class="mb-dim">${small}</p>` : ''}${btn}</article></section>`;
 
 export function renderNews(el, data, nowMs = Date.now()) {
-  if (!data) { el.innerHTML = emptyHtml('불러오는 중', ''); return; }
-  if (data.error) { el.innerHTML = emptyHtml('불러오지 못했어요', '인터넷 연결을 확인하세요.', '<button class="bf-btn" type="button" data-act="news-retry">다시</button>'); return; }
-  if (data.locked) { el.innerHTML = emptyHtml('잠겨 있어요', '이 기기에서 코드를 다시 넣어 주세요.', `<a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=news')}">코드 입력</a>`); return; }
-  const { m, d, w } = dayLabel(data.date || new Date(nowMs).toISOString().slice(0, 10));
+  const plain = (big, small, btn) => { el.innerHTML = shell('<div class="mb-row"><b>Morning</b><span></span></div>', [note(big, small, btn)], false); };
+  if (!data) return plain('불러오는 중', '');
+  if (data.error) return plain('불러오지 못했어', '인터넷 연결을 확인해 줘.', '<button class="mb-btn" type="button" data-act="news-retry">다시</button>');
+  if (data.locked) return plain('잠겨 있어', '이 기기에서 코드를 다시 넣어 줘.', `<a class="mb-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=news')}">코드 입력</a>`);
+  const date = data.date || new Date(nowMs).toISOString().slice(0, 10);
   const n = data.news;
   const cards = (n && Array.isArray(n.cards) ? n.cards : []).filter((c) => c && c.title);
-  const upd = n && n.updated_at && Number.isFinite(Date.parse(n.updated_at)) && /T|\d{2}:\d{2}/.test(n.updated_at) ? `${kstHM(Date.parse(n.updated_at))} 업데이트` : n && n.updated_at ? `${n.updated_at} 업데이트` : '';
-  const head = `<div class="bf-head"><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2><span class="bf-count num">${cards.length ? `SCIENCE · ${cards.length}` : ''}</span></div>`;
+  const issue = n && Number.isInteger(n.issue) && n.issue > 0 ? `Issue ${pad(n.issue)} · ` : '';
+  const head = `<div class="mb-row"><b>Morning</b><span class="num">${esc(issue)}${enDate(date)}</span></div>`;
   if (!cards.length) {
-    el.innerHTML = head + emptyHtml('아직 오늘 브리핑이 없어요', n && n.bad ? '오늘 데이터 형식이 맞지 않아 보여 줄 수 없어요.' : '매일 아침 과학 뉴스 5개가 채워지면 여기에 보여요.');
+    el.innerHTML = shell(head, [note('아직 오늘 브리핑이 없어', n && n.bad ? '오늘 데이터 형식이 맞지 않아 보여 줄 수 없어.' : '매일 아침 기사가 채워지면 여기에 보여.')], false);
     return;
   }
-  el.innerHTML = `${head}<div class="nw-grid">${cards.map(card).join('')}</div>${upd ? `<p class="bf-upd num">${esc(upd)}</p>` : ''}`;
-  // 이미지를 못 받으면 번호만 남긴다
-  el.querySelectorAll('.nw-img img').forEach((im) => im.addEventListener('error', () => im.closest('.nw-img').classList.add('none'), { once: true }));
+  const slides = cards.map(card);
+  if (n.question) {
+    slides.push(`<section class="mb-slide" data-c="${END.slice(0, 3).join(',')}" data-a="${END[3]}"><article class="mb-glass mb-q"><b>Question of the day</b><h1 class="mb-t">${esc(n.question)}</h1><p class="mb-dim">오늘은 여기까지야. 내일 아침에 또 보자.</p></article></section>`);
+  }
+  el.innerHTML = shell(head, slides);
 }
 
 // 처음·화면으로 돌아올 때(1분 넘었으면)·30분마다 다시 받는다. 받은 값은 메모리에만
-export function mountNews({ el, nowMs = Date.now }) {
-  let data = null, busy = false, last = 0;
+// step(+1|-1): 카드를 한 장 넘기면 true, 끝이라 못 넘기면 false(그러면 WS가 옆 슬라이드로). onDone: 마지막 카드의 Done
+export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
+  let data = null, busy = false, last = 0, cur = 0, io = null, deck = null, slides = [];
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function set(i) {
+    cur = i;
+    const s = slides[i]; if (!s) return;
+    const root = el.querySelector('.mb');
+    slides.forEach((x, k) => x.classList.toggle('on', k === i));
+    el.querySelectorAll('.mb-prog i').forEach((b, k) => b.classList.toggle('f', k <= i));
+    const cs = s.dataset.c.split(',');
+    el.querySelectorAll('.mb-mesh i').forEach((b, k) => { b.style.backgroundColor = cs[k]; });
+    root.style.setProperty('--acc', s.dataset.a);
+    const prev = el.querySelector('[data-act="mb-prev"]'), next = el.querySelector('[data-act="mb-next"]');
+    if (prev) prev.disabled = i === 0;
+    if (next) next.textContent = i === slides.length - 1 ? 'Done' : 'Next';
+  }
+  function to(i, instant) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (!deck) return;
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: instant || still() ? 'auto' : 'smooth' });
+    set(i);
+  }
+  function wire() {
+    if (io) io.disconnect();
+    deck = el.querySelector('.mb-deck');
+    slides = deck ? [...deck.children] : [];
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(slides.indexOf(e.target)); }), { root: deck, threshold: 0.6 });
+    slides.forEach((s) => io.observe(s));
+    el.querySelectorAll('.mb-ph img').forEach((im) => im.addEventListener('error', () => im.closest('.mb-ph').remove(), { once: true }));
+    const keep = Math.min(cur, slides.length - 1);
+    set(Math.max(0, keep));
+    if (keep > 0) requestAnimationFrame(() => to(keep, true));
+  }
+  function draw() { renderNews(el, data, nowMs()); wire(); }
   async function load() {
     if (busy) return;
     busy = true; last = Date.now();
@@ -65,12 +142,25 @@ export function mountNews({ el, nowMs = Date.now }) {
     try { data = await get('/api/news' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
     catch { data = data && !data.error && !data.locked ? data : { error: true }; }
     busy = false;
-    renderNews(el, data, nowMs());
+    draw();
   }
-  renderNews(el, null);
+  draw();
   load();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 30 * 60e3);
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-act="news-retry"]')) { data = null; renderNews(el, null); load(); } });
-  return { load };
+  addEventListener('resize', () => { if (deck) deck.scrollLeft = cur * deck.clientWidth; });
+  el.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'news-retry') { data = null; draw(); load(); }
+    else if (a.dataset.act === 'mb-prev') to(cur - 1);
+    else if (a.dataset.act === 'mb-next') { if (cur >= slides.length - 1) onDone(); else to(cur + 1); }
+  });
+  return {
+    load,
+    step(dir) {
+      const i = cur + dir;
+      if (!slides.length || i < 0 || i > slides.length - 1) return false;
+      to(i); return true;
+    },
+  };
 }
