@@ -395,19 +395,9 @@ rail.addEventListener('wheel', (e) => {
   go(cur + Math.sign(wAcc)); wAcc = 0; wBusy = now + 450;
 }, { passive: false });
 
-// 터치: 처음 움직인 방향이 세로면 손을 뗄 때까지 가로 넘기기를 잠근다(세로 스크롤 중 옆으로 넘어가지 않게)
-let tx = 0, ty = 0, axis = null;
-rail.addEventListener('touchstart', (e) => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; axis = null; }, { passive: true });
-rail.addEventListener('touchmove', (e) => {
-  if (axis || e.touches.length > 1) return;
-  const t = e.touches[0], dx = Math.abs(t.clientX - tx), dy = Math.abs(t.clientY - ty);
-  if (dx < 8 && dy < 8) return;
-  axis = dy > dx ? 'y' : 'x';
-  if (axis === 'y' && Math.abs(rail.scrollLeft - cur * step()) < 2) rail.classList.add('ylock');
-}, { passive: true });
-const touchEnd = () => { axis = null; rail.classList.remove('ylock'); };
-rail.addEventListener('touchend', touchEnd);
-rail.addEventListener('touchcancel', touchEnd);
+// 터치: 따로 막지 않는다. 세로로 밀면 슬라이드 안(.wb)이, 가로로 밀면 줄이 움직인다(브라우저가 처음 방향으로 정함).
+// 예전엔 세로 터치 때 줄에 .ylock(overflow-x:hidden)을 걸었는데, 아이패드 사파리는 터치 중에 바깥 스크롤 영역의 overflow가 바뀌면
+// 스크롤 층을 다시 만들면서 진행 중인 세로 스크롤을 끊어서 세로가 아예 안 내려갔다(2026-12-18). 터치 중에는 줄의 overflow를 바꾸지 말 것
 
 // 옆에 흐리게 보이는 슬라이드를 누르면 그 슬라이드로
 rail.addEventListener('click', (e) => {

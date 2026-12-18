@@ -93,7 +93,7 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       아래 위치 표시(.sl-pips): 막대 4개 + 이름(폰은 지금 것만), DEADLINES에 마감 위험 수(R.risks.exp.length) 빨간 숫자. 누르면 smooth 이동(동작 줄이기면 즉시) + pushState
                       주소 ?v=now|today|dl|pl. 넘길 때 replaceState, 위치 표시 누를 때만 pushState(뒤로가기 = 이전 슬라이드). 해시(#city·#noboot)는 건드리지 않음. 첫 화면은 항상 NOW(?v=dl로 열어도)
                       PC: 휠 세로 굴림 = 슬라이드 안을 먼저 내리고 끝이면 한 장 이동(300ms 관성 무시, 450ms 간격). ←/→, 1–4 키. Esc = PLANNER 편집 닫기
-                      터치: 처음 움직임이 세로면 손 뗄 때까지 .ylock(가로 넘기기 잠금) — 세로 스크롤 중 옆으로 안 넘어가게
+                      터치: 막는 코드 없음(브라우저가 처음 방향으로 안/밖 스크롤을 정함). 예전 .ylock(세로 터치 때 줄에 overflow-x:hidden)은 아이패드 사파리에서 세로 스크롤을 통째로 끊어서 지움(2026-12-18). 터치 중에 .sl-rail의 overflow를 바꾸지 말 것. 슬라이드의 SVG clip-path 대체(사파리용)도 같이 뺌
                       CSS 클래스 이름 주의: .rail(마감 줄 색 막대)·.pips(NOW 15분 칸)·.strip·.track 은 원래 있던 이름이라 슬라이드 쪽은 .sl-rail·.sl-pips
                     - NOW 슬라이드 맨 위 = '지금 할 일' 제목(예전 #brief 내용: R.card.title·message + 다른 공부에 쓸 시간). NOW만 밝은 유리 카드
                     - TODAY = Remainbar(2026-12-17, sabathiaWS 11/26 변경을 옮김): 큰 숫자 = 취침 전 다른 공부에 쓸 예상 시간 = 남은 가용 시간 - 오늘 남은 15577 블록 - 블록 밖에 더 필요한 숙제(엔진 today_.work.exp 중 블록 몫을 뺀 것). progress 막대 + 범례 3개(ws.js remainOf). 예전 1시간 타일은 없앰
