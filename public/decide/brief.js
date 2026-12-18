@@ -58,22 +58,13 @@ export function dayLabel(date) {
   const d = new Date(date + 'T00:00:00Z');
   return { m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: WD[d.getUTCDay()], wd: d.getUTCDay() };
 }
-// 끝 시각이 없으면 1시간으로 본다(겹침·진행 중 계산용)
+// 끝 시각이 없으면 1시간으로 본다(진행 중 계산용)
 export function span(e) {
   const s = toMin(e.start);
   if (s == null) return null;
   let en = toMin(e.end);
   if (en == null || en <= s) en = s + 60;
   return [s, en];
-}
-// 시각 있는 일정끼리 겹치면 id 집합
-export function overlaps(list) {
-  const t = list.map((e) => [e, span(e)]).filter((x) => x[1]);
-  const hit = new Set();
-  for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
-    if (t[i][1][0] < t[j][1][1] && t[j][1][0] < t[i][1][1]) { hit.add(t[i][0].id); hit.add(t[j][0].id); }
-  }
-  return hit;
 }
 // 지금 기준 상태: past · now · next(가장 가까운 다음 하나) · later
 export function states(list, nowMin) {
@@ -107,7 +98,7 @@ const loadingHtml = '<div class="bf-empty"><p class="bf-big">불러오는 중</p
 const lockedHtml = (v) => `<div class="bf-empty"><p class="bf-big">잠겨 있어요</p><p>이 기기에서 코드를 다시 넣어 주세요.</p><a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=' + v)}">코드 입력</a></div>`;
 const errorHtml = '<div class="bf-empty"><p class="bf-big">불러오지 못했어요</p><p>인터넷 연결을 확인하세요.</p><button class="bf-btn" type="button" data-act="brief-retry">다시</button></div>';
 
-function strip(list, st, nowMin, ov) {
+function strip(list, st, nowMin) {
   const timed = list.filter((e) => span(e));
   if (!timed.length) return '';
   let a = 6 * 60, b = 24 * 60;
@@ -118,19 +109,16 @@ function strip(list, st, nowMin, ov) {
   for (let h = a; h <= b; h += 180) hours.push(`<span style="left:${pct(h)}%">${String((h / 60) % 24).padStart(2, '0')}</span>`);
   const bars = timed.map((e) => {
     const [s, en] = span(e);
-    return `<i class="k-${kindKey(e.kind)}${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' || st[e.id] === 'next' ? ' hl' : ''}${ov.has(e.id) ? ' ov' : ''}" style="left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%" title="${esc(e.title)}"></i>`;
+    return `<i class="k-${kindKey(e.kind)}${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' || st[e.id] === 'next' ? ' hl' : ''}" style="left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%" title="${esc(e.title)}"></i>`;
   }).join('');
   const now = nowMin >= a && nowMin <= b ? `<b class="bf-now" style="left:${pct(nowMin)}%"></b>` : '';
   return `<div class="bf-strip" aria-hidden="true"><div class="bf-track">${bars}${now}</div><div class="bf-hours">${hours.join('')}</div></div>`;
 }
 
-function evRow(e, st, ov) {
+function evRow(e, st) {
   const s = st[e.id], k = kindKey(e.kind);
   const time = e.start ? `<span class="t1 num">${esc(e.start)}</span>${e.end ? `<span class="t2 num">${esc(e.end)}</span>` : ''}` : '<span class="t1">종일</span>';
-  const tags = [
-    s === 'now' ? '<span class="bf-chip on">진행 중</span>' : s === 'next' ? '<span class="bf-chip nx">다음</span>' : '',
-    ov.has(e.id) ? '<span class="bf-chip warn">겹침</span>' : '',
-  ].join('');
+  const tags = s === 'now' ? '<span class="bf-chip on">진행 중</span>' : s === 'next' ? '<span class="bf-chip nx">다음</span>' : '';
   const sub = [kindName(e.kind) && `<span class="kn">${esc(kindName(e.kind))}</span>`, e.location && `<span>${esc(e.location)}</span>`].filter(Boolean).join('<span class="dot">·</span>');
   return `<li class="bf-ev st-${s}"><div class="bf-time">${time}</div><span class="bf-k k-${k}" aria-hidden="true"></span><div class="bf-main"><div class="bf-title">${esc(e.title)}${tags}</div>${sub ? `<div class="bf-sub">${sub}</div>` : ''}</div></li>`;
 }
@@ -147,11 +135,11 @@ export function renderBrief(el, data, nowMs) {
   if (data.locked) { el.innerHTML = lockedHtml('brief'); return; }
   const list = data.events || [];
   const nowMin = toMin(kstHM(nowMs));
-  const st = states(list, nowMin), ov = overlaps(list);
+  const st = states(list, nowMin);
   const { m, d, w } = dayLabel(data.date);
   const head = `<div class="bf-head"><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2><span class="bf-count num">${list.length ? `일정 ${list.length}` : ''}</span></div>`;
   const evs = list.length
-    ? `${strip(list, st, nowMin, ov)}<ol class="bf-list">${list.map((e) => evRow(e, st, ov)).join('')}</ol>${legend(list)}`
+    ? `${strip(list, st, nowMin)}<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
     : '<p class="bf-none">오늘 일정이 없어요</p>';
   const b = data.brief;
   const brief = b && String(b.body_md || '').trim()
@@ -176,9 +164,8 @@ export function renderWeek(el, data, nowMs) {
   const rows = days.map((day, i) => {
     const { m, d, w, wd } = dayLabel(day.date);
     const st = i === 0 ? states(day.events, nowMin) : {};
-    const ov = overlaps(day.events);
     const items = day.events.length
-      ? `<ul>${day.events.map((e) => `<li class="${st[e.id] === 'past' ? 'past' : ''}"><span class="wk-t num">${e.start ? esc(e.start) : '종일'}</span><span class="bf-k k-${kindKey(e.kind)}" aria-hidden="true"></span><span class="wk-n">${esc(e.title)}${e.location ? `<small>${esc(e.location)}</small>` : ''}${ov.has(e.id) ? '<span class="bf-chip warn">겹침</span>' : ''}</span></li>`).join('')}</ul>`
+      ? `<ul>${day.events.map((e) => `<li class="${st[e.id] === 'past' ? 'past' : ''}"><span class="wk-t num">${e.start ? esc(e.start) : '종일'}</span><span class="bf-k k-${kindKey(e.kind)}" aria-hidden="true"></span><span class="wk-n">${esc(e.title)}${e.location ? `<small>${esc(e.location)}</small>` : ''}</span></li>`).join('')}</ul>`
       : '<p class="wk-none">—</p>';
     return `<div class="wk-day${i === 0 ? ' today' : ''}${wd === 0 || wd === 6 ? ' wkend' : ''}"><div class="wk-date"><span class="num">${m}/${d}</span><span class="wk-w">${w}</span>${i === 0 ? '<span class="bf-chip on">오늘</span>' : ''}</div>${items}</div>`;
   }).join('');
