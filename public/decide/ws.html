@@ -379,7 +379,7 @@
   }
   .slide {
     --glass-base:#202933;
-    --glass-tint:rgba(24,33,45,.82);
+    --glass-tint:rgba(24,33,45,.87);
     --rim:rgba(221,233,246,.22);
     border-radius:24px / 21px;
     corner-shape:superellipse(1.6);
@@ -395,19 +395,15 @@
     .slide {clip-path:url(#glass-outline)}
   }
   #w-now {
-    --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.91);
+    --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.93);
     --rim:rgba(255,255,255,.7); --ink4:#5f676f;
   }
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .slide {
-      background-color:var(--glass-tint);
-      -webkit-backdrop-filter:blur(10px);
-      backdrop-filter:blur(10px);
-    }
-  }
+  /* 뒤 흐림(backdrop-filter)은 쓰지 않는다(2026-12-18): 슬라이드 안을 굴릴 때 매 프레임 다시 흐려서 끊겼다
+     (태블릿 에뮬레이션 측정: 흐림 있으면 평균 33ms·느린 10% 83ms, 없으면 16.7ms). 색이 이미 진해서 흐림은 거의 안 보였다 */
+  .slide {background-color:var(--glass-tint)}
   #w-now .hw[aria-checked="true"] .radio::after {background:var(--cobalt)}
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    .slide {background:var(--glass-base);-webkit-backdrop-filter:none;backdrop-filter:none}
+    .slide {background:var(--glass-base)}
   }
   /* NOW 맨 위: '지금 할 일' 제목 (예전 첫 화면 안내를 슬라이드 안으로) */
   .now-brief{display:block;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -496,17 +492,14 @@
   .bf-upd{margin:14px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink4)}
   /* 빈 상태 */
   /* ---------- Morning Brief (2026-12-17, news.js) ----------
-     슬라이드와 같은 유리(남색 기운, 위쪽 빛 테두리, 뒤 흐림)를 카드 한 장마다 한 겹 더. 첫 카드는 크게(넓으면 사진 왼쪽).
+     슬라이드와 같은 유리(남색 기운, 위쪽 빛 테두리)를 카드 한 장마다 한 겹 더. 뒤 흐림은 스크롤이 끊겨서 뺐다(2026-12-18). 첫 카드는 크게(넓으면 사진 왼쪽).
      색은 회색 단계만, 파랑은 링크에만. 이미지가 없거나 못 받으면 번호(Archivo Black)만 */
   .nw-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   .nw-card{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;
     background:linear-gradient(160deg,rgba(245,249,255,.10),rgba(245,249,255,.03) 42%,rgba(188,203,220,.05));
     box-shadow:inset 0 1px 0 rgba(221,233,246,.24),inset 0 0 0 1px rgba(175,194,211,.13),0 10px 30px -18px rgba(0,0,0,.7)}
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .nw-card{-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
-  }
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    .nw-card{background:#2a3440;-webkit-backdrop-filter:none;backdrop-filter:none}
+    .nw-card{background:#2a3440}
   }
   .nw-card.lead{grid-column:1/-1}
   .nw-img{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:rgba(10,14,20,.45)}
