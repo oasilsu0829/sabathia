@@ -379,7 +379,7 @@
   }
   .slide {
     --glass-base:#202933;
-    --glass-tint:rgba(24,33,45,.82);
+    --glass-tint:rgba(24,33,45,.87);
     --rim:rgba(221,233,246,.22);
     border-radius:24px / 21px;
     corner-shape:superellipse(1.6);
@@ -395,19 +395,15 @@
     .slide {clip-path:url(#glass-outline)}
   }
   #w-now {
-    --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.91);
+    --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.93);
     --rim:rgba(255,255,255,.7); --ink4:#5f676f;
   }
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .slide {
-      background-color:var(--glass-tint);
-      -webkit-backdrop-filter:blur(10px);
-      backdrop-filter:blur(10px);
-    }
-  }
+  /* 뒤 흐림(backdrop-filter)은 쓰지 않는다(2026-12-18): 슬라이드 안을 굴릴 때 매 프레임 다시 흐려서 끊겼다
+     (태블릿 에뮬레이션 측정: 흐림 있으면 평균 33ms·느린 10% 83ms, 없으면 16.7ms). 색이 이미 진해서 흐림은 거의 안 보였다 */
+  .slide {background-color:var(--glass-tint)}
   #w-now .hw[aria-checked="true"] .radio::after {background:var(--cobalt)}
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    .slide {background:var(--glass-base);-webkit-backdrop-filter:none;backdrop-filter:none}
+    .slide {background:var(--glass-base)}
   }
   /* NOW 맨 위: '지금 할 일' 제목 (예전 첫 화면 안내를 슬라이드 안으로) */
   .now-brief{display:block;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -426,9 +422,9 @@
 
 
   /* ---------- 오늘 · 이번 주 (2026-12-17, brief.js) ----------
-     디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘, 빨강 = 겹침(문제)만.
+     디자인 언어: 세리프 제목(Hahmlet), 숫자는 모노, 파랑(#4fb3e0) = 지금·다음·오늘. 겹침 표시는 없앴다(2026-12-18 사용자 결정).
      일정 종류는 회색 단계와 무늬로 나눈다(학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색) */
-  #stage{--blue:#4fb3e0;--warn:#d1001f;--serif:"Hahmlet","Noto Serif KR",serif}
+  #stage{--blue:#4fb3e0;--serif:"Hahmlet","Noto Serif KR",serif}
   #w-brief .wt,#w-week .wt{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:-.01em}
   .bf-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
   .bf-h{margin:0;font:700 clamp(28px,6cqi,40px)/1.1 var(--serif);letter-spacing:-.02em}
@@ -449,7 +445,6 @@
   .bf-track i{position:absolute;top:3px;bottom:3px;border-radius:2px;min-width:3px}
   .bf-track i.past{opacity:.35}
   .bf-track i.hl{box-shadow:0 0 0 2px var(--blue)}
-  .bf-track i.ov{outline:2px solid var(--warn);outline-offset:1px}
   .bf-now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--blue)}
   .bf-hours{position:relative;height:14px;margin-top:4px;font:500 10px/14px var(--mono);color:var(--ink4)}
   .bf-hours span{position:absolute;transform:translateX(-50%)}
@@ -471,7 +466,6 @@
   .bf-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:3px;font:700 11px/1 var(--sans);letter-spacing:0;white-space:nowrap}
   .bf-chip.on{background:var(--blue);color:#000}
   .bf-chip.nx{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
-  .bf-chip.warn{background:var(--warn);color:#fff}
   .bf-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--ink3)}
   .bf-legend span{display:inline-flex;align-items:center;gap:6px}
   .bf-legend .bf-k{width:10px;height:10px;min-height:0;align-self:auto}
@@ -498,7 +492,8 @@
   /* ---------- Morning Brief (2026-12-18, news.js) ----------
      claude.ai 아티팩트 'Morning Brief · Glass'(https://claude.ai/artifact/BWPTE2aJHyp1RMw7GCUWrh) 모양 그대로.
      어두운 바탕 + 카드마다 색이 바뀌는 번짐 3개, 'Morning' 머리 + 진행 막대, 옆으로 넘기는 유리 카드, 아래 Back/Next.
-     WS 디자인 언어(회색 단계·파랑)의 예외: 이 슬라이드만 아티팩트의 강조색(--acc)과 글꼴(Inter·JetBrains Mono·Noto Sans KR)을 쓴다 */
+     WS 디자인 언어(회색 단계·파랑)의 예외: 이 슬라이드만 아티팩트의 강조색(--acc)과 글꼴(Inter·JetBrains Mono·Noto Sans KR)을 쓴다.
+     아티팩트의 뒤 흐림(backdrop-filter)은 스크롤이 끊겨서 빼고 바탕을 조금 진하게 했다(2026-12-18, 슬라이드와 같은 이유). 뒤 번짐이 이미 흐려 겉모습은 거의 같다 */
   #w-news{background:#0b1016 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:#eef3f6}
   #w-news .sh{display:none}
   #w-news .wb{padding:0;overflow:hidden;display:flex}
@@ -526,7 +521,7 @@
   .sl-rail.ylock .mb-deck{overflow-x:hidden}
   .mb-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;padding:6px 14px 24px;scrollbar-width:none}
   .mb-slide::-webkit-scrollbar{display:none}
-  .mb-glass{border-radius:26px;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  .mb-glass{border-radius:26px;background:rgba(255,255,255,.1);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 48px -24px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.12);overflow:hidden;
     transform:translateY(30px) scale(.97);opacity:0;transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .4s}
   .mb-slide.on .mb-glass{transform:none;opacity:1}
@@ -535,8 +530,7 @@
   .mb-glass.mb-held{animation:mbGlow 1.2s ease-out}
   @keyframes mbGlow{0%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px var(--acc),0 0 28px -4px var(--acc)}100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 48px -24px rgba(0,0,0,.7)}}
   .mb-toast{position:absolute;left:50%;bottom:84px;z-index:3;transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
-    padding:8px 14px;border-radius:99px;background:rgba(11,16,22,.82);border:1px solid rgba(255,255,255,.16);font:500 13px "JetBrains Mono",var(--mono);white-space:nowrap;
-    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+    padding:8px 14px;border-radius:99px;background:rgba(11,16,22,.82);border:1px solid rgba(255,255,255,.16);font:500 13px "JetBrains Mono",var(--mono);white-space:nowrap}
   .mb-toast.on{opacity:1;transform:translate(-50%,0)}
   .mb-in{padding:20px 22px 22px}
   .mb-kind{font:500 13px Inter,var(--sans);color:var(--acc);transition:color 1s}
@@ -552,8 +546,7 @@
   .mb-dim{opacity:.7}
   .mb-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;border:0;background:var(--acc);color:#0b1016;font:500 15px Inter,var(--sans);text-decoration:none}
   .mb-nav{flex:none;display:flex;gap:10px;padding:10px 18px 18px}
-  .mb-nav button{flex:1;display:flex;align-items:center;justify-content:center;padding:0 12px;min-height:48px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#eef3f6;
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font:500 15px Inter,var(--sans)}
+  .mb-nav button{flex:1;display:flex;align-items:center;justify-content:center;padding:0 12px;min-height:48px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#eef3f6;font:500 15px Inter,var(--sans)}
   .mb-nav button.go{background:var(--acc);color:#0b1016;border-color:transparent;transition:background-color 1s}
   .mb-nav button:disabled{opacity:.35;cursor:default}
   /* 사진: 천천히 다가온다(Ken Burns) */

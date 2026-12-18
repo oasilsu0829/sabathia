@@ -106,8 +106,9 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
                     - 동기화 없음(기기마다 decide.v1)
+                    - 뒤 흐림 없음(2026-12-18): 슬라이드·뉴스 카드의 backdrop-filter가 슬라이드 안 세로 스크롤을 끊어서 뺐다(태블릿 에뮬레이션 평균 33ms·느린 10% 83ms → 16.7ms). 대신 색을 조금 진하게(슬라이드 .87, NOW .93). 다시 넣지 말 것
                     - 오늘 · 이번 주 슬라이드(2026-12-17, 사용자 요청): 슬라이드 6장 = 오늘 → 이번 주 → NOW → TODAY → DEADLINES → PLANNER, 첫 화면 = 오늘. ?v=brief|week, 키 1–6
-                      brief.js가 /api/today·/api/week 를 읽는다(쓰지 않음, 기기에 저장하지 않음, 10분마다·돌아올 때 다시). 위 = 오늘 일정(하루 띠 06–24 + 시간순 줄, 종일 먼저, 진행 중·다음 = 파랑, 겹침 = 빨강), 아래 = 브리프 마크다운(작은 안전 렌더러: 전부 이스케이프, 링크는 http(s)만). 데이터 없으면 '아직 오늘 브리프가 없어요'
+                      brief.js가 /api/today·/api/week 를 읽는다(쓰지 않음, 기기에 저장하지 않음, 10분마다·돌아올 때 다시). 위 = 오늘 일정(하루 띠 06–24 + 시간순 줄, 종일 먼저, 진행 중·다음 = 파랑. 겹침 표시는 2026-12-18 사용자 결정으로 없앰), 아래 = 브리프 마크다운(작은 안전 렌더러: 전부 이스케이프, 링크는 http(s)만). 데이터 없으면 '아직 오늘 브리프가 없어요'
                       종류(kind) 표시: 학교 흰 면 · 학원 회색 면 · 계획 테두리 · 시험 빗금 · 그 밖 어두운 회색(디자인 언어가 파랑·빨강 외 색을 막아서 회색 단계로 나눔)
                       ?date=YYYY-MM-DD 로 그날을 오늘로 보고 확인(API도 같은 꼬리). test/brief.mjs
                     - Morning Brief 슬라이드(2026-12-17, 사용자 요청 '새 윈도우'): 슬라이드 7장 = 오늘 → Morning Brief → 이번 주 → NOW → TODAY → DEADLINES → PLANNER. ?v=news, 키 2(1–7)
@@ -120,6 +121,8 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       기사 카드 길게 누르기(2026-12-18, 0.5초, 10px 넘게 움직이면 취소): 진동 30ms + 강조색 글로우 + 코드 복사 + 토스트 '복사됨 · 코드'. 질문 카드에는 없음
                       코드 = MB-YYYYMMDD-N (news.js cardCode): D1 news_briefs 의 그 날짜 행, cards 의 N번째(1부터). Claude가 이 코드를 받으면 그 행을 읽어 기사를 찾는다
                       클립보드가 사용자 동작 없이 막히면 손을 뗄 때 다시 복사. 카드 글자는 길게 눌러 선택되지 않게 user-select:none
+docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
+public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
 src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
                     표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
                     migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
