@@ -391,9 +391,8 @@
     border-radius:inherit;corner-shape:inherit;
     box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px rgba(175,194,211,.12);
   }
-  @supports not (corner-shape:superellipse(1.6)) {
-    .slide {clip-path:url(#glass-outline)}
-  }
+  /* corner-shape를 모르는 브라우저에서 쓰던 clip-path:url(#glass-outline)은 뺐다(2026-12-21): 큰 슬라이드 7장을 SVG로 잘라
+     넘길 때마다 다시 그렸다. 그런 브라우저에서는 border-radius 둥근 모서리만 보인다 */
   #w-now {
     --glass-base:#e3e7eb; --glass-tint:rgba(234,238,241,.93);
     --rim:rgba(255,255,255,.7); --ink4:#5f676f;
@@ -502,7 +501,12 @@
   .mb button{font:inherit;cursor:pointer}
   .mb :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   .mb-mesh{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-  .mb-mesh i{position:absolute;width:max(75vmax,120%);aspect-ratio:1;border-radius:50%;filter:blur(80px);opacity:.55;animation:mbDrift 16s ease-in-out infinite alternate;transition:background-color 1.4s ease}
+  /* 번짐 3개(2026-12-21): filter:blur(80px)를 빼고 가장자리를 가린 원(mask)으로 바꿨다. 1440px 원 3장을 매 프레임 흐리게 하느라
+     컴퓨터(내장 그래픽)에서 WS 전체가 끊겼다. 모양은 거의 같다. 이 슬라이드가 지금 화면이 아니면 움직임을 멈춘다 */
+  .mb-mesh i{position:absolute;width:max(75vmax,120%);aspect-ratio:1;border-radius:50%;opacity:.55;
+    -webkit-mask-image:radial-gradient(closest-side,#000 45%,rgba(0,0,0,.45) 75%,transparent);mask-image:radial-gradient(closest-side,#000 45%,rgba(0,0,0,.45) 75%,transparent);
+    animation:mbDrift 16s ease-in-out infinite alternate;transition:background-color 1.4s ease}
+  .slide:not(.cur) .mb-mesh i{animation-play-state:paused}
   .mb-mesh i:nth-child(1){left:-55%;top:-45%}
   .mb-mesh i:nth-child(2){right:-60%;top:10%;animation-duration:20s}
   .mb-mesh i:nth-child(3){left:-20%;bottom:-60%;animation-duration:18s}
