@@ -99,6 +99,10 @@ export function ensureTables(env) {
       // WS 'Morning Brief'(2026-12-17): 과학 뉴스 카드. 외부가 채우고 Worker는 읽기만 한다. migrations/0002와 같다
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS news_briefs (
         date TEXT PRIMARY KEY, cards_json TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+      // WS 브리프 마감(2026-12-20 만듦, 2026-12-21 여기 추가): 외부가 채우고 Worker는 읽기만 한다. migrations/0003과 같다
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS brief_deadlines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, date TEXT NOT NULL, note TEXT,
+        source TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(title, date))`),
       // 잠금 코드 틀린 횟수(주소별)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)'),
     ])

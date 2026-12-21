@@ -81,6 +81,13 @@ public/music/index.html  음악은 별도 앱 T/L/L(저장소 oasilsu0829/tll, h
                     이 페이지는 처음 한 번 이 기기의 music.*·mag.* (토큰 제외)를 #from= 에 담아 넘기고, 그 뒤엔 그냥 넘긴다(tll.moved).
                     /deck/·/music/<파일>은 Worker가 새 주소로 301, /api/music/* 은 410. T/L/L은 Sabathia와 연결 없는 독자 앱(사용자 결정): 홈 아이콘 없음, D1도 따로(tll-db). jarvis-db의 music.*·jam_q는 T/L/L이 한 번 복사해 간 뒤 안 씀
 public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 → 2026-12-17부터 이쪽이 유일한 기준). 규칙 기반 판단, AI 호출 없음
+                    - **2026-12-21 사용자 결정: 슬라이드 두 장만 남김 = 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js).** ws.html·ws.js 다시 씀.
+                      지운 것: 이번 주·NOW·TODAY·DEADLINES·PLANNER 슬라이드, engine/·sources.js·test/decide.mjs(판단 엔진), city.js·city/·bg.webp(배경). 커밋 400bf8b 에 남아 있다.
+                      아래 줄 중 엔진·NOW·TODAY·DEADLINES·PLANNER·배경·이번 주 이야기는 그 전 기록이다
+                      오늘 슬라이드: 창가 그림(art.js, 2026-12-20 시안 캔버스 '브리프 그림' Art-1~5. 날씨는 브리프 글의 낱말로, 18–7시는 새벽 그림) → 날짜 → 01 브리핑(briefs 마크다운)
+                      → 02 마감(/api/today 의 deadlines = brief_deadlines + 일정 events kind=deadline, 60일 안 8개, D-DAY·D-n, 오늘·내일 빨강, 7일 안 파랑) → 03 오늘 일정
+                      Morning Brief 번짐 = 멈춘 그라데이션 두 겹(news.js meshBg, opacity만 바뀜). 사진 Ken Burns 없음. 1180px 이상은 두 장 나란히(넘기기 없음). 첫 화면 늘 오늘, 키 1·2
+                      가볍게: backdrop-filter·filter:blur·배경 사진·늘 도는 큰 애니메이션 없음. 그림 움직임은 지금 슬라이드일 때만
                     - 2026-12-17 사용자 결정: 예전 판단 화면(/decide/ index.html·app.js)과 홈 아이콘(DEC-09)을 지움. /decide/·/decide 는 Worker가 /decide/ws 로 302. WS만 남음(따로 설치하는 PWA)
                     - sabathiaWS 저장소는 정리함: 코드 전부 지우고 예전 Pages 주소(/, /ws/)를 이쪽으로 넘기는 페이지 + 옛 서비스 워커 정리만 남김. "둘 다 고칠 것"은 이제 없음(boot.js 머리 주석에 그 문구가 남아 있음)
                     - engine/: 순수 모듈(time·config·planner·capacity·simulate·decide). test/decide.mjs(명세 §11 완료 기준 + 어댑터). 엔진·sources.js·compute()는 화면 개편과 무관하게 그대로
@@ -123,7 +130,7 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       클립보드가 사용자 동작 없이 막히면 손을 뗄 때 다시 복사. 카드 글자는 길게 눌러 선택되지 않게 user-select:none
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
-src/brief.js        /api/today(오늘 브리프 + 일정)·/api/week(7일, 날짜별). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
+src/brief.js        /api/today(오늘 브리프 + 일정 + deadlines, 2026-12-21)·/api/week(7일, 날짜별, WS는 더 안 씀). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul
                     표는 외부(Claude)가 매일 아침 채운다(쓰기 API 없음, Cloudflare D1에 직접). 일정 표 이름이 gcal_events 인 것은 같은 DB에 Sabathia 일정 표 events(열이 다름)가 이미 있어서
                     migrations/0001_brief_calendar.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
 src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date PK, cards_json, updated_at)를 읽기만 한다. 날짜는 Asia/Seoul, ?date= 확인용

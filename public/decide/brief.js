@@ -1,6 +1,9 @@
-// WS '오늘'·'이번 주' 슬라이드(2026-12-17). /api/today·/api/week 를 읽어 그린다(쓰지 않는다).
-// 데이터는 외부(Claude)가 매일 아침 D1 briefs·gcal_events 에 채운다. 날짜는 서버가 Asia/Seoul로 정한다.
-// md()와 시간 계산은 순수 함수라 test/brief.mjs 가 node로 확인한다.
+// WS '브리프' 슬라이드(2026-12-17 '오늘', 2026-12-21 다시 그림). /api/today 를 읽어 그린다(쓰지 않는다).
+// 데이터는 외부(Claude)가 매일 아침 D1 briefs·gcal_events·brief_deadlines 에 채운다. 날짜는 서버가 Asia/Seoul로 정한다.
+// 위에서부터: 창가 그림(날씨) → 날짜 → 브리프 글 → 마감 D-day(가까운 순) → 오늘 일정(하루 띠 + 시간순 줄).
+// '이번 주' 슬라이드는 2026-12-21 사용자 결정으로 지웠다(서버 /api/week 는 남아 있음).
+// md()·시간 계산·dday 는 순수 함수라 test/brief.mjs 가 node로 확인한다.
+import { art, pickScene, sceneName } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -129,23 +132,52 @@ function legend(list) {
   return `<div class="bf-legend">${seen.map((k) => `<span><i class="bf-k k-${k}"></i>${esc(k === 'etc' ? '기타' : KINDS[k])}</span>`).join('')}</div>`;
 }
 
+// ---------- 마감 ----------
+// 오늘부터 며칠 남았나(한국 날짜끼리). 지난 마감은 서버가 빼지만 화면도 음수를 '지남'으로 둔다
+export function daysUntil(today, date) {
+  const a = Date.parse(today + 'T00:00:00Z'), b = Date.parse(date + 'T00:00:00Z');
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 864e5) : null;
+}
+export const ddayLabel = (n) => (n == null ? '' : n < 0 ? '지남' : n === 0 ? 'D-DAY' : `D-${n}`);
+// 경고는 빨강(디자인 언어): 오늘·내일 마감. 일주일 안은 파랑, 그 뒤는 회색
+export const ddayTone = (n) => (n == null ? 'far' : n <= 1 ? 'hot' : n <= 7 ? 'near' : 'far');
+
+function dlRow(d, today) {
+  const n = daysUntil(today, d.date), { m, d: dd, w } = dayLabel(d.date);
+  const when = `${m}/${dd} ${w}${d.time ? ' ' + esc(d.time) : ''}`;
+  return `<li class="bf-dl t-${ddayTone(n)}"><span class="bf-dd num">${ddayLabel(n)}</span><div class="bf-main"><div class="bf-title">${esc(d.title)}</div><div class="bf-sub"><span class="num">${when}</span>${d.note ? `<span class="dot">·</span><span>${esc(d.note)}</span>` : ''}</div></div></li>`;
+}
+
 export function renderBrief(el, data, nowMs) {
   if (!data) { el.innerHTML = loadingHtml; return; }
   if (data.error) { el.innerHTML = errorHtml; return; }
   if (data.locked) { el.innerHTML = lockedHtml('brief'); return; }
   const list = data.events || [];
-  const nowMin = toMin(kstHM(nowMs));
+  const hm = kstHM(nowMs), nowMin = toMin(hm);
   const st = states(list, nowMin);
   const { m, d, w } = dayLabel(data.date);
-  const head = `<div class="bf-head"><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2><span class="bf-count num">${list.length ? `일정 ${list.length}` : ''}</span></div>`;
+  const b = data.brief;
+  const text = b && String(b.body_md || '').trim();
+  const scene = pickScene(text, Math.floor(nowMin / 60));
+  const dls = (data.deadlines || []).filter((x) => x && x.title && x.date);
+  const soon = dls.filter((x) => daysUntil(data.date, x.date) <= 1).length;
+
+  const head = `<div class="bf-art" data-scene="${scene}">${art(scene)}</div>
+    <header class="bf-head"><p class="bf-kick num">${data.date.replace(/-/g, '.')} · ${esc(sceneName(scene))}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></header>`;
+  const brief = text
+    ? `<article class="bf-md">${md(text)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
+    : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
+  const dl = dls.length
+    ? `<ol class="bf-dls">${dls.map((x) => dlRow(x, data.date)).join('')}</ol>`
+    : '<p class="bf-none">앞으로 60일 안에 적힌 마감이 없어요</p>';
   const evs = list.length
     ? `${strip(list, st, nowMin)}<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
     : '<p class="bf-none">오늘 일정이 없어요</p>';
-  const b = data.brief;
-  const brief = b && String(b.body_md || '').trim()
-    ? `<article class="bf-md">${md(b.body_md)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
-    : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
-  el.innerHTML = `${head}<section class="bf-sec" aria-label="오늘 일정">${evs}</section><section class="bf-sec" aria-label="브리프"><h3 class="bf-label">BRIEF</h3>${brief}</section>`;
+  const label = (en, kr, extra = '') => `<h3 class="bf-label"><span>${en}</span><b>${kr}</b>${extra}</h3>`;
+  el.innerHTML = `${head}
+    <section class="bf-sec" aria-label="브리프">${label('01', '브리핑')}${brief}</section>
+    <section class="bf-sec" aria-label="마감">${label('02', '마감', dls.length ? `<em class="num${soon ? ' hot' : ''}">${soon ? `임박 ${soon}` : `${dls.length}개`}</em>` : '')}${dl}</section>
+    <section class="bf-sec" aria-label="오늘 일정">${label('03', '오늘 일정', list.length ? `<em class="num">${list.length}개</em>` : '')}${evs}</section>`;
 }
 
 // updated_at: ISO면 한국 시각 HH:MM, 아니면 그대로
@@ -154,48 +186,29 @@ function updLabel(s) {
   return Number.isFinite(t) && /T|\d{2}:\d{2}/.test(s) ? `${kstHM(t)} 업데이트` : `${s} 업데이트`;
 }
 
-export function renderWeek(el, data, nowMs) {
-  if (!data) { el.innerHTML = loadingHtml; return; }
-  if (data.error) { el.innerHTML = errorHtml; return; }
-  if (data.locked) { el.innerHTML = lockedHtml('week'); return; }
-  const days = data.days || [];
-  const total = days.reduce((n, d) => n + d.events.length, 0);
-  const nowMin = toMin(kstHM(nowMs));
-  const rows = days.map((day, i) => {
-    const { m, d, w, wd } = dayLabel(day.date);
-    const st = i === 0 ? states(day.events, nowMin) : {};
-    const items = day.events.length
-      ? `<ul>${day.events.map((e) => `<li class="${st[e.id] === 'past' ? 'past' : ''}"><span class="wk-t num">${e.start ? esc(e.start) : '종일'}</span><span class="bf-k k-${kindKey(e.kind)}" aria-hidden="true"></span><span class="wk-n">${esc(e.title)}${e.location ? `<small>${esc(e.location)}</small>` : ''}</span></li>`).join('')}</ul>`
-      : '<p class="wk-none">—</p>';
-    return `<div class="wk-day${i === 0 ? ' today' : ''}${wd === 0 || wd === 6 ? ' wkend' : ''}"><div class="wk-date"><span class="num">${m}/${d}</span><span class="wk-w">${w}</span>${i === 0 ? '<span class="bf-chip on">오늘</span>' : ''}</div>${items}</div>`;
-  }).join('');
-  const all = days.flatMap((d) => d.events);
-  el.innerHTML = total
-    ? `<div class="bf-head"><h2 class="bf-h">이번 주</h2><span class="bf-count num">일정 ${total}</span></div><div class="wk">${rows}</div>${legend(all)}`
-    : `<div class="bf-head"><h2 class="bf-h">이번 주</h2></div><div class="bf-empty"><p class="bf-big">이번 주 일정이 아직 없어요</p><p>캘린더가 채워지면 날짜별로 보여요.</p></div>`;
-}
-
 // ---------- 연결 ----------
-// mount(): 처음·화면으로 돌아올 때·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
-export function mountBrief({ briefEl, weekEl, nowMs, onData }) {
-  let today = null, week = null, busy = false, last = 0;
-  const draw = () => { renderBrief(briefEl, today, nowMs()); renderWeek(weekEl, week, nowMs()); };
+// mount(): 처음·화면으로 돌아올 때(1분 넘었으면)·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
+// draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다(그림 움직임이 처음부터 다시 시작하지 않게)
+export function mountBrief({ el, nowMs }) {
+  let today = null, busy = false, last = 0, prev = '';
+  const draw = () => {
+    const box = { innerHTML: '' };
+    renderBrief(box, today, nowMs());
+    if (box.innerHTML !== prev) { prev = box.innerHTML; el.innerHTML = prev; }
+  };
   async function load() {
     if (busy) return;
     busy = true; last = Date.now();
     const q = new URLSearchParams(location.search).get('date');
-    const qs = q ? `?date=${encodeURIComponent(q)}` : '';
-    const [t, w] = await Promise.allSettled([get('/api/today' + qs), get('/api/week' + qs)]);
-    today = t.status === 'fulfilled' ? t.value : (today && !today.error ? today : { error: true });
-    week = w.status === 'fulfilled' ? w.value : (week && !week.error ? week : { error: true });
+    try { today = await get('/api/today' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
+    catch { today = today && !today.error ? today : { error: true }; }
     busy = false;
     draw();
-    onData && onData(today, week);
   }
   draw();
   load();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 10 * 60e3);
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-act="brief-retry"]')) { today = week = null; draw(); load(); } });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-act="brief-retry"]')) { today = null; draw(); load(); } });
   return { draw, load };
 }

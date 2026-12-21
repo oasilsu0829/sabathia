@@ -1,5 +1,7 @@
 // WS 'Morning Brief' 슬라이드(2026-12-17, 2026-12-18 아티팩트 'Morning Brief · Glass' 모양으로 다시 그림).
-// /api/news 를 읽어(쓰지 않는다) 어두운 바탕 + 카드마다 바뀌는 색 번짐(mesh) 위에 유리 카드를 옆으로 넘긴다.
+// /api/news 를 읽어(쓰지 않는다) 어두운 바탕 + 카드마다 바뀌는 색 번짐 위에 유리 카드를 옆으로 넘긴다.
+// 번짐(2026-12-21): 크게 흐린 원 3장이 늘 움직이던 것을 멈춘 그라데이션 두 겹으로 바꿨다. 카드를 넘길 때 안 보이는 겹에
+// 새 색을 칠하고 opacity만 바꿔 겹쳐 보인다(GPU가 합성만 함, 매 프레임 다시 그리지 않음)
 // 위 = 'Morning' + 호 번호·날짜 + 진행 막대, 가운데 = 카드(사진 · 종류 · 제목 · 문단 · Why it matters · Source), 끝 = 오늘의 질문, 아래 = Back/Next.
 // 데이터는 외부(Claude)가 매일 아침 D1 news_briefs 에 채운다. 서버가 카드 모양을 맞추고 링크·이미지를 http(s)만 남긴다.
 // 여기서도 모든 글자를 이스케이프하고 http(s)가 아닌 주소, #색이 아닌 색은 버린다. renderNews()는 순수 함수라 test/news.mjs 가 확인한다.
@@ -38,6 +40,10 @@ async function get(url) {
   return r.json();
 }
 
+// 번짐 3개 = 왼쪽 위 · 오른쪽 가운데 · 아래쪽 원형 그라데이션(예전 원 3장 자리)
+export const meshBg = (cs) =>
+  `radial-gradient(60% 46% at 12% 6%,${cs[0]} 0,transparent 72%),radial-gradient(58% 50% at 96% 46%,${cs[1]} 0,transparent 72%),radial-gradient(75% 52% at 30% 104%,${cs[2]} 0,transparent 74%)`;
+
 function colorsOf(c, i) {
   const p = PAL[i % PAL.length];
   const cs = Array.isArray(c.colors) ? c.colors.map(hex).filter(Boolean) : [];
@@ -70,7 +76,7 @@ function card(c, i, date) {
 }
 
 function shell(head, slides, nav = true) {
-  return `<div class="mb"><div class="mb-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+  return `<div class="mb"><div class="mb-bg" aria-hidden="true"><i></i><i></i></div>
     <header class="mb-head">${head}<div class="mb-prog" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div></header>
     <div class="mb-deck">${slides.join('')}</div>
     <div class="mb-toast" role="status" aria-live="polite"></div>
@@ -108,14 +114,23 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
   let data = null, busy = false, last = 0, cur = 0, io = null, deck = null, slides = [];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let painted = '';
+  function paint(cs) {
+    const bg = meshBg(cs);
+    if (bg === painted) return;
+    painted = bg;
+    const layers = el.querySelectorAll('.mb-bg i'); if (layers.length < 2) return;
+    const [a, b] = layers[0].classList.contains('on') ? [layers[0], layers[1]] : [layers[1], layers[0]];
+    b.style.backgroundImage = bg;
+    b.classList.add('on'); a.classList.remove('on');
+  }
   function set(i) {
     cur = i;
     const s = slides[i]; if (!s) return;
     const root = el.querySelector('.mb');
     slides.forEach((x, k) => x.classList.toggle('on', k === i));
     el.querySelectorAll('.mb-prog i').forEach((b, k) => b.classList.toggle('f', k <= i));
-    const cs = s.dataset.c.split(',');
-    el.querySelectorAll('.mb-mesh i').forEach((b, k) => { b.style.backgroundColor = cs[k]; });
+    paint(s.dataset.c.split(','));
     root.style.setProperty('--acc', s.dataset.a);
     const prev = el.querySelector('[data-act="mb-prev"]'), next = el.querySelector('[data-act="mb-next"]');
     if (prev) prev.disabled = i === 0;
@@ -138,7 +153,7 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     set(Math.max(0, keep));
     if (keep > 0) requestAnimationFrame(() => to(keep, true));
   }
-  function draw() { renderNews(el, data, nowMs()); wire(); }
+  function draw() { renderNews(el, data, nowMs()); painted = ''; wire(); }
   async function load() {
     if (busy) return;
     busy = true; last = Date.now();

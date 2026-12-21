@@ -36,7 +36,7 @@ renderNews(el, { date: '2026-12-18', news: { issue: 7, updated_at: '2026-12-18T0
 const h = el.innerHTML;
 assert.ok(!/<script/.test(h)); assert.match(h, /&lt;script&gt;/);
 assert.match(h, /<b>Morning<\/b><span class="num">Issue 07 · Fri, Dec 18<\/span>/);
-assert.equal((h.match(/<i><\/i>/g) || []).length, 3 + 3); // 번짐 3 + 진행 막대(카드 2 + 질문 1)
+assert.equal((h.match(/<i><\/i>/g) || []).length, 2 + 3); // 번짐 두 겹 + 진행 막대(카드 2 + 질문 1)
 assert.match(h, /<a class="mb-src" href="https:\/\/nature\.com\/a\?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">Source · Nature ↗/);
 assert.ok(!/javascript:/.test(h));
 assert.match(h, /Why it matters/);
