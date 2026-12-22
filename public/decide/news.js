@@ -133,8 +133,8 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     paint(s.dataset.c.split(','));
     root.style.setProperty('--acc', s.dataset.a);
   }
-  // 카드 넘기기(2026-12-22 바운스): 덱은 바로 옮기고 카드를 옛 자리에서 translate 스프링으로 미끄러뜨린다(ws.js glide 와 같다)
-  const easing = () => getComputedStyle(document.documentElement).getPropertyValue('--bounce').trim() || 'cubic-bezier(.3,1.25,.5,1)';
+  // 카드 넘기기(2026-12-22): 덱은 바로 옮기고 카드를 옛 자리에서 translate 로 미끄러뜨린다(ws.js glide 와 같다, 넘침 없음)
+  const easing = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'cubic-bezier(.22,1,.36,1)';
   function to(i, instant) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (!deck) return;
@@ -142,10 +142,10 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     deck.scrollTo({ left: dest, behavior: 'auto' });
     const dx = deck.scrollLeft - from;
     if (!instant && !still() && dx && deck.animate) {
-      quietUntil = Date.now() + 720; // 미끄러지는 동안 옛 카드가 잠깐 보여도 지금 카드를 바꾸지 않게
+      quietUntil = Date.now() + 480; // 미끄러지는 동안 옛 카드가 잠깐 보여도 지금 카드를 바꾸지 않게
       for (const s of slides) {
         if (s._glide) s._glide.cancel();
-        try { s._glide = s.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 680, easing: easing() }); } catch {}
+        try { s._glide = s.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 460, easing: easing() }); } catch {}
       }
     }
     set(i);

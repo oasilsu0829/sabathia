@@ -55,16 +55,15 @@ function setUrl(push) {
   u.searchParams.set('v', ids[cur]);
   history[push ? 'pushState' : 'replaceState'](history.state, '', u.pathname + u.search + u.hash);
 }
-// 넘기기(2026-12-22 바운스): 줄은 바로 그 자리로 옮기고(부드러운 스크롤 없음), 슬라이드를 옛 자리에서 새 자리로
-// translate 스프링(--bounce)으로 미끄러뜨린다. translate는 GPU가 합성만 하므로 넘기는 동안 다시 그리지 않는다.
+// 넘기기(2026-12-22): 줄은 바로 그 자리로 옮기고(부드러운 스크롤 없음), 슬라이드를 옛 자리에서 새 자리로
+// translate 로 미끄러뜨린다(--ease, 넘침 없음. 바운스는 사용자가 불편하다고 해서 뺐다). translate는 GPU가 합성만 하므로 넘기는 동안 다시 그리지 않는다.
 // 슬라이드의 transform(.cur 크기)과 따로 놀도록 transform 대신 translate 속성을 움직인다
-const BOUNCE = getComputedStyle(document.documentElement).getPropertyValue('--bounce').trim() || 'cubic-bezier(.3,1.25,.5,1)';
-export function glide(els, dx, ms = 720) {
+const EASE = getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'cubic-bezier(.22,1,.36,1)';
+export function glide(els, dx, ms = 480) {
   if (!dx || still() || !els[0] || !els[0].animate) return;
   for (const el of els) {
     if (el._glide) el._glide.cancel();
-    try { el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms, easing: BOUNCE }); }
-    catch { el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms * 0.6, easing: 'cubic-bezier(.3,1.25,.5,1)' }); }
+    try { el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms, easing: EASE }); } catch {}
   }
 }
 function go(i, { push = false, instant = false } = {}) {
