@@ -75,12 +75,12 @@ function card(c, i, date) {
   </div></article></section>`;
 }
 
-function shell(head, slides, nav = true) {
+// Back/Next 버튼은 2026-12-21 사용자 결정으로 뺐다: 컴퓨터는 ←/→, 폰은 손가락으로 넘긴다
+function shell(head, slides) {
   return `<div class="mb"><div class="mb-bg" aria-hidden="true"><i></i><i></i></div>
     <header class="mb-head">${head}<div class="mb-prog" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div></header>
     <div class="mb-deck">${slides.join('')}</div>
     <div class="mb-toast" role="status" aria-live="polite"></div>
-    ${nav ? '<nav class="mb-nav"><button type="button" data-act="mb-prev">Back</button><button type="button" class="go" data-act="mb-next">Next</button></nav>' : ''}
   </div>`;
 }
 
@@ -88,7 +88,7 @@ const note = (big, small, btn = '') =>
   `<section class="mb-slide" data-c="${END.slice(0, 3).join(',')}" data-a="${END[3]}"><article class="mb-glass mb-q"><b>Morning Brief</b><h1 class="mb-t">${big}</h1>${small ? `<p class="mb-dim">${small}</p>` : ''}${btn}</article></section>`;
 
 export function renderNews(el, data, nowMs = Date.now()) {
-  const plain = (big, small, btn) => { el.innerHTML = shell('<div class="mb-row"><b>Morning</b><span></span></div>', [note(big, small, btn)], false); };
+  const plain = (big, small, btn) => { el.innerHTML = shell('<div class="mb-row"><b>Morning</b><span></span></div>', [note(big, small, btn)]); };
   if (!data) return plain('불러오는 중', '');
   if (data.error) return plain('불러오지 못했어', '인터넷 연결을 확인해 줘.', '<button class="mb-btn" type="button" data-act="news-retry">다시</button>');
   if (data.locked) return plain('잠겨 있어', '이 기기에서 코드를 다시 넣어 줘.', `<a class="mb-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=news')}">코드 입력</a>`);
@@ -98,7 +98,7 @@ export function renderNews(el, data, nowMs = Date.now()) {
   const issue = n && Number.isInteger(n.issue) && n.issue > 0 ? `Issue ${pad(n.issue)} · ` : '';
   const head = `<div class="mb-row"><b>Morning</b><span class="num">${esc(issue)}${enDate(date)}</span></div>`;
   if (!cards.length) {
-    el.innerHTML = shell(head, [note('아직 오늘 브리핑이 없어', n && n.bad ? '오늘 데이터 형식이 맞지 않아 보여 줄 수 없어.' : '매일 아침 기사가 채워지면 여기에 보여.')], false);
+    el.innerHTML = shell(head, [note('아직 오늘 브리핑이 없어', n && n.bad ? '오늘 데이터 형식이 맞지 않아 보여 줄 수 없어.' : '매일 아침 기사가 채워지면 여기에 보여.')]);
     return;
   }
   const slides = cards.map((c, i) => card(c, i, date));
@@ -132,9 +132,6 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     el.querySelectorAll('.mb-prog i').forEach((b, k) => b.classList.toggle('f', k <= i));
     paint(s.dataset.c.split(','));
     root.style.setProperty('--acc', s.dataset.a);
-    const prev = el.querySelector('[data-act="mb-prev"]'), next = el.querySelector('[data-act="mb-next"]');
-    if (prev) prev.disabled = i === 0;
-    if (next) next.textContent = i === slides.length - 1 ? 'Done' : 'Next';
   }
   function to(i, instant) {
     i = Math.max(0, Math.min(slides.length - 1, i));
@@ -171,8 +168,6 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
   el.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'news-retry') { data = null; draw(); load(); }
-    else if (a.dataset.act === 'mb-prev') to(cur - 1);
-    else if (a.dataset.act === 'mb-next') { if (cur >= slides.length - 1) onDone(); else to(cur + 1); }
   });
   // 기사 카드를 길게 누르면(0.5초) 진동 + 글로우 + 코드 복사. 움직이면(넘기기·스크롤) 취소
   let hold = null, held = false;

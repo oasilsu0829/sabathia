@@ -5,7 +5,8 @@
 //
 // 넘기기: 좁은 화면은 가로 줄(.sl-rail)이 scroll-snap으로 한 장씩 멈춘다. 1180px 이상은 두 장을 나란히 놓는다(넘기기 없음).
 // 주소 ?v=brief|news(넘길 때 replaceState, 위치 표시를 누를 때만 pushState). 첫 화면은 늘 오늘.
-// 휠·←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로. 1·2 키로 이동
+// 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
+// 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
 
@@ -89,29 +90,15 @@ function updatePips() {
   });
 }
 
-// Morning Brief 에서는 휠·←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)
+// Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)
 let newsUi = null;
 const newsStep = (dir, e) => {
   const onNews = wide() ? !!(e && e.target && e.target.closest && e.target.closest('#w-news')) || (e && e.type === 'keydown') : ids[cur] === 'news';
   return onNews && !!newsUi && newsUi.step(dir);
 };
 
-// 휠(좁은 화면): 세로로 굴리면 슬라이드 안을 먼저 내리고, 더 내릴 게 없으면 옆 슬라이드로(한 번에 한 장)
-let wAcc = 0, wLast = 0, wBusy = 0, wInner = 0;
-rail.addEventListener('wheel', (e) => {
-  if (wide() || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-  const now = performance.now(), box = e.target.closest('.mb-slide, .wb');
-  const can = box && (e.deltaY > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0);
-  if (can) { wInner = now; return; }
-  e.preventDefault();
-  if (now - wInner < 300) { wInner = now; return; } // 안쪽 스크롤 끝에 닿은 관성으로는 넘기지 않는다
-  if (now - wLast > 250) wAcc = 0;
-  wLast = now; wAcc += e.deltaY;
-  if (now < wBusy || Math.abs(wAcc) < 50) return;
-  const dir = Math.sign(wAcc);
-  if (!newsStep(dir, e)) go(cur + dir);
-  wAcc = 0; wBusy = now + 450;
-}, { passive: false });
+// 휠·트랙패드로는 넘기지 않는다(2026-12-21 사용자 결정): 휠은 슬라이드·카드 안을 위아래로 굴리기만 한다.
+// 마우스가 있는 기기(hover·fine pointer)에서는 CSS가 가로 줄과 카드 덱의 가로 스크롤을 막고, 넘기기는 ←/→·1·2 키와 위치 표시로만
 
 // 터치: 처음 움직인 방향이 세로면 손을 뗄 때까지 가로 넘기기를 잠근다(세로 스크롤 중 옆으로 넘어가지 않게)
 let tx = 0, ty = 0, axis = null;
@@ -164,6 +151,6 @@ const briefUi = mountBrief({ el: briefEl, nowMs });
 // 임박(오늘·내일) 마감 수는 그려진 화면에서 센다
 new MutationObserver(() => { hot = briefEl.querySelectorAll('.bf-dl.t-hot').length; updatePips(); }).observe(briefEl, { childList: true });
 setInterval(() => { if (!document.hidden) briefUi.draw(); }, 60_000);
-newsUi = mountNews({ el: document.getElementById('b-news'), nowMs, onDone: () => { if (!wide()) go(0); } });
+newsUi = mountNews({ el: document.getElementById('b-news'), nowMs });
 // 첫 화면은 늘 오늘(예전과 같다)
 go(0, { instant: true });

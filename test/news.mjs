@@ -46,7 +46,7 @@ assert.match(h, /data-c="#111,#222,#333" data-a="#abcdef"/);
 assert.match(h, /data-c="#2a6a3a,#c8a23a,#08140a" data-a="#c8f08a"/); // 색이 틀리면 둘째 기본 색
 assert.match(h, /<span>Photo · X<\/span>/);                           // 링크가 아니면 글자만
 assert.match(h, /Question of the day<\/b><h1 class="mb-t">&lt;b&gt;질문/);
-assert.match(h, /data-act="mb-next">Next/);
+assert.ok(!/mb-nav|mb-next|mb-prev/.test(h)); // Back/Next 버튼 없음(2026-12-21)
 assert.equal((h.match(/class="mb-ph"/g) || []).length, 1);           // 사진 없는 카드는 사진 칸 없음
 
 // 길게 누르기 코드: 기사 카드에만, 질문 카드에는 없음
