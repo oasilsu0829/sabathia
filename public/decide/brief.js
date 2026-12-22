@@ -3,7 +3,7 @@
 // 위에서부터: 창가 그림(날씨) → 날짜 → 브리프 글 → 마감 D-day(가까운 순) → 오늘 일정(하루 띠 + 시간순 줄).
 // '이번 주' 슬라이드는 2026-12-21 사용자 결정으로 지웠다(서버 /api/week 는 남아 있음).
 // md()·시간 계산·dday 는 순수 함수라 test/brief.mjs 가 node로 확인한다.
-import { art, pickScene, sceneName } from './art.js';
+import { art, weatherOf, sceneFor, caption, handAngles } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -158,12 +158,17 @@ export function renderBrief(el, data, nowMs) {
   const { m, d, w } = dayLabel(data.date);
   const b = data.brief;
   const text = b && String(b.body_md || '').trim();
-  const scene = pickScene(text, Math.floor(nowMin / 60));
+  const wx = weatherOf(text);
+  const sc = sceneFor(list, nowMin);
+  const scene = sc.scene;
+  const WXN = { clear: '맑음', cloud: '흐림', rain: '비', snow: '눈' };
   const dls = (data.deadlines || []).filter((x) => x && x.title && x.date);
   const soon = dls.filter((x) => daysUntil(data.date, x.date) <= 1).length;
 
-  const head = `<div class="bf-art" data-scene="${scene}">${art(scene)}</div>
-    <header class="bf-head"><p class="bf-kick num">${data.date.replace(/-/g, '.')} · ${esc(sceneName(scene))}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></header>`;
+  // 맨 위: 지금 일정 장면 그림 → 지금 하는 일 한 줄 → 하루 띠(2026-12-22). 하루 띠는 아래 '오늘 일정'에서 이리로 옮겼다
+  const head = `<div class="bf-art" data-scene="${scene}" data-wx="${wx}">${art(scene, wx, nowMin)}</div>
+    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}</div>
+    <header class="bf-head"><p class="bf-kick num">${data.date.replace(/-/g, '.')}${text && wx !== 'clear' ? ` · ${WXN[wx]}` : ''}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></header>`;
   const brief = text
     ? `<article class="bf-md">${md(text)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
     : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
@@ -171,7 +176,7 @@ export function renderBrief(el, data, nowMs) {
     ? `<ol class="bf-dls">${dls.map((x) => dlRow(x, data.date)).join('')}</ol>`
     : '<p class="bf-none">앞으로 60일 안에 적힌 마감이 없어요</p>';
   const evs = list.length
-    ? `${strip(list, st, nowMin)}<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
+    ? `<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
     : '<p class="bf-none">오늘 일정이 없어요</p>';
   const label = (en, kr, extra = '') => `<h3 class="bf-label"><span>${en}</span><b>${kr}</b>${extra}</h3>`;
   el.innerHTML = `${head}
@@ -190,11 +195,23 @@ function updLabel(s) {
 // mount(): 처음·화면으로 돌아올 때(1분 넘었으면)·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
 // draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다(그림 움직임이 처음부터 다시 시작하지 않게)
 export function mountBrief({ el, nowMs }) {
-  let today = null, busy = false, last = 0, prev = '';
+  let today = null, busy = false, last = 0, prev = '', intro = false;
   const draw = () => {
     const box = { innerHTML: '' };
     renderBrief(box, today, nowMs());
-    if (box.innerHTML !== prev) { prev = box.innerHTML; el.innerHTML = prev; watchArt(); }
+    if (box.innerHTML !== prev) {
+      // 장면·날씨가 같으면 그림은 옛 것을 그대로 옮겨 둔다(움직임이 끊기지 않게). 마감 줄 등장 움직임은 처음 한 번만(.fresh)
+      const old = el.querySelector('.bf-art');
+      const first = !intro && today && !today.error && !today.locked;
+      if (first) intro = true;
+      prev = box.innerHTML; el.innerHTML = prev;
+      const nw = el.querySelector('.bf-art');
+      if (old && nw && old.dataset.scene === nw.dataset.scene && old.dataset.wx === nw.dataset.wx) nw.replaceWith(old);
+      else watchArt();
+      if (first) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1200); }
+    }
+    const { h, m } = handAngles(toMin(kstHM(nowMs())));
+    el.querySelectorAll('[data-hand]').forEach((p) => p.setAttribute('transform', `rotate(${p.dataset.hand === 'h' ? h : m})`));
   };
   // 그림이 화면 밖(아래로 굴렸을 때)이면 움직임을 멈춘다(.bf-art.off). 다시 보이면 이어서
   let io = null;

@@ -98,7 +98,7 @@
   /* ---------- 오늘: 그림 · 날짜 · 브리핑 · 마감 · 일정 (brief.js) ---------- */
   .bf-art{margin:0 -22px;padding:10px 0 0;display:flex;justify-content:center;border-bottom:1px solid var(--line);contain:layout paint;
     background:linear-gradient(180deg,rgba(79,179,224,.05),transparent 70%)}
-  .bf-art .art{display:block;width:min(100%,400px);height:auto;aspect-ratio:314/150;will-change:transform}
+  .bf-art .art{display:block;width:min(100%,460px);height:auto;aspect-ratio:360/160;will-change:transform}
   .bf-head{padding:20px 0 4px}
   .bf-kick{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase}
   .bf-h{margin:8px 0 0;font:700 clamp(30px,7cqi,44px)/1.08 var(--serif);letter-spacing:-.025em}
@@ -193,10 +193,38 @@
   @keyframes aSp{to{transform:rotate(360deg)}}
   .art .a-tw{animation:aTw 2.8s ease-in-out infinite}
   @keyframes aTw{50%{opacity:.2}}
+  /* 일정 장면 그림(2026-12-22): 커튼·화분 잎이 천천히 흔들리고, 장면마다 작은 움직임 하나씩 */
+  .art .a-cu{transform-box:fill-box;transform-origin:50% 0;animation:aCu 7s ease-in-out infinite alternate}
+  @keyframes aCu{to{transform:skewX(-2.5deg)}}
+  .art .a-lf{transform-box:fill-box;transform-origin:50% 100%;animation:aLf 5s ease-in-out infinite alternate}
+  @keyframes aLf{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+  .art .a-fl{transform-box:fill-box;transform-origin:0 50%;animation:aFl 1.6s ease-in-out infinite alternate}
+  @keyframes aFl{to{transform:scaleX(.82) skewY(4deg)}}
+  .art .a-bus{animation:aBus 9s linear infinite}
+  @keyframes aBus{from{transform:translateX(-40px)}to{transform:translateX(190px)}}
+  .art .a-bd{animation:aBd 14s linear infinite}
+  @keyframes aBd{from{transform:translate(-40px,6px)}to{transform:translate(120px,-8px)}}
+  .art .a-rc{transform-box:fill-box;transform-origin:center;animation:aSp 3s linear infinite}
+  .art .a-nt{animation:aNt 3.2s ease-out infinite}
+  @keyframes aNt{0%{transform:translate(0,4px);opacity:0}30%{opacity:1}100%{transform:translate(10px,-22px);opacity:0}}
+  .art .a-zz{animation:aNt 3s ease-out infinite}
+  .art .a-bl{animation:aBl 3s ease-in-out infinite}
+  @keyframes aBl{50%{opacity:.15}}
+  .art .a-wr{stroke-dasharray:1;animation:aWr 4s ease-in-out infinite}
+  @keyframes aWr{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+  .art .a-pn{animation:aPn 4s ease-in-out infinite}
+  @keyframes aPn{0%{transform:translate(-30px,2px)}60%,100%{transform:translate(0,0)}}
+  .art .a-gl{animation:aGl 5s ease-in-out infinite alternate}
+  @keyframes aGl{to{opacity:.42}}
+  /* 그림 아래: 지금 하는 일 한 줄 + 하루 띠 */
+  .bf-cap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 0 0;font-size:14px}
+  .bf-cap b{font-weight:800;letter-spacing:-.02em}
+  .bf-cap span{font-family:var(--mono);font-size:12px;color:var(--ink3);letter-spacing:.02em}
+  .bf-top .bf-strip{margin:10px 0 0}
   .slide:not(.cur) .art *,.bf-art.off .art *{animation-play-state:paused}
   /* 마감 줄이 처음 보일 때 아래에서 살짝 떠오른다 */
-  .bf-dl{animation:dlIn .5s var(--ease) both}
-  .bf-dl:nth-child(2){animation-delay:.05s}.bf-dl:nth-child(3){animation-delay:.1s}.bf-dl:nth-child(n+4){animation-delay:.15s}
+  .fresh .bf-dl{animation:dlIn .5s var(--ease) both}
+  .fresh .bf-dl:nth-child(2){animation-delay:.05s}.fresh .bf-dl:nth-child(3){animation-delay:.1s}.fresh .bf-dl:nth-child(n+4){animation-delay:.15s}
   @keyframes dlIn{from{opacity:0;translate:0 6px}}
 
   /* ---------- Morning Brief (news.js) ----------
@@ -295,18 +323,6 @@ html,body{background:#ecebe5}
 .mb :focus-visible{outline-color:var(--blue)}
 .mb-btn{background:var(--blue);color:#fff}
 .tb-right .clock,.brand .disp{color:var(--ink)}
-/* 그림: 선은 잉크, 하늘은 옅은 색면 */
-.art [stroke="#F1F0EC"]{stroke:#141414}
-.art [stroke="#4fb3e0"]{stroke:#026395}
-.art [fill="#4fb3e0"]{fill:#026395}
-.art [stroke="rgba(241,240,236,.16)"]{stroke:rgba(20,20,20,.15)}
-.art [fill="#24435a"]{fill:#cfe5f0}
-.art [fill="#1c3243"]{fill:#9cc8dc}
-.art [fill="#2a313b"]{fill:#dde2e6}
-.art [fill="#4a5361"],.art [fill="#3a424f"]{fill:#fff}
-.art [fill="#1f2833"]{fill:#b7c7d2}
-.art [fill="#2b3442"]{fill:#9fb2c2}
-.art [fill="rgba(241,240,236,.06)"]{fill:rgba(2,99,149,.1)}
 
 
   @media (prefers-reduced-motion:reduce){

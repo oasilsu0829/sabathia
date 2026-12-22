@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { kstDate, addDays, sortEvents, mergeDeadlines } from '../src/brief.js';
 import { md, states, toMin, kstHM, renderBrief, daysUntil, ddayLabel, ddayTone } from '../public/decide/brief.js';
-import { pickScene, art, SCENES } from '../public/decide/art.js';
+import { pickScene, art, SCENES, sceneFor, caption, weatherOf } from '../public/decide/art.js';
 
 // 한국 날짜: UTC 15:00 = 다음 날 00:00 KST
 assert.equal(kstDate(Date.parse('2026-12-17T14:59:00Z')), '2026-12-17');
@@ -37,7 +37,7 @@ assert.match(md('a *기울임* b'), /<em>기울임<\/em>/);
 assert.match(md('"따옴표" \'홑\''), /&quot;따옴표&quot; &#39;홑&#39;/);
 
 // 지금 상태
-const day = [
+const day0 = [
   { id: '1', start: '09:00', end: '10:00' },
   { id: '2', start: '09:30', end: '11:00' },
   { id: '3', start: '13:00', end: null },   // 끝이 없으면 1시간
@@ -45,7 +45,7 @@ const day = [
   { id: '5', start: null, end: null },      // 종일
   { id: '6', start: '18:00', end: '19:00' },
 ];
-const st = states(day, toMin('10:30'));
+const st = states(day0, toMin('10:30'));
 assert.equal(st['1'], 'past');
 assert.equal(st['2'], 'now');
 assert.equal(st['3'], 'next');
@@ -73,8 +73,28 @@ assert.equal(pickScene('흐림', 5), 'night');
 assert.equal(pickScene('눈 감고 쉬기', 10), 'clear'); // 눈(eye)은 눈(snow)이 아님
 assert.equal(pickScene('', 21), 'night');
 assert.equal(pickScene(null, 9), 'clear');
-for (const k of SCENES) assert.match(art(k), /^<svg class="art" role="img" aria-label="[^"]+" viewBox="0 0 314 150"/);
-assert.match(art('nope'), /win-clear/);
+for (const k of SCENES) for (const w of ['clear', 'cloud', 'rain', 'snow']) assert.match(art(k, w, 600), /^<svg class="art" role="img" aria-label="[^"]+" viewBox="0 0 360 160"/);
+assert.equal(SCENES.length, 6);
+assert.match(art('nope'), /레코드판/); // 모르는 장면은 빈 시간
+
+// 일정 장면: 진행 중 일정 종류 → 없으면 시각
+const day = [
+  { id: 'a', start: '08:00', end: '16:00', title: '학교', kind: 'school' },
+  { id: 'b', start: '09:00', end: '11:00', title: '[우선] 보고서', kind: 'plan' },
+  { id: 'c', start: '18:00', end: '22:00', title: '백인대장', kind: 'academy' },
+];
+assert.equal(sceneFor(day, toMin('07:00')).scene, 'morning');
+assert.equal(sceneFor(day, toMin('08:30')).scene, 'school');
+assert.equal(sceneFor(day, toMin('10:00')).scene, 'study'); // 겹치면 늦게 시작한 것
+assert.equal(sceneFor(day, toMin('17:00')).scene, 'free');
+assert.equal(sceneFor(day, toMin('19:00')).scene, 'academy');
+assert.equal(sceneFor(day, toMin('22:30')).scene, 'night');
+assert.equal(sceneFor([], toMin('03:00')).scene, 'night');
+assert.equal(sceneFor([], toMin('14:00')).scene, 'free');
+assert.match(caption(sceneFor(day, toMin('10:00'))), /<b>보고서<\/b><span>11:00까지 · 1시간 남음/);
+assert.match(caption(sceneFor(day, toMin('16:50'))), /<b>빈 시간<\/b><span>다음 백인대장 18:00 · 1시간 10분 뒤/);
+assert.match(caption(sceneFor(day, toMin('22:30'))), /오늘 남은 일정 없음/);
+assert.equal(weatherOf('- **날씨:** 흐리고 오후에 비가 와요'), 'rain');
 
 // 화면: 그림 · 날짜 · 브리핑 · 마감(임박은 빨강) · 일정, 글자는 이스케이프
 const box = { innerHTML: '' };
@@ -85,7 +105,7 @@ renderBrief(box, {
   deadlines: [{ title: '보고서', date: '2026-12-21', time: '23:55' }, { title: '거점학교', date: '2027-01-13', note: '권장' }],
 }, Date.parse('2026-12-21T03:00:00Z'));
 const bh = box.innerHTML;
-assert.match(bh, /data-scene="rain"/);
+assert.match(bh, /data-scene="free" data-wx="rain"/); // 12:00, 18시 학원 전
 assert.match(bh, /12월 21일 <span>월요일<\/span>/);
 assert.match(bh, /<b>브리핑<\/b>[\s\S]*<b>마감<\/b>[\s\S]*<b>오늘 일정<\/b>/);
 assert.match(bh, /class="bf-dl t-hot"><span class="bf-dd num">D-DAY<\/span>/);
