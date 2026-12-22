@@ -194,8 +194,17 @@ export function mountBrief({ el, nowMs }) {
   const draw = () => {
     const box = { innerHTML: '' };
     renderBrief(box, today, nowMs());
-    if (box.innerHTML !== prev) { prev = box.innerHTML; el.innerHTML = prev; }
+    if (box.innerHTML !== prev) { prev = box.innerHTML; el.innerHTML = prev; watchArt(); }
   };
+  // 그림이 화면 밖(아래로 굴렸을 때)이면 움직임을 멈춘다(.bf-art.off). 다시 보이면 이어서
+  let io = null;
+  function watchArt() {
+    if (io) io.disconnect();
+    const a = el.querySelector('.bf-art');
+    if (!a || typeof IntersectionObserver === 'undefined') return;
+    io = new IntersectionObserver(([e]) => a.classList.toggle('off', !e.isIntersecting));
+    io.observe(a);
+  }
   async function load() {
     if (busy) return;
     busy = true; last = Date.now();

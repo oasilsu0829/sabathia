@@ -87,6 +87,8 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       오늘 슬라이드: 창가 그림(art.js, 2026-12-20 시안 캔버스 '브리프 그림' Art-1~5. 날씨는 브리프 글의 낱말로, 18–7시는 새벽 그림) → 날짜 → 01 브리핑(briefs 마크다운)
                       → 02 마감(/api/today 의 deadlines = brief_deadlines + 일정 events kind=deadline, 60일 안 8개, D-DAY·D-n, 오늘·내일 빨강, 7일 안 파랑) → 03 오늘 일정
                       넘기기(2026-12-22 사용자 결정): Back/Next 버튼 없음, 휠로 넘기지 않음. 컴퓨터 = ←/→(뉴스 카드 먼저)·1·2 키·위치 표시, 폰 = 손가락. 마우스 기기(hover·fine)는 .sl-rail·.mb-deck 가로 스크롤 막음
+                      바운스·랙(2026-12-22): 넘길 때 줄·덱은 바로 옮기고 슬라이드·카드를 translate 스프링(--bounce, linear())으로 미끄러뜨림(ws.js glide). 작은 것은 --pop.
+                      corner-shape 뺌, 슬라이드 will-change·contain, 그림 층 분리, 그림이 화면 밖이면 멈춤(.bf-art.off), 큰 흐린 그림자 줄임
                       Morning Brief 번짐 = 멈춘 그라데이션 두 겹(news.js meshBg, opacity만 바뀜). 사진 Ken Burns 없음. 1180px 이상은 두 장 나란히(넘기기 없음). 첫 화면 늘 오늘, 키 1·2
                       가볍게: backdrop-filter·filter:blur·배경 사진·늘 도는 큰 애니메이션 없음. 그림 움직임은 지금 슬라이드일 때만
                     - 2026-12-17 사용자 결정: 예전 판단 화면(/decide/ index.html·app.js)과 홈 아이콘(DEC-09)을 지움. /decide/·/decide 는 Worker가 /decide/ws 로 302. WS만 남음(따로 설치하는 PWA)

@@ -114,7 +114,7 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
   let data = null, busy = false, last = 0, cur = 0, io = null, deck = null, slides = [];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let painted = '';
+  let painted = '', quietUntil = 0;
   function paint(cs) {
     const bg = meshBg(cs);
     if (bg === painted) return;
@@ -133,17 +133,28 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     paint(s.dataset.c.split(','));
     root.style.setProperty('--acc', s.dataset.a);
   }
+  // 카드 넘기기(2026-12-22 바운스): 덱은 바로 옮기고 카드를 옛 자리에서 translate 스프링으로 미끄러뜨린다(ws.js glide 와 같다)
+  const easing = () => getComputedStyle(document.documentElement).getPropertyValue('--bounce').trim() || 'cubic-bezier(.3,1.25,.5,1)';
   function to(i, instant) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (!deck) return;
-    deck.scrollTo({ left: i * deck.clientWidth, behavior: instant || still() ? 'auto' : 'smooth' });
+    const from = deck.scrollLeft, dest = i * deck.clientWidth;
+    deck.scrollTo({ left: dest, behavior: 'auto' });
+    const dx = deck.scrollLeft - from;
+    if (!instant && !still() && dx && deck.animate) {
+      quietUntil = Date.now() + 720; // 미끄러지는 동안 옛 카드가 잠깐 보여도 지금 카드를 바꾸지 않게
+      for (const s of slides) {
+        if (s._glide) s._glide.cancel();
+        try { s._glide = s.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 680, easing: easing() }); } catch {}
+      }
+    }
     set(i);
   }
   function wire() {
     if (io) io.disconnect();
     deck = el.querySelector('.mb-deck');
     slides = deck ? [...deck.children] : [];
-    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(slides.indexOf(e.target)); }), { root: deck, threshold: 0.6 });
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && Date.now() > quietUntil) set(slides.indexOf(e.target)); }), { root: deck, threshold: 0.6 });
     slides.forEach((s) => io.observe(s));
     el.querySelectorAll('.mb-ph img').forEach((im) => im.addEventListener('error', () => im.closest('.mb-ph').remove(), { once: true }));
     const keep = Math.min(cur, slides.length - 1);
