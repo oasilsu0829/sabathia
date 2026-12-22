@@ -7,10 +7,10 @@
 <link rel="manifest" href="/decide/ws.webmanifest">
 <link rel="icon" type="image/png" href="/decide/ws-icon-192.png">
 <link rel="apple-touch-icon" href="/decide/ws-apple-touch-icon.png">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#ecebe5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sabathia WS">
 <title>Sabathia WS</title>
 <meta name="description" content="Sabathia WS — 아침 브리핑·마감·오늘 일정과 과학 뉴스" />
@@ -259,6 +259,55 @@
 
   .toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-14px);opacity:0;padding:8px 14px;background:#18212c;color:#f3f3f0;font-size:14px;pointer-events:none;z-index:300;transition:opacity .25s,transform .25s}
   .toast.on{opacity:1;transform:translate(-50%,0)}
+
+
+/* 플랫 종이 디자인(2026-12-22 사용자가 시안 A 종이를 고름): 밝은 종이 + 잉크 + 바하마 블루(#026395) 하나, 경고는 빨강.
+     유리·그림자·번짐 없음, 둥근 모서리 작게, 선은 1px. 창가 그림은 선을 잉크로, 하늘을 옅은 색면으로 바꿔 칠한다(art.js 색을 CSS로 덮음) */
+.slide{box-shadow:none;border-radius:14px}
+.slide.cur,.slide{transform:none}
+.slide:not(.cur){opacity:.45}
+@media (min-width:1180px){.slide:not(.cur){opacity:1}}
+.mb-bg{display:none}
+.mb-glass{box-shadow:none;border-radius:12px;background:var(--card);border:1px solid var(--cardline)}
+.mb-why{border-radius:8px}
+.bf-art{background:none}
+.bf-dl.t-hot{box-shadow:inset 3px 0 0 var(--red)}
+
+/* ---------- A · Paper: 밝은 종이 + 잉크 + 바하마 블루 ---------- */
+:root{--bg:#ecebe5;--surf:#fbfaf6;--surf2:#f0eee8;--ink:#141414;--ink2:#3b3b3b;--ink3:#6f6d68;--ink4:#9c9a94;
+  --line:rgba(20,20,20,.1);--line2:rgba(20,20,20,.18);--trk:rgba(20,20,20,.08);--blue:#026395;--red:#d32f1e;--card:#fff;--cardline:rgba(20,20,20,.12)}
+html,body{background:#ecebe5}
+.bg-word{-webkit-text-stroke:1px rgba(20,20,20,.07)}
+.slide{box-shadow:inset 0 0 0 1px rgba(20,20,20,.1)}
+.pip-b .bar{background:rgba(20,20,20,.2)}
+.bf-chip.on{color:#fff}
+.k-academy{background:#8d8b85}.k-personal,.k-etc,.k-none{background:#b9b7b0}
+#w-news{background:var(--surf);color:var(--ink)}
+#w-news .wb{background:var(--surf)}
+.mb{color:var(--ink)}
+.mb-row b{color:var(--ink)}
+.mb-prog i{background:rgba(20,20,20,.12)}
+.mb-prog i::after{background:var(--blue)}
+.mb-kind,.mb-why b,.mb-q>b{color:var(--blue)}
+.mb-why{background:var(--surf2);border-left-color:var(--blue)}
+.mb-src{color:var(--ink)}
+.mb-toast{background:#141414;color:#fff}
+.mb :focus-visible{outline-color:var(--blue)}
+.mb-btn{background:var(--blue);color:#fff}
+.tb-right .clock,.brand .disp{color:var(--ink)}
+/* 그림: 선은 잉크, 하늘은 옅은 색면 */
+.art [stroke="#F1F0EC"]{stroke:#141414}
+.art [stroke="#4fb3e0"]{stroke:#026395}
+.art [fill="#4fb3e0"]{fill:#026395}
+.art [stroke="rgba(241,240,236,.16)"]{stroke:rgba(20,20,20,.15)}
+.art [fill="#24435a"]{fill:#cfe5f0}
+.art [fill="#1c3243"]{fill:#9cc8dc}
+.art [fill="#2a313b"]{fill:#dde2e6}
+.art [fill="#4a5361"],.art [fill="#3a424f"]{fill:#fff}
+.art [fill="#1f2833"]{fill:#b7c7d2}
+.art [fill="#2b3442"]{fill:#9fb2c2}
+.art [fill="rgba(241,240,236,.06)"]{fill:rgba(2,99,149,.1)}
+
 
   @media (prefers-reduced-motion:reduce){
     #stage *,#stage *::before,#stage *::after{animation:none!important;transition:none!important}

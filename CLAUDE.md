@@ -89,6 +89,8 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       넘기기(2026-12-22 사용자 결정): Back/Next 버튼 없음, 휠로 넘기지 않음. 컴퓨터 = ←/→(뉴스 카드 먼저)·1·2 키·위치 표시, 폰 = 손가락. 마우스 기기(hover·fine)는 .sl-rail·.mb-deck 가로 스크롤 막음
                       모션·랙(2026-12-22): 바운스는 넣었다가 사용자가 불편하다고 해서 뺌. 넘길 때 줄·덱은 바로 옮기고 슬라이드·카드를 translate(--ease, 넘침 없음)로 미끄러뜨림(ws.js glide)
                       corner-shape 뺌, 슬라이드 will-change·contain, 그림 층 분리, 그림이 화면 밖이면 멈춤(.bf-art.off), 큰 흐린 그림자 줄임
+                      디자인(2026-12-22 사용자 선택 '시안 A 종이'): 플랫. 밝은 종이 #ecebe5·#fbfaf6, 잉크 #141414, 바하마 블루 #026395, 경고 빨강 #d32f1e. 그림자·유리·번짐 없음(Morning Brief .mb-bg 숨김).
+                      창가 그림 색은 ws.html 끝 블록이 art.js 의 색 속성을 CSS로 덮어 칠한다. 시안 B 잉크·C 블록은 미리보기에만 있었다
                       Morning Brief 번짐 = 멈춘 그라데이션 두 겹(news.js meshBg, opacity만 바뀜). 사진 Ken Burns 없음. 1180px 이상은 두 장 나란히(넘기기 없음). 첫 화면 늘 오늘, 키 1·2
                       가볍게: backdrop-filter·filter:blur·배경 사진·늘 도는 큰 애니메이션 없음. 그림 움직임은 지금 슬라이드일 때만
                     - 2026-12-17 사용자 결정: 예전 판단 화면(/decide/ index.html·app.js)과 홈 아이콘(DEC-09)을 지움. /decide/·/decide 는 Worker가 /decide/ws 로 302. WS만 남음(따로 설치하는 PWA)
