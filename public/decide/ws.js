@@ -1,4 +1,5 @@
-// Sabathia WS 화면(2026-12-21 다시 씀). 슬라이드 두 장: 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js).
+// Sabathia WS 화면(2026-12-21 다시 씀). 슬라이드 세 장: 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js)
+// + 이번 주(7일 주간 보드, week.js, 2026-12-23).
 // 둘 다 외부(Claude)가 매일 아침 D1에 채운 것을 읽기만 한다. 기기에 아무것도 저장하지 않는다.
 // 예전 슬라이드(이번 주 · NOW · TODAY · DEADLINES · PLANNER)와 판단 엔진(engine/·sources.js)·도시 배경(city.js)은
 // 2026-12-21 사용자 결정으로 지웠다. git 기록(커밋 400bf8b 이전)에 남아 있어 되돌릴 수 있다.
@@ -9,9 +10,12 @@
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
+import { mountWeek } from './week.js';
 
-const ids = ['brief', 'news'];
-const NAMES = { brief: '오늘', news: 'Morning Brief' };
+const ids = ['brief', 'news', 'week'];
+const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주' };
+// 넓은 화면은 쪽 두 개: 0쪽 = 오늘 + Morning Brief, 1쪽 = 이번 주
+const pageOf = (i) => (i === 2 ? 1 : 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const q = new URLSearchParams(location.search);
 const pinned = q.get('now') ? new Date(q.get('now')).getTime() : NaN;
@@ -41,12 +45,13 @@ const wideMq = matchMedia('(min-width:1180px)');
 const wide = () => wideMq.matches;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
+const pageLeft = (p) => (p ? slides[2].offsetLeft - slides[0].offsetLeft : 0);
 const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
 let cur = -1, target = null, targetT;
 function setCur(i) {
   if (i === cur) return;
   cur = i;
-  slides.forEach((el, k) => el.classList.toggle('cur', wide() || k === i));
+  slides.forEach((el, k) => el.classList.toggle('cur', wide() ? pageOf(k) === pageOf(i) : k === i));
   updatePips();
 }
 function setUrl(push) {
@@ -77,7 +82,11 @@ export function glide(scroller, els, dx, ms = 480) {
 }
 function go(i, { push = false, instant = false } = {}) {
   i = clamp(i, 0, ids.length - 1);
-  if (!wide()) {
+  if (wide()) {
+    const from = rail.scrollLeft;
+    rail.scrollLeft = pageLeft(pageOf(i));
+    if (!instant && rail.scrollLeft !== from) glide(rail, slides, rail.scrollLeft - from, 520);
+  } else {
     target = i; clearTimeout(targetT); targetT = setTimeout(() => { target = null; }, 900);
     const from = rail.scrollLeft;
     rail.style.scrollSnapType = 'none';
@@ -99,7 +108,8 @@ addEventListener('popstate', () => {
   const i = ids.indexOf(new URL(location.href).searchParams.get('v'));
   if (i >= 0 && i !== cur) go(i);
 });
-wideMq.addEventListener('change', () => { const i = cur; cur = -1; setCur(i); if (!wide()) rail.scrollLeft = i * step(); });
+const place = () => { rail.scrollLeft = wide() ? pageLeft(pageOf(cur)) : cur * step(); };
+wideMq.addEventListener('change', () => { const i = cur; cur = -1; setCur(i); place(); });
 
 // 위치 표시: 막대 + 이름. 오늘 슬라이드에는 오늘·내일 마감 수를 빨간 숫자로
 const pipsEl = document.getElementById('pips');
@@ -108,7 +118,7 @@ let hot = 0;
 function updatePips() {
   pipsEl.querySelectorAll('.pip-b').forEach((b, i) => {
     const n = ids[i] === 'brief' ? hot : 0;
-    b.setAttribute('aria-current', String(i === cur));
+    b.setAttribute('aria-current', String(wide() ? pageOf(i) === pageOf(cur) : i === cur));
     b.setAttribute('aria-label', `${NAMES[ids[i]]}${n ? ` · 임박한 마감 ${n}개` : ''}`);
     b.querySelector('.bd').textContent = n ? String(n) : '';
   });
@@ -117,7 +127,7 @@ function updatePips() {
 // Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)
 let newsUi = null;
 const newsStep = (dir, e) => {
-  const onNews = wide() ? !!(e && e.target && e.target.closest && e.target.closest('#w-news')) || (e && e.type === 'keydown') : ids[cur] === 'news';
+  const onNews = wide() ? pageOf(cur) === 0 : ids[cur] === 'news';
   return onNews && !!newsUi && newsUi.step(dir);
 };
 
@@ -150,9 +160,10 @@ rail.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e) && !wide()) go(cur + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e) && !wide()) go(cur - 1); }
-  else if (/^[12]$/.test(e.key)) go(+e.key - 1);
+  // 넓은 화면: → 는 Morning Brief 카드를 넘기다 끝에서 이번 주 쪽으로, ← 는 이번 주에서 1쪽으로
+  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e)) go(wide() ? 2 : cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e)) go(wide() ? (pageOf(cur) ? 1 : cur) : cur - 1); }
+  else if (/^[123]$/.test(e.key)) go(+e.key - 1);
 });
 
 let tt;
@@ -165,7 +176,7 @@ document.addEventListener('click', (e) => {
 
 // 화면 크기가 바뀌어도 지금 슬라이드를 가운데에
 let fitT;
-addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (!wide()) rail.scrollLeft = cur * step(); }, 80); });
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(place, 80); });
 
 // ---------- 시작 ----------
 tick();
@@ -176,5 +187,7 @@ const briefUi = mountBrief({ el: briefEl, nowMs });
 new MutationObserver(() => { hot = briefEl.querySelectorAll('.bf-dl.t-hot').length; updatePips(); }).observe(briefEl, { childList: true });
 setInterval(() => { if (!document.hidden) briefUi.draw(); }, 60_000);
 newsUi = mountNews({ el: document.getElementById('b-news'), nowMs });
+const weekUi = mountWeek({ el: document.getElementById('b-week'), nowMs });
+setInterval(() => { if (!document.hidden) weekUi.draw(); }, 60_000);
 // 첫 화면은 늘 오늘(예전과 같다)
 go(0, { instant: true });

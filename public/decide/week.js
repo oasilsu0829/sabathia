@@ -1,0 +1,168 @@
+// WS '이번 주' 슬라이드(2026-12-23 시안): 오늘부터 7일을 칸으로 나란히 놓고 일정을 종류별 색 블록으로 그린다. 보기 전용.
+// /api/week(gcal_events, 오늘부터 7일, 한국 날짜)를 읽기만 한다. 기기에 아무것도 저장하지 않는다.
+// 색(사용자 구글 캘린더 색에 맞춤): 회색 = 학교·야자(칸 전체에 깔리는 띠), 파랑 = 수학, 주황(탠저린) = 국어, 보라(그레이프) = 화학,
+// 초록 = 약속, 빨강 = 마감·급한 일. 학원(kind academy)은 채운 블록, 자습(kind study)은 테두리만, 계획(kind plan)은 점선.
+// gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다(cat). 겹치는 일정은 옆으로 나눠 놓는다(lanes).
+// 지금 시각 = 오늘 칸에 가로선. 끝난 일정은 흐리게.
+import { toMin, kstHM, dayLabel, span } from './brief.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KSTD = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+const kstDate = (ms) => KSTD.format(new Date(ms));
+const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+export const CATS = { school: '학교·야자', math: '수학', kor: '국어', chem: '화학', meet: '약속', hot: '마감·급함', etc: '기타' };
+export function cat(e) {
+  const t = String(e.title || '');
+  if (e.kind === 'deadline' || /마감|제출|급함|긴급/.test(t)) return 'hot';
+  if (e.kind === 'school' && /학교|야자|방학식|종업식|개학|조회/.test(t)) return 'school';
+  if (/화학/.test(t)) return 'chem';
+  if (/국어|국좋|독서|문학|언매|화작|강민철|김승리/.test(t)) return 'kor';
+  if (/수학|백인대장|대수|미적|기하|확통|공통수학/.test(t)) return 'math';
+  if (e.kind === 'personal' || /약속|만남|친구|생일/.test(t)) return 'meet';
+  if (e.kind === 'school') return 'school';
+  return 'etc';
+}
+// 학교·야자처럼 긴 '자리' 일정은 칸 전체에 깔리는 띠로, 나머지는 그 위 블록으로
+const isBand = (e) => cat(e) === 'school' && span(e) && span(e)[1] - span(e)[0] >= 120;
+
+// 겹치는 블록끼리 묶어 줄(lane)을 나눈다: { e, s, en, l, n }
+export function lanes(list) {
+  const items = list.map((e) => { const [s, en] = span(e); return { e, s, en: Math.max(en, s + 20) }; })
+    .sort((a, b) => a.s - b.s || b.en - a.en);
+  const out = [];
+  let group = [], end = -1;
+  const flush = () => { const n = group.reduce((m, x) => Math.max(m, x.l + 1), 1); group.forEach((x) => { x.n = n; out.push(x); }); group = []; };
+  for (const it of items) {
+    if (group.length && it.s >= end) { flush(); end = -1; }
+    const used = new Set(group.filter((x) => x.en > it.s).map((x) => x.l));
+    let l = 0; while (used.has(l)) l++;
+    it.l = l; group.push(it); end = Math.max(end, it.en);
+  }
+  flush();
+  return out;
+}
+
+// 그릴 시간 범위: 적어도 08–22시, 일정이 넘치면 넓힌다(정시로 맞춤, 자정 넘어가는 건 24시까지만)
+export function range(days) {
+  let a = 8 * 60, b = 22 * 60;
+  for (const d of days) for (const e of d.events) {
+    const sp = span(e); if (!sp) continue;
+    a = Math.min(a, Math.floor(sp[0] / 60) * 60); b = Math.max(b, Math.ceil(Math.min(sp[1], 1440) / 60) * 60);
+  }
+  return [a, Math.min(b, 1440)];
+}
+
+async function get(url) {
+  const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
+  if (r.status === 401 || r.status === 503) return { locked: true };
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+const shortHM = (s) => (s ? s.replace(/^0/, '').replace(/:00$/, '') : '');
+
+function block(it, a, past, ki) {
+  const { e, s, en, l, n } = it, c = cat(e), k = e.kind || '';
+  const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--i:${ki}`;
+  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', past ? 'past' : '', en - s <= 40 ? 'tiny' : ''].filter(Boolean).join(' ');
+  const time = `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}`;
+  const short = String(e.title).split(/\s*[:(]/)[0].trim() || e.title;
+  return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b><span class="full">${esc(e.title)}</span><span class="short">${esc(short)}</span></b><span class="num">${esc(time)}</span></div>`;
+}
+// 띠 이름이 위에 놓인 블록에 가려지면 이름을 숨긴다(반쯤 잘린 글자가 남지 않게)
+function band(e, a, past, others) {
+  const [s, en] = span(e);
+  const hid = others.some((o) => { const [os, oe] = span(o); return os < s + 30 && oe > s; });
+  return `<div class="wk-band${past ? ' past' : ''}${hid ? ' nolab' : ''}" style="--t:${(s - a) / 60};--d:${(Math.min(en, 1440) - s) / 60}"><span>${esc(e.title)}</span><span class="num">${esc(shortHM(e.start))}–${esc(shortHM(e.end))}</span></div>`;
+}
+
+export function renderWeek(el, data, nowMs) {
+  if (!data) { el.innerHTML = '<div class="bf-empty"><p class="bf-big">불러오는 중</p></div>'; return; }
+  if (data.locked) { el.innerHTML = `<div class="bf-empty"><p class="bf-big">잠겨 있어요</p><p>이 기기에서 코드를 다시 넣어 주세요.</p><a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=week')}">코드 입력</a></div>`; return; }
+  if (data.error) { el.innerHTML = '<div class="bf-empty"><p class="bf-big">불러오지 못했어요</p><p>인터넷 연결을 확인하세요.</p><button class="bf-btn" type="button" data-act="week-retry">다시</button></div>'; return; }
+  const days = data.days || [];
+  const today = kstDate(nowMs), nowMin = toMin(kstHM(nowMs));
+  const [a, b] = range(days);
+  const rows = (b - a) / 60;
+  const seen = new Set();
+  let ki = 0;
+
+  const heads = days.map((d) => {
+    const L = dayLabel(d.date), isT = d.date === today;
+    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"><span class="w">${isT ? '오늘' : L.w}</span><span class="d num">${L.d}</span></div>`;
+  }).join('');
+  const allday = days.map((d) => {
+    const list = d.events.filter((e) => !span(e));
+    list.forEach((e) => seen.add(cat(e)));
+    return `<div class="wk-ad">${list.map((e) => `<span class="wk-chip c-${cat(e)}${d.date < today ? ' past' : ''}" title="${esc(e.title)}">${esc(e.title)}</span>`).join('')}</div>`;
+  }).join('');
+  const hasAllday = days.some((d) => d.events.some((e) => !span(e)));
+
+  const cols = days.map((d) => {
+    const isT = d.date === today, gone = d.date < today;
+    const timed = d.events.filter((e) => span(e));
+    timed.forEach((e) => seen.add(cat(e)));
+    const pastOf = (e) => gone || (isT && span(e)[1] <= nowMin);
+    const fg = timed.filter((e) => !isBand(e));
+    const bands = timed.filter(isBand).map((e) => band(e, a, pastOf(e), fg)).join('');
+    const evs = lanes(fg).map((it) => block(it, a, pastOf(it.e), ki++)).join('');
+    const now = isT && nowMin >= a && nowMin <= b ? `<i class="wk-now" style="--t:${(nowMin - a) / 60}"><em class="num">${hm(nowMin)}</em></i>` : '';
+    return `<div class="wk-col${isT ? ' today' : ''}${gone ? ' gone' : ''}">${bands}${evs}${now}</div>`;
+  }).join('');
+
+  const hours = [];
+  for (let m = a; m < b; m += 60) hours.push(`<span style="--t:${(m - a) / 60}">${String(m / 60).padStart(2, '0')}</span>`);
+
+  const f = dayLabel(data.from || days[0]?.date), t = dayLabel(data.to || days[days.length - 1]?.date);
+  const n = days.reduce((s, d) => s + d.events.length, 0);
+  const order = ['school', 'math', 'kor', 'chem', 'meet', 'hot', 'etc'].filter((c) => seen.has(c));
+  const legend = `<div class="wk-legend">${order.map((c) => `<span><i class="wk-sw c-${c}"></i>${CATS[c]}</span>`).join('')}<span><i class="wk-sw self"></i>자습</span></div>`;
+
+  el.innerHTML = `<div class="wk" style="--rows:${rows}">
+    <div class="wk-top"><div><div class="bf-kick">This week</div><h2 class="wk-h">${f.m}.${f.d} <span>— ${t.m}.${t.d}</span></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
+    <div class="wk-board">
+      <div class="wk-sticky"><div class="wk-row"><div class="wk-gut"></div>${heads}</div>${hasAllday ? `<div class="wk-row wk-adrow"><div class="wk-gut"><span>종일</span></div>${allday}</div>` : ''}</div>
+      <div class="wk-row wk-body"><div class="wk-gut wk-hours">${hours.join('')}</div>${cols}</div>
+    </div>
+    ${legend}
+  </div>`;
+}
+
+// 처음·돌아올 때(1분 넘었으면)·10분마다 다시 받는다. draw()는 1분마다(지금 선·흐림만 바뀜, 같으면 DOM을 다시 쓰지 않음)
+// 한 시간 높이(--hh)는 슬라이드 높이에 맞춰 한 화면에 들어오게 하되 너무 작아지지 않게 한다(폰 34px, 넓은 화면 40px 아래로는 굴림)
+export function mountWeek({ el, nowMs }) {
+  let data = null, busy = false, last = 0, prev = '', intro = false;
+  const fit = () => {
+    const wk = el.querySelector('.wk'); if (!wk) return;
+    const body = el.querySelector('.wk-body'), rows = +getComputedStyle(wk).getPropertyValue('--rows') || 14;
+    const top = body.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    const leg = el.querySelector('.wk-legend')?.offsetHeight || 0;
+    const avail = el.clientHeight - top - leg - 34;
+    const min = el.clientWidth < 520 ? 34 : 30;
+    wk.style.setProperty('--hh', Math.max(min, Math.min(64, avail / rows)).toFixed(1) + 'px');
+  };
+  const draw = () => {
+    const box = { innerHTML: '' };
+    renderWeek(box, data, nowMs());
+    if (box.innerHTML === prev) return;
+    prev = box.innerHTML; el.innerHTML = prev; fit();
+    if (!intro && data && data.days) { intro = true; el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400); }
+  };
+  async function load() {
+    if (busy) return;
+    busy = true; last = Date.now();
+    const q = new URLSearchParams(location.search).get('date');
+    try { data = await get('/api/week' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
+    catch { data = data && !data.error ? data : { error: true }; }
+    busy = false;
+    draw();
+  }
+  draw();
+  load();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, 10 * 60e3);
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-act="week-retry"]')) { data = null; prev = ''; draw(); load(); } });
+  return { draw, load };
+}

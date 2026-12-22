@@ -87,11 +87,10 @@
   @media (hover:hover) and (pointer:fine){
     .sl-rail,.mb-deck{overflow-x:hidden}
   }
-  /* 넓은 화면: 두 장을 나란히(넘기기 없음) */
+  /* 넓은 화면: 쪽 두 개. 1쪽 = 오늘 + Morning Brief 나란히, 2쪽 = 이번 주(넓게). ←/→ 와 위치 표시로 쪽을 넘긴다(2026-12-23) */
   @media (min-width:1180px){
-    .sl-rail{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;width:100%;max-width:1360px;margin:0 auto;padding:18px 28px 24px;overflow:hidden;scroll-snap-type:none}
+    .sl-rail{display:grid;grid-auto-flow:column;grid-template-columns:calc((100% - 24px) * .512) calc((100% - 24px) * .488) 100%;gap:24px;width:100%;max-width:1360px;margin:0 auto;padding:18px 28px 6px;overflow:hidden;scroll-snap-type:none}
     .slide{width:auto;opacity:1;transform:none}
-    .sl-pips{display:none}
   }
   @media (max-width:520px){ .brand .tag{display:none} .topbar{margin:0 16px} #stage{--sw:calc(100vw - 28px);--gap:12px} .wb{padding:0 18px 26px} }
 
@@ -325,6 +324,102 @@ html,body{background:#ecebe5}
 .tb-right .clock,.brand .disp{color:var(--ink)}
 
 
+/* ---------- 이번 주: 주간 보드 (week.js, 2026-12-23 시안) ----------
+   오늘부터 7칸. 시간은 세로(한 시간 = --hh, JS가 슬라이드 높이에 맞춤). 학교·야자 = 칸 전체 회색 띠, 그 위에 과목색 블록.
+   채움 = 학원, 테두리만 = 자습, 점선 = 계획. 지금 = 오늘 칸의 파란 선, 끝난 일정은 흐리게. 종이 디자인 그대로(그림자·유리 없음) */
+#w-week .wb{padding:0 18px 22px}
+.wk{--hh:42px;--gut:34px;--in:7px;
+  --c-school:#e4e2db;--c-school-t:#6f6d68;
+  --c-math:#d9e7ef;--c-math-s:#026395;--c-kor:#fbe1d3;--c-kor-s:#c2410c;--c-chem:#eadbf0;--c-chem-s:#7b2a95;
+  --c-meet:#d8ecdd;--c-meet-s:#1d7a43;--c-hot:#f7d9d4;--c-hot-s:#d32f1e;--c-etc:#eceae4;--c-etc-s:#5c5b58}
+.wk-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:18px 0 14px}
+.wk-h{margin:6px 0 0;font:700 clamp(26px,5.6cqi,38px)/1.05 var(--serif);letter-spacing:-.025em}
+.wk-h span{color:var(--ink3);font-weight:600}
+.wk-cnt{font-size:22px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
+.wk-cnt span{margin-left:4px;font:500 11px var(--sans);color:var(--ink3);letter-spacing:0}
+.wk-board{position:relative}
+.wk-row{display:grid;grid-template-columns:var(--gut) repeat(7,minmax(0,1fr))}
+.wk-sticky{position:sticky;top:0;z-index:3;background:var(--surf);border-bottom:1px solid var(--line2)}
+.wk-dh{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 8px 8px;border-left:1px solid var(--line)}
+.wk-dh .w{font:500 10.5px/1 var(--mono);letter-spacing:.08em;color:var(--ink3)}
+.wk-dh .d{font-size:22px;font-weight:600;line-height:1;letter-spacing:-.04em}
+.wk-dh.we .d{color:var(--ink3)}
+.wk-dh.today{box-shadow:inset 0 -2px 0 var(--blue)}
+.wk-dh.today .w,.wk-dh.today .d{color:var(--blue)}
+.wk-dh.today .w{font-weight:600}
+.wk-gut{position:relative}
+.wk-adrow{border-top:1px solid var(--line)}
+.wk-adrow .wk-gut span{position:absolute;top:7px;left:0;font:500 9.5px/1 var(--mono);color:var(--ink4);letter-spacing:.04em}
+.wk-ad{display:flex;flex-direction:column;gap:3px;padding:4px 3px;min-height:26px;border-left:1px solid var(--line)}
+.wk-chip{display:block;padding:3px 6px;border-radius:3px;font-size:11.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--c-etc);color:var(--c-etc-s)}
+.wk-body{position:relative;height:calc(var(--rows) * var(--hh))}
+.wk-hours span{position:absolute;left:0;top:calc(var(--t) * var(--hh));transform:translateY(-50%);font:500 10px/1 var(--mono);color:var(--ink4)}
+.wk-hours span:first-child{transform:translateY(2px)}
+.wk-col{position:relative;border-left:1px solid var(--line);
+  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hh))}
+.wk-col.today{background-color:rgba(2,99,149,.035)}
+.wk-col.gone{opacity:.5}
+.wk-band{position:absolute;left:0;right:0;top:calc(var(--t) * var(--hh));height:calc(var(--d) * var(--hh));background:var(--c-school);
+  display:flex;flex-direction:column;gap:2px;padding:5px 0 0 3px;overflow:hidden;font-size:10.5px;font-weight:700;color:var(--c-school-t);letter-spacing:-.01em;line-height:1.2}
+.wk-band .num{font:500 9.5px var(--mono);font-weight:500}
+.wk-band.past{opacity:.45}
+.wk-band.nolab span{visibility:hidden}
+.wk-ev .short{display:none}
+.wk-ev{position:absolute;z-index:1;top:calc(var(--t) * var(--hh) + 1px);height:calc(var(--d) * var(--hh) - 2px);min-height:17px;
+  left:calc(var(--in) + (100% - var(--in) - 3px) * var(--l) / var(--n));width:calc((100% - var(--in) - 3px) / var(--n) - 2px);
+  display:flex;flex-direction:column;gap:2px;padding:4px 5px;border-radius:4px;overflow:hidden;
+  background:var(--bgc,var(--c-etc));color:var(--fg,var(--c-etc-s));box-shadow:inset 3px 0 0 var(--fg,var(--c-etc-s))}
+.wk-ev b{font-size:12px;font-weight:700;line-height:1.25;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+.wk-ev .num{font:500 10px/1.2 var(--mono);color:var(--fg,var(--ink3));white-space:nowrap}
+.wk-ev.tiny{flex-direction:row;align-items:center;gap:5px;padding:0 5px}
+.wk-ev.tiny b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.wk-ev.tiny .num{display:none}
+.wk-ev.self{background:var(--surf);box-shadow:inset 0 0 0 1px var(--fg),inset 3px 0 0 var(--fg)}
+.wk-ev.plan{background:var(--surf);box-shadow:none;outline:1px dashed var(--fg);outline-offset:-1px}
+.wk-ev.past,.wk-chip.past{opacity:.4}
+.c-school{--bgc:var(--c-school);--fg:var(--c-school-t)}
+.c-math{--bgc:var(--c-math);--fg:var(--c-math-s)}
+.c-kor{--bgc:var(--c-kor);--fg:var(--c-kor-s)}
+.c-chem{--bgc:var(--c-chem);--fg:var(--c-chem-s)}
+.c-meet{--bgc:var(--c-meet);--fg:var(--c-meet-s)}
+.c-hot{--bgc:var(--c-hot);--fg:var(--c-hot-s)}
+.c-etc{--bgc:var(--c-etc);--fg:var(--c-etc-s)}
+.wk-chip[class*="c-"]{background:var(--bgc);color:var(--fg)}
+.wk-now{position:absolute;z-index:2;left:-1px;right:0;top:calc(var(--t) * var(--hh));height:2px;margin-top:-1px;background:var(--blue)}
+.wk-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+/* 지금 시각은 왼쪽 시간 칸에 파란 딱지로(오늘은 늘 첫 칸이라 시간 칸 바로 옆) */
+.wk-now em{position:absolute;right:100%;top:-8px;margin-right:5px;min-width:calc(var(--gut) - 4px);font:600 9.5px/16px var(--mono);font-style:normal;text-align:center;color:#fff;background:var(--blue);border-radius:3px;padding:0 3px}
+.wk-col:not(:nth-child(2)) .wk-now em{display:none}
+.wk-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:11.5px;color:var(--ink3)}
+.wk-legend span{display:inline-flex;align-items:center;gap:6px}
+.wk-sw{width:12px;height:10px;border-radius:2px;background:var(--bgc);box-shadow:inset 2px 0 0 var(--fg)}
+.wk-sw.self{background:var(--surf);box-shadow:inset 0 0 0 1px var(--ink3)}
+/* 처음 보일 때: 칸별로 살짝 차례로 나타난다(넘침 없음) */
+.fresh .wk-ev,.fresh .wk-band{animation:wkIn .45s var(--ease) both;animation-delay:calc(var(--i,0) * 14ms)}
+@keyframes wkIn{from{opacity:0;translate:0 4px}}
+@media (max-width:640px){
+  #w-week .wb{padding:0 10px 18px}
+  .wk{--gut:22px;--in:3px}
+  .wk-top{padding:14px 4px 10px}
+  .wk-dh{padding:6px 3px 7px;align-items:center}
+  .wk-dh .d{font-size:17px}
+  .wk-dh .w{font-size:9.5px;letter-spacing:.02em}
+  .wk-chip{font-size:9.5px;padding:2px 3px;white-space:normal;word-break:break-all;line-height:1.15}
+  .wk-ad{padding:3px 1px}
+  .wk-adrow .wk-gut span{font-size:8.5px}
+  .wk-hours span{font-size:9px}
+  .wk-band{font-size:9px;padding:3px 0 0 2px}
+  .wk-band .num{display:none}
+  .wk-ev{padding:3px 2px 2px 4px;border-radius:3px}
+  .wk-ev b{font-size:9.5px;line-height:1.18;word-break:break-all}
+  .wk-ev .num{display:none}
+  .wk-ev .full{display:none}
+  .wk-ev .short{display:inline}
+  .wk-ev.tiny{padding:0 2px 0 4px}
+  .wk-ev.tiny b{font-size:9px}
+  .wk-now em{font-size:8.5px;padding:0 1px;margin-right:1px}
+}
+
   @media (prefers-reduced-motion:reduce){
     #stage *,#stage *::before,#stage *::after{animation:none!important;transition:none!important}
   }
@@ -341,13 +436,18 @@ html,body{background:#ecebe5}
 
   <main class="sl-rail" id="rail" aria-label="WS 슬라이드">
     <section class="slide cur" id="w-brief" data-id="brief" aria-label="오늘 · 브리핑과 마감">
-      <div class="sh"><span class="si">01 / 02</span><span class="wt">오늘</span><span class="ws">브리핑 · 마감 · 일정</span></div>
+      <div class="sh"><span class="si">01 / 03</span><span class="wt">오늘</span><span class="ws">브리핑 · 마감 · 일정</span></div>
       <div class="wb" id="b-brief"></div>
     </section>
 
     <section class="slide" id="w-news" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
-      <div class="sh"><span class="si">02 / 02</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
+      <div class="sh"><span class="si">02 / 03</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
       <div class="wb" id="b-news"></div>
+    </section>
+
+    <section class="slide" id="w-week" data-id="week" aria-label="이번 주 · 7일 주간 보드">
+      <div class="sh"><span class="si">03 / 03</span><span class="wt">이번 주</span><span class="ws">오늘부터 7일</span></div>
+      <div class="wb" id="b-week"></div>
     </section>
   </main>
 
