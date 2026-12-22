@@ -59,20 +59,31 @@ function setUrl(push) {
 // translate 로 미끄러뜨린다(--ease, 넘침 없음. 바운스는 사용자가 불편하다고 해서 뺐다). translate는 GPU가 합성만 하므로 넘기는 동안 다시 그리지 않는다.
 // 슬라이드의 transform(.cur 크기)과 따로 놀도록 transform 대신 translate 속성을 움직인다
 const EASE = getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'cubic-bezier(.22,1,.36,1)';
-export function glide(els, dx, ms = 480) {
+// 미끄러지는 동안에는 줄의 scroll-snap을 끈다: 크롬은 움직이는(translate된) 자리로 다시 맞춰서 한 장을 건너뛰거나 밀렸다(2026-12-22 버그).
+// 끝나면 snap을 되돌린다(그때는 제자리라 움직이지 않는다)
+export function glide(scroller, els, dx, ms = 480) {
   if (!dx || still() || !els[0] || !els[0].animate) return;
+  const left = scroller.scrollLeft;
+  scroller.style.scrollSnapType = 'none';
+  clearTimeout(scroller._snapT);
+  let last = null;
   for (const el of els) {
     if (el._glide) el._glide.cancel();
-    try { el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms, easing: EASE }); } catch {}
+    try { last = el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms, easing: EASE }); } catch {}
   }
+  const done = () => { scroller.style.scrollSnapType = ''; scroller.scrollLeft = left; };
+  if (last) last.finished.then(done, () => {}); else done();
+  scroller._snapT = setTimeout(done, ms + 200);
 }
 function go(i, { push = false, instant = false } = {}) {
   i = clamp(i, 0, ids.length - 1);
   if (!wide()) {
     target = i; clearTimeout(targetT); targetT = setTimeout(() => { target = null; }, 900);
     const from = rail.scrollLeft;
+    rail.style.scrollSnapType = 'none';
     rail.scrollTo({ left: i * step(), behavior: 'auto' });
-    if (!instant) glide(slides, rail.scrollLeft - from);
+    if (!instant && rail.scrollLeft !== from) glide(rail, slides, rail.scrollLeft - from);
+    else rail.style.scrollSnapType = '';
   }
   setCur(i); setUrl(push);
 }

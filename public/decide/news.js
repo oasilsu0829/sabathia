@@ -139,15 +139,22 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (!deck) return;
     const from = deck.scrollLeft, dest = i * deck.clientWidth;
+    // 미끄러지는 동안 scroll-snap을 끈다: 켜 두면 크롬이 translate된 카드 자리로 다시 맞춰 한 장을 건너뛰거나 밀렸다(2026-12-22 버그)
+    deck.style.scrollSnapType = 'none';
+    clearTimeout(deck._snapT);
     deck.scrollTo({ left: dest, behavior: 'auto' });
     const dx = deck.scrollLeft - from;
+    const restore = () => { deck.style.scrollSnapType = ''; deck.scrollLeft = dest; };
     if (!instant && !still() && dx && deck.animate) {
-      quietUntil = Date.now() + 480; // 미끄러지는 동안 옛 카드가 잠깐 보여도 지금 카드를 바꾸지 않게
+      quietUntil = Date.now() + 520; // 미끄러지는 동안 옛 카드가 잠깐 보여도 지금 카드를 바꾸지 않게
+      let last = null;
       for (const s of slides) {
         if (s._glide) s._glide.cancel();
-        try { s._glide = s.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 460, easing: easing() }); } catch {}
+        try { last = s._glide = s.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 460, easing: easing() }); } catch {}
       }
-    }
+      if (last) last.finished.then(restore, () => {});
+      deck._snapT = setTimeout(restore, 660);
+    } else restore();
     set(i);
   }
   function wire() {
