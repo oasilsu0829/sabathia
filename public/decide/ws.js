@@ -63,10 +63,14 @@ function setUrl(push) {
 // 넘기기(2026-12-22): 줄은 바로 그 자리로 옮기고(부드러운 스크롤 없음), 슬라이드를 옛 자리에서 새 자리로
 // translate 로 미끄러뜨린다(--ease, 넘침 없음. 바운스는 사용자가 불편하다고 해서 뺐다). translate는 GPU가 합성만 하므로 넘기는 동안 다시 그리지 않는다.
 // 슬라이드의 transform(.cur 크기)과 따로 놀도록 transform 대신 translate 속성을 움직인다
-const EASE = getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'cubic-bezier(.22,1,.36,1)';
+// 2026-12-24: 얼음처럼 미끄러지게(사용자 요청) --ice 곡선 + 더 긴 시간. 넘침 없음
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const EASE = css('--ice') || css('--ease') || 'cubic-bezier(.13,.86,.18,1)';
+const ICE_X = 1.6;
 // 미끄러지는 동안에는 줄의 scroll-snap을 끈다: 크롬은 움직이는(translate된) 자리로 다시 맞춰서 한 장을 건너뛰거나 밀렸다(2026-12-22 버그).
 // 끝나면 snap을 되돌린다(그때는 제자리라 움직이지 않는다)
 export function glide(scroller, els, dx, ms = 480) {
+  ms = Math.round(ms * ICE_X);
   if (!dx || still() || !els[0] || !els[0].animate) return;
   const left = scroller.scrollLeft;
   scroller.style.scrollSnapType = 'none';
@@ -113,7 +117,28 @@ wideMq.addEventListener('change', () => { const i = cur; cur = -1; setCur(i); pl
 
 // 위치 표시: 막대 + 이름. 오늘 슬라이드에는 오늘·내일 마감 수를 빨간 숫자로
 const pipsEl = document.getElementById('pips');
-pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="false"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('');
+pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="false"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('') + '<i class="pip-ind" aria-hidden="true"></i>';
+// 끈적한 탭 표시(2026-12-24): 흰 방울이 지금 탭(넓은 화면은 지금 쪽의 탭들)을 덮는다. 옮길 때 가는 쪽 끝이 먼저 늘어나고
+// 뒤쪽 끝이 늦게 따라붙으며, 늘어나는 동안 살짝 얇아진다. 끝은 넘침 없이 --ice 로 멈춘다
+const pipInd = pipsEl.querySelector('.pip-ind');
+let indL = null, indR = null;
+function moveInd(instant) {
+  const on = [...pipsEl.querySelectorAll('.pip-b[aria-current="true"]')];
+  if (!on.length || !pipInd) return;
+  const L = on[0].offsetLeft, R = on[on.length - 1].offsetLeft + on[on.length - 1].offsetWidth;
+  const set = () => { pipInd.style.left = L + 'px'; pipInd.style.width = (R - L) + 'px'; };
+  if (instant || indL == null || still() || !pipInd.animate || (L === indL && R === indR)) { set(); indL = L; indR = R; return; }
+  const right = L > indL, fast = 380, slow = 640;
+  const kf = (l, r) => ({ left: l + 'px', width: (r - l) + 'px' });
+  // 앞쪽 끝이 먼저 닿고(늘어남), 뒤쪽 끝이 늦게 닿는다(줄어듦)
+  const mid = right ? kf(indL, R) : kf(L, indR);
+  if (pipInd._a) pipInd._a.cancel(); if (pipInd._s) pipInd._s.cancel();
+  pipInd._a = pipInd.animate([kf(indL, indR), { ...mid, offset: fast / slow }, kf(L, R)], { duration: slow, easing: EASE });
+  pipInd._s = pipInd.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.84)', offset: .4 }, { transform: 'scaleY(1)' }], { duration: slow, easing: 'ease-out' });
+  set(); indL = L; indR = R;
+}
+addEventListener('resize', () => moveInd(true));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveInd(true));
 let hot = 0;
 function updatePips() {
   pipsEl.querySelectorAll('.pip-b').forEach((b, i) => {
@@ -122,6 +147,7 @@ function updatePips() {
     b.setAttribute('aria-label', `${NAMES[ids[i]]}${n ? ` · 임박한 마감 ${n}개` : ''}`);
     b.querySelector('.bd').textContent = n ? String(n) : '';
   });
+  moveInd();
 }
 
 // Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)

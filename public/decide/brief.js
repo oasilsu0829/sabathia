@@ -84,7 +84,22 @@ export function states(list, nowMin) {
   return st;
 }
 
-const KINDS = { school: '학교', academy: '학원', plan: '계획', exam: '시험', personal: '개인' };
+const KINDS = { school: '학교', academy: '학원', study: '자습', plan: '계획', exam: '시험', personal: '개인' };
+// 과목 색(사용자 구글 캘린더 색에 맞춤, 2026-12-24 오늘·이번 주 공통): 회색 = 학교, 파랑 = 수학, 주황 = 국어, 보라 = 화학,
+// 초록 = 약속, 빨강 = 마감·급함, 노랑 = 기타. gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다. 모양은 종류로: 학원 채움 · 자습 테두리 · 계획 점선
+export const CATS = { school: '학교', math: '수학', kor: '국어', chem: '화학', meet: '약속', hot: '마감·급함', etc: '기타' };
+export function cat(e) {
+  const t = String(e.title || '');
+  if (e.kind === 'deadline' || /마감|제출|급함|긴급/.test(t)) return 'hot';
+  if (e.kind === 'school' && /학교|야자|방학식|종업식|개학|조회/.test(t)) return 'school';
+  if (/화학/.test(t)) return 'chem';
+  if (/국어|국좋|독서|문학|언매|화작|강민철|김승리/.test(t)) return 'kor';
+  if (/수학|백인대장|대수|미적|기하|확통|공통수학/.test(t)) return 'math';
+  if (e.kind === 'personal' || /약속|만남|친구|생일/.test(t)) return 'meet';
+  if (e.kind === 'school') return 'school';
+  return 'etc';
+}
+const shape = (e) => (e.kind === 'study' ? 'self' : e.kind === 'plan' ? 'plan' : 'fill');
 export const kindKey = (k) => (k && KINDS[k] ? k : k ? 'etc' : 'none');
 const kindName = (k) => KINDS[k] || k || '';
 
@@ -110,10 +125,16 @@ function strip(list, st, nowMin) {
   const pct = (m) => ((m - a) / (b - a)) * 100;
   const hours = [];
   for (let h = a; h <= b; h += 180) hours.push(`<span style="left:${pct(h)}%">${String((h / 60) % 24).padStart(2, '0')}</span>`);
-  const bars = timed.map((e) => {
-    const [s, en] = span(e);
-    return `<i class="k-${kindKey(e.kind)}${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' || st[e.id] === 'next' ? ' hl' : ''}" style="left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%" title="${esc(e.title)}"></i>`;
-  }).join('');
+  // 2026-12-24: 학교처럼 긴 '자리' 일정은 바닥 띠로 깔고, 나머지는 그 위에 얹는다. 위 일정끼리 겹치면 줄(lane)을 나눈다
+  const band = (e) => cat(e) === 'school' && span(e)[1] - span(e)[0] >= 120;
+  const flag = (e) => `${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' ? ' on' : st[e.id] === 'next' ? ' nx' : ''}`;
+  const pos = (s, en) => `left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%`;
+  const bands = timed.filter(band).map((e) => { const [s, en] = span(e); return `<i class="bd c-school${flag(e)}" style="${pos(s, en)}" title="${esc(e.title)}"></i>`; });
+  const tops = timed.filter((e) => !band(e)).map((e) => ({ e, sp: span(e) })).sort((x, y) => x.sp[0] - y.sp[0]);
+  const ends = [];
+  for (const t of tops) { let l = ends.findIndex((x) => x <= t.sp[0]); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = t.sp[1]; t.l = l; }
+  const n = Math.max(1, ends.length);
+  const bars = bands.join('') + tops.map(({ e, sp, l }) => `<i class="tp c-${cat(e)} sh-${shape(e)}${flag(e)}" style="${pos(sp[0], sp[1])};--l:${l};--n:${n}" title="${esc(e.title)}"></i>`).join('');
   const now = nowMin >= a && nowMin <= b ? `<b class="bf-now" style="left:${pct(nowMin)}%"></b>` : '';
   return `<div class="bf-strip" aria-hidden="true"><div class="bf-track">${bars}${now}</div><div class="bf-hours">${hours.join('')}</div></div>`;
 }
@@ -123,13 +144,44 @@ function evRow(e, st) {
   const time = e.start ? `<span class="t1 num">${esc(e.start)}</span>${e.end ? `<span class="t2 num">${esc(e.end)}</span>` : ''}` : '<span class="t1">종일</span>';
   const tags = s === 'now' ? '<span class="bf-chip on">진행 중</span>' : s === 'next' ? '<span class="bf-chip nx">다음</span>' : '';
   const sub = [kindName(e.kind) && `<span class="kn">${esc(kindName(e.kind))}</span>`, e.location && `<span>${esc(e.location)}</span>`].filter(Boolean).join('<span class="dot">·</span>');
-  return `<li class="bf-ev st-${s}"><div class="bf-time">${time}</div><span class="bf-k k-${k}" aria-hidden="true"></span><div class="bf-main"><div class="bf-title">${esc(e.title)}${tags}</div>${sub ? `<div class="bf-sub">${sub}</div>` : ''}</div></li>`;
+  return `<li class="bf-ev st-${s} c-${cat(e)} sh-${shape(e)}"><div class="bf-time">${time}</div><span class="bf-k" aria-hidden="true"></span><div class="bf-main"><div class="bf-title">${esc(e.title)}${tags}</div>${sub ? `<div class="bf-sub">${sub}</div>` : ''}</div></li>`;
 }
 
 function legend(list) {
   const seen = [...new Set(list.map((e) => kindKey(e.kind)).filter((k) => k !== 'none'))];
   if (!seen.length) return '';
   return `<div class="bf-legend">${seen.map((k) => `<span><i class="bf-k k-${k}"></i>${esc(k === 'etc' ? '기타' : KINDS[k])}</span>`).join('')}</div>`;
+}
+
+// ---------- 오늘 시간 구성(2026-12-24): 06~24시를 분 단위로 칠해 종류별 시간을 센다 ----------
+// 겹치면 늦게 시작한 일정이 그 시간을 가져간다(장면 고르기와 같은 규칙). 나머지는 빈 시간
+export function breakdown(list, from = 6 * 60, to = 24 * 60) {
+  const timed = list.map((e) => ({ e, sp: span(e) })).filter((x) => x.sp).sort((a, b) => a.sp[0] - b.sp[0]);
+  const mins = {};
+  for (let t = from; t < to; t++) {
+    let k = 'free';
+    for (const x of timed) if (x.sp[0] <= t && t < x.sp[1]) k = cat(x.e);
+    mins[k] = (mins[k] || 0) + 1;
+  }
+  const order = ['school', 'math', 'kor', 'chem', 'meet', 'hot', 'etc', 'free'];
+  return order.filter((k) => mins[k]).map((k) => ({ k, min: mins[k] }));
+}
+const hrs = (m) => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`; };
+function mix(list) {
+  const parts = breakdown(list);
+  if (!parts.length || (parts.length === 1 && parts[0].k === 'free')) return '';
+  const total = parts.reduce((a, x) => a + x.min, 0);
+  const name = (k) => (k === 'free' ? '빈 시간' : CATS[k]);
+  return `<div class="bf-mix" role="img" aria-label="${parts.map((x) => `${name(x.k)} ${hrs(x.min)}`).join(', ')}">
+    <div class="bf-mixbar">${parts.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}</div>
+    <div class="bf-mixkey">${parts.map((x) => `<span class="c-${x.k}"><i></i>${name(x.k)} <b class="num">${hrs(x.min)}</b></span>`).join('')}</div></div>`;
+}
+// 브리핑 글의 굵은 'HH:MM …' 줄에 그 시각 일정의 종류 색을 입힌다
+function tint(html, list) {
+  return html.replace(/<strong>(\d{1,2}:\d{2})/g, (all, hm) => {
+    const e = list.find((x) => x.start === hm.padStart(5, '0') || x.start === hm);
+    return e ? `<strong class="bt c-${cat(e)}">${hm}` : all;
+  });
 }
 
 // ---------- 마감 ----------
@@ -167,10 +219,10 @@ export function renderBrief(el, data, nowMs) {
 
   // 맨 위: 지금 일정 장면 그림 → 지금 하는 일 한 줄 → 하루 띠(2026-12-22). 하루 띠는 아래 '오늘 일정'에서 이리로 옮겼다
   const head = `<div class="bf-art" data-scene="${scene}" data-wx="${wx}">${art(scene, wx, nowMin)}</div>
-    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}</div>
-    <header class="bf-head"><p class="bf-kick num">${data.date.replace(/-/g, '.')}${text && wx !== 'clear' ? ` · ${WXN[wx]}` : ''}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></header>`;
+    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}${mix(list)}</div>
+    <header class="bf-head"><span class="bf-num num" aria-hidden="true">${d}</span><div><p class="bf-kick num">${data.date.replace(/-/g, '.')}${text && wx !== 'clear' ? ` · ${WXN[wx]}` : ''}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></div></header>`;
   const brief = text
-    ? `<article class="bf-md">${md(text)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
+    ? `<article class="bf-md">${tint(md(text), list)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
     : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
   const dl = dls.length
     ? `<ol class="bf-dls">${dls.map((x) => dlRow(x, data.date)).join('')}</ol>`
@@ -210,6 +262,10 @@ export function mountBrief({ el, nowMs }) {
       else watchArt();
       if (first) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1200); }
     }
+    // 창 배경 색(2026-12-24): 지금 장면·날씨를 슬라이드에 적어 CSS가 배경을 바꾼다
+    const art0 = el.querySelector('.bf-art'), slide = el.closest('.slide');
+    if (art0 && slide) { slide.dataset.scene = art0.dataset.scene; slide.dataset.wx = art0.dataset.wx; }
+    if (slide && art0 && !slide.classList.contains('tint-on')) setTimeout(() => slide.classList.add('tint-on'), 1500);
     const { h, m } = handAngles(toMin(kstHM(nowMs())));
     el.querySelectorAll('[data-hand]').forEach((p) => p.setAttribute('transform', `rotate(${p.dataset.hand === 'h' ? h : m})`));
   };

@@ -4,25 +4,16 @@
 // 초록 = 약속, 빨강 = 마감·급한 일. 학원(kind academy)은 채운 블록, 자습(kind study)은 테두리만, 계획(kind plan)은 점선.
 // gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다(cat). 겹치는 일정은 옆으로 나눠 놓는다(lanes).
 // 지금 시각 = 오늘 칸에 가로선. 끝난 일정은 흐리게.
-import { toMin, kstHM, dayLabel, span } from './brief.js';
+import { toMin, kstHM, dayLabel, span, CATS, cat } from './brief.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KSTD = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const kstDate = (ms) => KSTD.format(new Date(ms));
 const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-export const CATS = { school: '학교·야자', math: '수학', kor: '국어', chem: '화학', meet: '약속', hot: '마감·급함', etc: '기타' };
-export function cat(e) {
-  const t = String(e.title || '');
-  if (e.kind === 'deadline' || /마감|제출|급함|긴급/.test(t)) return 'hot';
-  if (e.kind === 'school' && /학교|야자|방학식|종업식|개학|조회/.test(t)) return 'school';
-  if (/화학/.test(t)) return 'chem';
-  if (/국어|국좋|독서|문학|언매|화작|강민철|김승리/.test(t)) return 'kor';
-  if (/수학|백인대장|대수|미적|기하|확통|공통수학/.test(t)) return 'math';
-  if (e.kind === 'personal' || /약속|만남|친구|생일/.test(t)) return 'meet';
-  if (e.kind === 'school') return 'school';
-  return 'etc';
-}
+// 과목 색 나누기(cat)·이름(CATS)은 오늘 슬라이드와 함께 쓰려고 brief.js로 옮겼다(2026-12-24)
+export { CATS, cat };
+
 // 학교·야자처럼 긴 '자리' 일정은 칸 전체에 깔리는 띠로, 나머지는 그 위 블록으로
 const isBand = (e) => cat(e) === 'school' && span(e) && span(e)[1] - span(e)[0] >= 120;
 

@@ -7,7 +7,7 @@
 <link rel="manifest" href="/decide/ws.webmanifest">
 <link rel="icon" type="image/png" href="/decide/ws-icon-192.png">
 <link rel="apple-touch-icon" href="/decide/ws-apple-touch-icon.png">
-<meta name="theme-color" content="#ecebe5">
+<meta name="theme-color" content="#026395">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,6 +16,7 @@
 <meta name="description" content="Sabathia WS — 아침 브리핑·마감·오늘 일정과 과학 뉴스" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hahmlet:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@500;800&family=Noto+Sans+KR:wght@500;900&display=swap" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
 <style>
@@ -423,14 +424,214 @@ html,body{background:#ecebe5}
   @media (prefers-reduced-motion:reduce){
     #stage *,#stage *::before,#stage *::after{animation:none!important;transition:none!important}
   }
+
+/* ---------- Sabathia 커브드 글라스(2026-12-24, 디자인 시스템 "Sabathia" 적용) ----------
+   바탕은 바하마 블루 + 장식 한 벌(워드마크·띠·코럴 원·고리·해). 조작하는 것(머리줄·위치 표시)은 굽은 유리,
+   읽는 것(슬라이드)은 흰 종이 카드. 유리 가장자리 굴절은 glass.js(Chromium만, 나머지는 흐림 유리). 모션은 그대로(바운스 없음) */
+:root{--ground:#026395;--ground-deep:#0A1A2B;--accent:#F26B3A;--sun:#FFD166;--on-ground:#fff;--on-ground-muted:rgba(255,255,255,.85);
+  --glass-tint-dark:rgba(8,22,40,.3);--glass-edge:rgba(255,255,255,.26);--glass-active:rgba(255,255,255,.2);--glass-sunk:rgba(0,0,0,.18);
+  --glass-filter:blur(22px) saturate(170%);--glass-refraction:70;--glass-bezel:30px;--glass-soften:2.5;--glass-saturate:1.6;
+  --shadow-glass:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 12px 36px rgba(0,0,0,.22);
+  --shadow-card:0 12px 32px rgba(0,0,0,.2);
+  --paper:#FBFAF7;--paper-sunk:#F1EEE8;--rule:#ECE8E1;--danger:#D7263D;
+  --g-display:"Instrument Serif","Noto Serif KR",serif;--g-serif:"Noto Serif KR",serif;--g-sans:"Inter","Noto Sans KR",sans-serif}
+html,body{background:var(--ground)}
+#stage{background:var(--ground);color:var(--on-ground)}
+.bg-word{display:none}
+.sb-bd{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sb-bd .mark{position:absolute;left:16%;top:-48px;font:italic 300px/1 var(--g-display);letter-spacing:-8px;color:rgba(255,255,255,.16);white-space:nowrap}
+.sb-bd .band{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);height:10px;background:var(--ground-deep)}
+.sb-bd .disc{position:absolute;left:-220px;bottom:-260px;width:560px;height:560px;border-radius:50%;background:var(--accent)}
+.sb-bd .ring{position:absolute;right:-70px;top:calc(env(safe-area-inset-top) - 40px);width:200px;height:200px;border-radius:50%;border:12px solid var(--accent);box-sizing:border-box}
+.sb-bd .sun{position:absolute;right:-24px;bottom:22%;width:90px;height:90px;border-radius:50%;background:var(--sun)}
+
+/* 유리 */
+.sb-glass{-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);background:var(--glass-tint-dark);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:var(--on-ground)}
+.topbar,.sl-pips{--serif:var(--g-serif);--mono:var(--g-sans);--sans:var(--g-sans)}
+.topbar.sb-glass{box-sizing:border-box;height:56px;margin:calc(env(safe-area-inset-top) + 10px) 16px 0;padding:0 8px 0 20px;border-radius:28px;border-bottom:1px solid var(--glass-edge);gap:14px}
+.brand{align-items:baseline}
+.brand .disp{font:italic 30px/1 var(--g-display);letter-spacing:0;color:var(--on-ground)}
+.brand .tag{font:400 11px/1.3 var(--g-sans);letter-spacing:1.6px;color:var(--on-ground-muted)}
+.brand .tag b{display:inline;color:var(--on-ground);font-weight:600;margin-right:8px}
+.tb-right{color:var(--on-ground-muted);align-items:center}
+.tb-right #dateTxt{font:400 11px/1 var(--g-sans);letter-spacing:1.6px}
+.tb-right .clock{font:400 32px/1 var(--g-display);letter-spacing:0;color:var(--on-ground);font-variant-numeric:tabular-nums;
+  height:44px;display:flex;align-items:center;padding:0 14px;border-radius:22px;background:var(--glass-sunk)}
+.sl-pips{height:auto;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px)}
+.sl-pips .pipg{display:flex;gap:2px;padding:3px;border-radius:22px;background:rgba(8,22,40,.46)}
+.pip-b{min-height:38px;height:38px;padding:0 16px;border-radius:19px;color:var(--on-ground);font:500 14px/1 var(--g-sans);transition:background-color .3s var(--ease),color .3s var(--ease)}
+.pip-b .bar{display:none}
+.pip-b[aria-current="true"]{background:var(--on-ground);color:var(--ground-deep);font-weight:600}
+.pip-b .bd{font:700 11px/1 var(--g-sans);min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-grid;place-items:center;background:var(--danger);color:#fff}
+.pip-b .bd:empty{display:none}
+
+/* 종이 카드 */
+.slide{background:var(--paper);border-radius:28px;box-shadow:var(--shadow-card);color:#16181D}
+.slide:not(.cur){opacity:.55}
+@media (min-width:1180px){.slide:not(.cur){opacity:0}}
+.sl-rail{padding-top:16px;padding-bottom:4px}
+#w-brief,#w-news{--surf:var(--paper);--surf2:var(--paper-sunk);--ink:#16181D;--ink2:#3a3f48;--ink3:#5B6270;--ink4:#8a909b;
+  --line:var(--rule);--line2:#DDD8CF;--trk:var(--paper-sunk);--blue:var(--ground);--red:var(--danger);--card:#fff;--cardline:var(--rule);
+  --serif:var(--g-serif);--mono:var(--g-sans);--sans:var(--g-sans);font-family:var(--g-sans)}
+#w-brief .wb,#w-news .wb,#w-news{background:var(--paper)}
+.sh{height:56px;padding:0 20px 0 24px;border-bottom:1px solid var(--rule)}
+.si{font:400 11px/1 var(--g-sans);letter-spacing:1.6px;color:#5B6270;font-variant-numeric:tabular-nums}
+.wt{font:700 20px/1.3 var(--g-serif);letter-spacing:0}
+.ws{font:400 13px/1.4 var(--g-sans);color:#5B6270}
+.wb{padding:0 24px 28px}
+@media (max-width:520px){.wb{padding:0 18px 26px}.topbar.sb-glass{margin:calc(env(safe-area-inset-top) + 8px) 12px 0;padding-left:16px}.brand .disp{font-size:26px}.tb-right #dateTxt{display:none}}
+.num,.bf-time,.bf-hours,.bf-sub .num{font-variant-numeric:tabular-nums}
+
+/* 오늘: 날짜 얼굴 · 마감 날짜 타일 · 지금 배지 */
+.bf-art{margin:0 -24px}
+.bf-head{display:flex;align-items:flex-end;gap:16px;padding:22px 0 6px}
+.bf-num{font:400 clamp(92px,22cqi,132px)/.78 var(--g-display);letter-spacing:-5px;color:#16181D}
+.bf-kick{font:400 11px/1.3 var(--g-sans);letter-spacing:1.6px;color:#5B6270}
+.bf-h{margin:6px 0 0;font:700 clamp(22px,5.4cqi,28px)/1.3 var(--g-serif);letter-spacing:0}
+.bf-h span{color:#5B6270;font-weight:600}
+.bf-label span{font:400 11px/1 var(--g-sans);letter-spacing:1.6px}
+.bf-label b{font:700 18px/1.3 var(--g-serif)}
+.bf-label em{font:600 12px/1 var(--g-sans);letter-spacing:0}
+.bf-md{font-size:15.5px;line-height:1.7}
+.bf-dl{grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.bf-dl.t-hot{box-shadow:none;padding-left:0;margin-left:0}
+.bf-dd{min-width:62px;height:40px;padding:0 10px;border-radius:14px;display:grid;place-items:center;box-sizing:border-box;
+  font:600 15px/1 var(--g-sans);letter-spacing:0;background:var(--paper-sunk);color:#16181D}
+.bf-dl.t-near .bf-dd{background:var(--ground-deep);color:#fff}
+.bf-dl.t-hot .bf-dd{background:var(--danger);color:#fff}
+.bf-dl .bf-title{font-size:15px;font-weight:500}
+.bf-title{font-weight:600;letter-spacing:-.01em}
+.bf-time .t1{font-weight:600}
+.bf-chip{height:22px;padding:0 9px;border-radius:999px;font:600 12px/1 var(--g-sans)}
+.bf-chip.on{background:var(--ground);color:#fff}
+.bf-chip.nx{box-shadow:inset 0 0 0 1px #C9D3DC;color:#0B3A57}
+.bf-track{border-radius:10px}
+.bf-track i{border-radius:6px}
+.bf-btn{border-radius:22px;height:44px;background:var(--accent);color:var(--ground-deep)}
+
+/* Morning Brief: 종이 위 카드 */
+.mb-glass{border-radius:22px;background:#fff;border:1px solid var(--rule)}
+.mb-why{border-radius:14px;background:var(--paper-sunk)}
+.mb-btn{border-radius:22px;background:var(--ground);color:#fff}
+.mb-kind{letter-spacing:1.6px}
+#w-news .mb-title,#w-news h2{font-family:var(--g-serif)}
+#w-news .mb-row b{font:italic 400 40px/1 var(--g-display);letter-spacing:0}
+@media (prefers-reduced-motion:reduce){.pip-b{transition:none}}
+
+/* ---------- 2차(2026-12-24 사용자 요청): 탭바 끈적한 리퀴드 글라스 · Morning Brief 유리 · 얼음처럼 미끄러지는 모션 ----------
+   --ice: 빠르게 출발해 마찰 없이 길게 미끄러지다 멈춘다(넘침·바운스 없음). 넘기기·탭 표시·카드 넘기기가 모두 이 곡선을 쓴다 */
+:root{--ice:cubic-bezier(.13,.86,.18,1)}
+.slide{transition:opacity .7s var(--ice),transform .8s var(--ice)}
+
+/* 탭바: 흰 방울 하나가 지금 탭 밑에 있고, 옮길 때 앞쪽 끝이 먼저 늘어나고 뒤쪽 끝이 따라붙는다(ws.js) */
+.sl-pips .pipg{position:relative;isolation:isolate}
+.pip-ind{position:absolute;top:3px;bottom:3px;left:3px;width:0;border-radius:19px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#fff,#eef3f7);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(10,26,43,.10),0 4px 14px rgba(0,0,0,.18);
+  transform-origin:center}
+.pip-b,.pip-b[aria-current="true"]{background:none}
+.pip-b{position:relative;z-index:1;transition:color .45s var(--ice)}
+.pip-b[aria-current="true"]{color:var(--ground-deep)}
+
+/* Morning Brief: 슬라이드 자체가 굽은 유리판(어둡게). 안의 카드는 유리를 겹치지 않고 얇은 선만 */
+#w-news.sb-glass,#w-news.sb-glass .wb{background:transparent}
+#w-news.sb-glass{--glass-soften:16;background:rgba(8,22,40,.58);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:#fff;
+  --ink:#fff;--ink2:rgba(255,255,255,.9);--ink3:rgba(255,255,255,.78);--ink4:rgba(255,255,255,.6);--line:rgba(255,255,255,.18);--line2:rgba(255,255,255,.24)}
+#w-news.sb-glass .mb{color:#fff}
+#w-news.sb-glass .mb-row b,#w-news.sb-glass .mb-src,#w-news.sb-glass .mb-ph figcaption a,#w-news.sb-glass .mb-ph figcaption span{color:#fff}
+#w-news.sb-glass .mb-row span{opacity:.85}
+#w-news.sb-glass .mb-prog i{background:rgba(255,255,255,.22)}
+#w-news.sb-glass .mb-prog i::after{background:#fff;transition:transform .7s var(--ice)}
+#w-news.sb-glass .mb-glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+#w-news.sb-glass .mb-kind,#w-news.sb-glass .mb-why b,#w-news.sb-glass .mb-q>b{color:#9FD3F2}
+#w-news.sb-glass .mb-why{background:rgba(255,255,255,.08);border-left-color:#9FD3F2}
+#w-news.sb-glass .mb-btn{background:var(--accent);color:var(--ground-deep)}
+#w-news.sb-glass .mb :focus-visible{outline-color:#fff}
+#w-news.sb-glass .mb-toast{background:rgba(8,22,40,.9);color:#fff}
+#w-news.sb-glass .mb-ph{border-radius:0}
+@media (prefers-reduced-motion:reduce){.slide,.pip-b{transition:none}}
+@media (max-width:760px){.sb-bd .sun{display:none}.sb-bd .disc{width:520px;height:520px;left:-250px;bottom:-320px}}
+
+/* ---------- 3차(2026-12-24 사용자 요청): 오늘 창 배경이 장면·날씨에 따라 바뀌고, 색으로 한눈에 ----------
+   과목 색 하나를 오늘·이번 주가 함께 쓴다(사용자 구글 캘린더 색): 학교 회색 · 수학 파랑 · 국어 주황 · 화학 보라 · 약속 초록 ·
+   마감 빨강 · 기타 노랑. 모양은 종류로: 학원 채움 · 자습 테두리 · 계획 점선. 같은 색이 하루 띠, 시간 구성 막대, 일정 줄,
+   브리핑 시간 글자, 주간 보드 블록에 이어진다 */
+#stage,#stage .wk{
+  --c-school:#E6E3DC;--c-school-t:#6B6F78;--c-math:#D4E8F6;--c-math-s:#0A6BB0;--c-kor:#FDDFCB;--c-kor-s:#E2560B;
+  --c-chem:#EADCF8;--c-chem-s:#7A3CC8;--c-meet:#D2F0DE;--c-meet-s:#17904F;--c-hot:#FBD5D9;--c-hot-s:#D7263D;--c-etc:#FBEFC8;--c-etc-s:#B07D00}
+#stage .c-free{--bgc:#EFECE6;--fg:#CFC9BE}
+@property --tint{syntax:'<color>';inherits:true;initial-value:#FBFAF7}
+@property --sc{syntax:'<color>';inherits:true;initial-value:#16181D}
+#w-brief{--tint:#FBFAF7;--sc:#16181D;background:linear-gradient(180deg,var(--tint) 0,var(--tint) 34%,var(--paper) 80%);
+  transition:opacity .7s var(--ice),transform .8s var(--ice)}
+/* 색이 천천히 바뀌는 건 처음 그린 다음부터(로딩 중에 카드 전체를 1.2초 동안 다시 칠하지 않게) */
+#w-brief.tint-on{transition:opacity .7s var(--ice),transform .8s var(--ice),--tint 1.2s var(--ice),--sc 1.2s var(--ice)}
+#w-brief .wb,#w-brief .sh{background:transparent}
+#w-brief[data-scene=morning]{--tint:#FCE6D2;--sc:#D9692E}
+#w-brief[data-scene=school]{--tint:#DCEBF6;--sc:#0A6BB0}
+#w-brief[data-scene=academy]{--tint:#FBDCCB;--sc:#E2560B}
+#w-brief[data-scene=study]{--tint:#FFF0C7;--sc:#B07D00}
+#w-brief[data-scene=free]{--tint:#D8F1E3;--sc:#17904F}
+#w-brief[data-scene=night]{--tint:#E2E1F4;--sc:#4A47A8}
+#w-brief[data-wx=rain]{--tint:#DCE4EC}
+#w-brief[data-wx=snow]{--tint:#EAF0F6}
+#w-brief .bf-num{color:var(--sc)}
+#w-brief .bf-cap b{color:var(--sc)}
+
+/* 하루 띠·일정 줄: 과목 색, 종류 모양. 학교는 바닥 띠, 다른 일정은 위에 얹고 겹치면 줄을 나눈다 */
+#w-brief .bf-track{height:28px;border-radius:10px;background:rgba(22,24,29,.06);overflow:hidden}
+#w-brief .bf-track i{position:absolute;box-shadow:none;opacity:1;min-width:3px}
+#w-brief .bf-track i.bd{top:0;bottom:0;border-radius:0;background:rgba(150,145,135,.32)}
+#w-brief .bf-track i.tp{--g:4px;top:calc(var(--g) + (100% - 2 * var(--g)) * var(--l) / var(--n));height:calc((100% - 2 * var(--g)) / var(--n) - (var(--n) - 1) * 2px / var(--n));
+  border-radius:6px;background:var(--fg);box-shadow:0 0 0 2px var(--tint)}
+#w-brief .bf-track i.tp.sh-self{background:color-mix(in srgb,var(--fg) 18%,#fff);box-shadow:inset 0 0 0 1.5px var(--fg),0 0 0 2px var(--tint)}
+#w-brief .bf-track i.tp.sh-plan{background:color-mix(in srgb,var(--fg) 10%,#fff);box-shadow:0 0 0 2px var(--tint);outline:1.5px dashed var(--fg);outline-offset:-1.5px}
+#w-brief .bf-track i.tp.c-school{background:#9C978D}
+#w-brief .bf-track i.past{opacity:.35}
+#w-brief .bf-track i.tp.on{box-shadow:0 0 0 2px var(--tint),0 0 0 3.5px var(--fg)}
+#w-brief .bf-now{top:-3px;bottom:-3px;width:2px;background:#16181D;z-index:2;border-radius:1px}
+#w-brief .bf-strip{position:relative}
+#w-brief .bf-k{width:5px;border-radius:3px;background:var(--fg)}
+#w-brief .bf-ev.sh-self .bf-k{background:var(--bgc);box-shadow:inset 0 0 0 1.5px var(--fg)}
+#w-brief .bf-ev.sh-plan .bf-k{background:repeating-linear-gradient(180deg,var(--fg) 0 4px,transparent 4px 7px)}
+#w-brief .bf-ev{position:relative;border-top-color:rgba(22,24,29,.08)}
+#w-brief .bf-ev .kn{color:var(--fg);font-weight:600}
+#w-brief .bf-ev.st-now{background:var(--bgc);border-radius:16px;margin:4px -12px;padding:12px;border-top-color:transparent}
+#w-brief .bf-ev.st-now+.bf-ev{border-top-color:transparent}
+#w-brief .bf-ev.st-now .bf-time .t1,#w-brief .bf-ev.st-next .bf-time .t1{color:var(--fg)}
+#w-brief .bf-chip.on{background:var(--fg);color:#fff}
+#w-brief .bf-chip.nx{box-shadow:inset 0 0 0 1.5px var(--fg);color:var(--fg)}
+#w-brief .bf-legend{display:none}
+
+/* 오늘 시간 구성 막대 */
+.bf-mix{margin:2px 0 16px}
+.bf-mixbar{display:flex;gap:3px;height:12px}
+.bf-mixbar i{display:block;min-width:4px;border-radius:6px;background:var(--fg)}
+.bf-mixbar i.c-school{background:#B9B5AC}
+.bf-mixbar i.c-free{background:#E6E2DA}
+.bf-mixkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:12.5px;color:#5B6270}
+.bf-mixkey span{display:inline-flex;align-items:center;gap:6px}
+.bf-mixkey i{width:9px;height:9px;border-radius:50%;background:var(--fg)}
+.bf-mixkey .c-school i{background:#B9B5AC}
+.bf-mixkey .c-free i{background:#E6E2DA}
+.bf-mixkey b{color:#16181D;font-weight:600}
+
+/* 브리핑: 굵은 시간 글자에 그 일정의 과목 색 점 */
+#w-brief .bf-md strong.bt{color:var(--fg)}
+#w-brief .bf-md strong.bt.c-school{color:#16181D}
+#w-brief .bf-md strong.bt::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fg);margin:0 6px 2px 0;vertical-align:middle}
+#w-brief .bf-md strong.bt.c-school::before{background:#B9B5AC}
+#w-brief .bf-md li:has(> strong.bt){list-style:none;margin-left:-1.15em}
+@media (prefers-reduced-motion:reduce){#w-brief{transition:none}}
+
 </style>
 </head>
 <body>
 <script src="/decide/boot.js"></script>
 <div id="stage">
   <div class="bg-word" aria-hidden="true">SABATHIA</div>
-  <header class="topbar">
-    <div class="brand"><span class="disp">SABATHIA</span><span class="tag"><b>WS — Brief</b><span id="volTag">Vol.26 / No.12</span></span></div>
+  <div class="sb-bd" aria-hidden="true"><div class="mark">Sabathia</div><div class="band"></div><div class="ring"></div><div class="disc"></div><div class="sun"></div></div>
+  <header class="topbar sb-glass" data-refract data-bezel="24">
+    <div class="brand"><span class="disp">Sabathia</span><span class="tag"><b>WS</b><span id="volTag">Vol.26 / No.12</span></span></div>
     <div class="tb-right"><span id="dateTxt"></span><span class="clock" id="clock">--:--</span></div>
   </header>
 
@@ -440,7 +641,7 @@ html,body{background:#ecebe5}
       <div class="wb" id="b-brief"></div>
     </section>
 
-    <section class="slide" id="w-news" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
+    <section class="slide sb-glass" id="w-news" data-refract data-bezel="34" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
       <div class="sh"><span class="si">02 / 03</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
       <div class="wb" id="b-news"></div>
     </section>
@@ -451,11 +652,12 @@ html,body{background:#ecebe5}
     </section>
   </main>
 
-  <nav class="sl-pips" id="pips" aria-label="슬라이드"></nav>
+  <nav class="sl-pips" aria-label="슬라이드"><div class="pipg sb-glass" id="pips" data-refract data-bezel="20"></div></nav>
   <div class="toast" id="toast" role="status"></div>
 </div>
 
 <script src="/sabathia.js"></script>
+<script src="/decide/glass.js"></script>
 <script type="module" src="/decide/ws.js"></script>
 </body>
 </html>
