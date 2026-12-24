@@ -69,6 +69,12 @@ export function isoWeek(date) {
   const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
   return 1 + Math.round(((d - y) / 864e5 - 3 + ((y.getUTCDay() + 6) % 7)) / 7);
 }
+// 보드에 쓸 짧은 이름: [태그]·(괄호)·콜론 뒤·화살표 뒤를 뺀다. 전체 이름은 마우스를 올리면 보인다.
+export function label(t) {
+  let x = String(t || '').replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)?/g, ' ');
+  x = x.split(/\s*[:：→]/)[0].replace(/\s+/g, ' ').trim();
+  return x || String(t || '').trim();
+}
 const shortHM = (s) => (s ? s.replace(/^0/, '').replace(/:00$/, '') : '');
 
 function block(it, a, past, ki) {
@@ -77,8 +83,7 @@ function block(it, a, past, ki) {
   const narrow = n / w >= 3;
   const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', past ? 'past' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
   const time = `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}`;
-  const short = String(e.title).split(/\s*[:(]/)[0].trim() || e.title;
-  return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b><span class="full">${esc(e.title)}</span><span class="short">${esc(short)}</span></b><span class="num">${esc(time)}</span></div>`;
+  return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b>${esc(label(e.title))}</b><span class="num">${esc(time)}</span></div>`;
 }
 // 띠 이름이 위에 놓인 블록에 가려지면 이름을 숨긴다(반쯤 잘린 글자가 남지 않게)
 function band(e, a, past, others) {
@@ -143,7 +148,7 @@ export function renderWeek(el, data, nowMs) {
       const sp = span(e), c = cat(e), k = e.kind || '';
       const past = gone || (isT && sp && sp[1] <= nowMin), on = isT && sp && sp[0] <= nowMin && nowMin < sp[1];
       const time = sp ? `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}` : '종일';
-      return `<li class="wl-ev c-${c}${k === 'study' ? ' self' : ''}${k === 'plan' ? ' plan' : ''}${isBand(e) ? ' band' : ''}${past ? ' past' : ''}${on ? ' on' : ''}"><span class="t num">${esc(time)}</span><i></i><span class="n">${esc(e.title)}</span></li>`;
+      return `<li class="wl-ev c-${c}${k === 'study' ? ' self' : ''}${k === 'plan' ? ' plan' : ''}${isBand(e) ? ' band' : ''}${past ? ' past' : ''}${on ? ' on' : ''}"><span class="t num">${esc(time)}</span><i></i><span class="n" title="${esc(e.title)}">${esc(label(e.title))}</span></li>`;
     }).join('') : '<li class="wl-none">일정 없음</li>';
     return `<section class="wl-day${isT ? ' today' : ''}${gone ? ' gone' : ''}"><header><b class="num">${L.d}</b><span>${isT ? '오늘' : L.w + '요일'}</span>${bar}</header><ol>${rowsHtml}</ol></section>`;
   }).join('')}</div>`;
