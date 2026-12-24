@@ -748,6 +748,45 @@ html,body{background:var(--ground)}
   .wl-ev.on+.wl-ev{border-top-color:transparent}
   .wl-none{font-size:13px;color:rgba(255,255,255,.5);padding:4px 0}
 }
+/* 6차: 짧은 이름 + 또렷하게. 지난 일정도 읽히게, 블록은 모두 색으로 채움 */
+#w-week .wk-col.gone .wk-ev,#w-week .wk-col.gone .wk-band{opacity:1}
+#w-week .wk-ev.past,#w-week .wk-chip.past{opacity:.74;filter:none}
+#w-week .wk-band.past{opacity:.7}
+#w-week .wk-ev b{font-size:13px;font-weight:700;line-height:1.22;-webkit-line-clamp:2;letter-spacing:-.025em}
+#w-week .wk-ev .num{font:600 11px/1.2 var(--g-sans);margin-top:2px}
+#w-week .wk-ev.tiny b{font-size:12px}
+#w-week .wk-ev.narrow b{font-size:11.5px;-webkit-line-clamp:3}
+#w-week .wk-ev.self{background:color-mix(in srgb,var(--hi) 34%,rgba(10,26,43,.55));box-shadow:inset 0 0 0 2px var(--hi)}
+#w-week .wk-ev.self .num{color:#fff;opacity:.85}
+#w-week .wk-ev.plan{background:color-mix(in srgb,var(--hi) 26%,rgba(10,26,43,.5));outline:2px dashed var(--hi);outline-offset:-2px}
+#w-week .wk-hours span{color:rgba(255,255,255,.72);font-size:11px;font-weight:600}
+@media (max-width:640px){
+  .wl-day.gone{opacity:1}
+  .wl-ev.past{opacity:.6}
+  .wl-ev .n{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wl-ev{grid-template-columns:96px 5px 1fr}
+  .wl-ev .t{font-size:13px;color:rgba(255,255,255,.85);white-space:nowrap;letter-spacing:-.02em}
+  .wl-ev i{height:22px;width:5px}
+  .wl-ev.band .n,.wl-ev.band .t{color:rgba(255,255,255,.62)}
+}
+/* 7차: 빛 없이 색유리. 과목색을 투명하게 깔고 뒤를 흐리게, 바깥 빛·번짐 없음 */
+#w-week .wk-ev{background:color-mix(in srgb,color-mix(in srgb,var(--hi) 90%,#fff) 68%,transparent);
+  -webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hi) 75%,rgba(255,255,255,.4)),inset 0 1px 0 rgba(255,255,255,.28)}
+#w-week .wk-ev b,#w-week .wk-ev.c-etc b,#w-week .wk-ev.c-school b{color:#fff;text-shadow:0 1px 2px rgba(10,26,43,.35)}
+#w-week .wk-ev .num,#w-week .wk-ev.c-etc .num{color:rgba(255,255,255,.86)}
+#w-week .wk-ev.c-school{background:rgba(255,255,255,.16)}
+#w-week .wk-ev.self{background:color-mix(in srgb,color-mix(in srgb,var(--hi) 82%,#fff) 30%,transparent);box-shadow:inset 0 0 0 1.5px var(--hi),inset 0 1px 0 rgba(255,255,255,.22)}
+#w-week .wk-ev.plan{background:color-mix(in srgb,color-mix(in srgb,var(--hi) 82%,#fff) 24%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);outline:1.5px dashed var(--hi);outline-offset:-1.5px}
+#w-week .wk-now,#w-week .wk-now::before{box-shadow:none}
+#w-week .wk-sw{box-shadow:none}
+#w-week .wk-dh.today::before{box-shadow:none}
+@media (max-width:640px){
+  .wl-ev i{box-shadow:none}
+  .wl-ev.self i{box-shadow:inset 0 0 0 1.5px var(--hi)}
+  .wl-ev.on{background:color-mix(in srgb,var(--hi,#fff) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hi,#fff) 45%,transparent)}
+  .wl-day.today{box-shadow:none}
+}
 </style>
 </head>
 <body>
