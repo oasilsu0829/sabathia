@@ -162,6 +162,10 @@ public/llms.txt     AI용 안내, public/openapi.json 일정 API 명세(둘 다 
 public/schedule/    일정 PWA (홈·캘린더·일정·설정). 디자인 언어 v1.0. ?theme=projector&kiosk=1 은 책상 프로젝터용
 openclaw-skill/     OpenClaw 스킬 sabathia-schedule (SKILL.md + sched.mjs). PC의 OpenClaw가 이걸로 일정을 넣는다
 android/            홈 런처 앱(WebView, JS 브리지 window.Jarvis: launch/apps/open). Actions가 빌드해 릴리스 'launcher'에 jarvis.apk 게시
+                    날씨 위젯(2026-12-18) WeatherWidget.java: 4x1 '해의 궤적'. 시안 https://claude.ai/artifact/MSHNSE8gtUSRqyREyNGbdb (4×1 · #111 페이지, StripArc)
+                    Canvas로 그려 ImageView에 넣음(#111 바탕, Outfit 글꼴 assets/fonts). Open-Meteo 서울 종로 고정, 30분마다·누르면 새로고침, 응답은 SharedPreferences에 캐시
+                    날씨 단어는 영어(clear·cloud·fog·rain·snow·storm), 일출·일몰은 시각만. 미리보기 res/drawable-nodpi/widget_preview.png는 시안 화면을 찍은 것
+                    Sabathia 런처를 홈으로 쓰면 위젯을 놓을 곳이 없다(WebView 홈). 기본 홈(One UI 등)의 위젯 목록에 'Sabathia'로 나온다
 test/               notify.mjs(알림 고르기), merge.mjs(장부 합치기), ece.mjs(암호화), vapid.mjs(JWT 서명, .dev.vars 필요) 검증 스크립트
 ```
 - 알림(2026-11-10): 일정 앱 설정 → 알림. 구독은 기기마다, 설정(lead 분·am·pm, D1 settings k='notify')과 반복 알림(repeats)은 서버에 하나. 기본값 10분 전 · 07:30 · 20:00. 같은 알림은 push_log 키(lead:<id>:<날짜T시각>, am:<날짜>, pm:<날짜>, rep:<id>:<날짜>)로 한 번만
