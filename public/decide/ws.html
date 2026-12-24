@@ -707,6 +707,47 @@ html,body{background:var(--ground)}
 @media (max-width:640px){#w-week .wk-ev[style*="--n:2"] b,#w-week .wk-ev[style*="--n:3"] b,#w-week .wk-ev[style*="--n:4"] b,#w-week .wk-ev[style*="--n:2"] .num,#w-week .wk-ev[style*="--n:3"] .num,#w-week .wk-ev[style*="--n:4"] .num{display:none}
   #w-week .wk-ev{border-radius:8px;padding:4px 4px}#w-week .wk-h{font-size:44px}#w-week .wk-cnt{font-size:36px}}
 
+
+/* ---------- 5차(2026-12-24 사용자 "겹치고 시각화 안 되는 게 답답"): 겹침을 구조부터 ----------
+   PC: 겹치는 일정은 그날 칸 안에서 옆으로 나란히(빈 칸까지 넓힘), 짧은 일정도 30분 높이를 차지해 글자가 다른 블록 위로 넘치지 않는다.
+   블록 글자는 블록 안에서만(한 줄 또는 줄 수 제한). 폰: 시간표 대신 요일별 목록 */
+#w-week .wk-ev{height:calc(var(--d) * var(--hh) - 3px);min-height:0;
+  left:calc(var(--in) + (100% - var(--in) - 2px) * var(--l) / var(--n));width:calc((100% - var(--in) - 2px) * var(--w,1) / var(--n) - 3px)}
+#w-week .wk-ev b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+#w-week .wk-ev.tiny{flex-direction:row;align-items:center;gap:6px;padding:0 7px}
+#w-week .wk-ev.tiny b{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+#w-week .wk-ev.narrow{padding:4px 4px}
+#w-week .wk-ev.narrow b{font-size:10.5px;-webkit-line-clamp:4}
+#w-week .wk-ev.narrow .num{display:none}
+#w-week .wk-ev.narrow .full{display:none}#w-week .wk-ev.narrow .short{display:inline}
+#w-week .wk-band{margin:0;left:0;right:0}
+.wk-list{display:none}
+@media (max-width:640px){
+  #w-week .wk-board{display:none}
+  .wk-list{display:flex;flex-direction:column;gap:10px}
+  .wl-day{border-radius:20px;padding:12px 14px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+  .wl-day.today{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .wl-day.gone{opacity:.72}
+  .wl-day header{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:baseline;margin-bottom:8px}
+  .wl-day header b{grid-row:1 / 3;font:400 34px/.9 var(--g-display);color:#fff}
+  .wl-day header span{font:600 13px/1.2 var(--g-sans);color:rgba(255,255,255,.85)}
+  .wl-day.today header span{color:#fff}
+  .wl-day header .wk-mix{margin-top:6px;align-self:end}
+  .wl-day ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .wl-ev{display:grid;grid-template-columns:76px 4px 1fr;gap:10px;align-items:center;min-height:36px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}
+  .wl-ev:first-child{border-top:0}
+  .wl-ev .t{font:500 12.5px/1.2 var(--g-sans);color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+  .wl-ev i{width:4px;height:20px;border-radius:2px;background:var(--hi,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--hi,#fff) 60%,transparent)}
+  .wl-ev.self i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--hi)}
+  .wl-ev.plan i{background:repeating-linear-gradient(180deg,var(--hi) 0 3px,transparent 3px 6px);box-shadow:none}
+  .wl-ev .n{font:600 14.5px/1.35 var(--g-sans);color:#fff;word-break:keep-all;overflow-wrap:anywhere}
+  .wl-ev.band .n,.wl-ev.band .t{color:rgba(255,255,255,.55);font-weight:500}
+  .wl-ev.band i{background:rgba(255,255,255,.3);box-shadow:none}
+  .wl-ev.past{opacity:.5}
+  .wl-ev.on{background:color-mix(in srgb,var(--hi,#fff) 22%,transparent);border-radius:12px;margin:2px -8px;padding:6px 8px;border-top-color:transparent}
+  .wl-ev.on+.wl-ev{border-top-color:transparent}
+  .wl-none{font-size:13px;color:rgba(255,255,255,.5);padding:4px 0}
+}
 </style>
 </head>
 <body>

@@ -17,13 +17,24 @@ export { CATS, cat };
 // 학교·야자처럼 긴 '자리' 일정은 칸 전체에 깔리는 띠로, 나머지는 그 위 블록으로
 const isBand = (e) => cat(e) === 'school' && span(e) && span(e)[1] - span(e)[0] >= 120;
 
-// 겹치는 블록끼리 묶어 줄(lane)을 나눈다: { e, s, en, l, n }
-export function lanes(list) {
-  const items = list.map((e) => { const [s, en] = span(e); return { e, s, en: Math.max(en, s + 20) }; })
+// 겹치는 블록끼리 묶어 칸(lane)을 나눈다(구글 캘린더처럼 옆으로 나란히): { e, s, en, l, n, w }
+// 2026-12-24 다시 씀: 짧은 일정도 화면에서 MIN분 높이를 차지하므로, 겹침 판단과 그리는 높이를 같은 길이로 맞춘다(글자가 다음 블록 위로 넘치지 않게).
+// w = 오른쪽에 비어 있는 칸까지 넓힌 칸 수
+export const MIN = 30;
+export function lanes(list, min = MIN) {
+  const items = list.map((e) => { const [s, en] = span(e); return { e, s, en: Math.max(en, s + min) }; })
     .sort((a, b) => a.s - b.s || b.en - a.en);
   const out = [];
   let group = [], end = -1;
-  const flush = () => { const n = group.reduce((m, x) => Math.max(m, x.l + 1), 1); group.forEach((x) => { x.n = n; out.push(x); }); group = []; };
+  const flush = () => {
+    const n = group.reduce((m, x) => Math.max(m, x.l + 1), 1);
+    for (const x of group) {
+      let w = 1;
+      while (x.l + w < n && !group.some((o) => o !== x && o.l === x.l + w && o.s < x.en && o.en > x.s)) w++;
+      x.n = n; x.w = w; out.push(x);
+    }
+    group = [];
+  };
   for (const it of items) {
     if (group.length && it.s >= end) { flush(); end = -1; }
     const used = new Set(group.filter((x) => x.en > it.s).map((x) => x.l));
@@ -61,9 +72,10 @@ export function isoWeek(date) {
 const shortHM = (s) => (s ? s.replace(/^0/, '').replace(/:00$/, '') : '');
 
 function block(it, a, past, ki) {
-  const { e, s, en, l, n } = it, c = cat(e), k = e.kind || '';
-  const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--i:${ki}`;
-  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', past ? 'past' : '', en - s <= 40 ? 'tiny' : ''].filter(Boolean).join(' ');
+  const { e, s, en, l, n, w = 1 } = it, c = cat(e), k = e.kind || '';
+  const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--w:${w};--i:${ki}`;
+  const narrow = n / w >= 3;
+  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', past ? 'past' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
   const time = `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}`;
   const short = String(e.title).split(/\s*[:(]/)[0].trim() || e.title;
   return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b><span class="full">${esc(e.title)}</span><span class="short">${esc(short)}</span></b><span class="num">${esc(time)}</span></div>`;
@@ -121,12 +133,28 @@ export function renderWeek(el, data, nowMs) {
   const order = ['school', 'math', 'kor', 'chem', 'meet', 'hot', 'etc'].filter((c) => seen.has(c));
   const legend = `<div class="wk-legend">${order.map((c) => `<span><i class="wk-sw c-${c}"></i>${CATS[c]}</span>`).join('')}<span><i class="wk-sw self"></i>자습</span></div>`;
 
+  // 폰(2026-12-24): 7칸 시간표는 너무 좁아 겹침이 읽히지 않는다 → 요일별 목록으로 보여 준다(CSS가 폭에 따라 하나만 보임)
+  const list = `<div class="wk-list">${days.map((d) => {
+    const L = dayLabel(d.date), isT = d.date === today, gone = d.date < today;
+    const mix = breakdown(d.events, 6 * 60, 24 * 60).filter((x) => x.k !== 'free');
+    const tot = mix.reduce((a2, x) => a2 + x.min, 0);
+    const bar = `<span class="wk-mix">${mix.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}<i class="c-free" style="flex:${Math.max(1, 1080 - tot)}"></i></span>`;
+    const rowsHtml = d.events.length ? d.events.map((e) => {
+      const sp = span(e), c = cat(e), k = e.kind || '';
+      const past = gone || (isT && sp && sp[1] <= nowMin), on = isT && sp && sp[0] <= nowMin && nowMin < sp[1];
+      const time = sp ? `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}` : '종일';
+      return `<li class="wl-ev c-${c}${k === 'study' ? ' self' : ''}${k === 'plan' ? ' plan' : ''}${isBand(e) ? ' band' : ''}${past ? ' past' : ''}${on ? ' on' : ''}"><span class="t num">${esc(time)}</span><i></i><span class="n">${esc(e.title)}</span></li>`;
+    }).join('') : '<li class="wl-none">일정 없음</li>';
+    return `<section class="wl-day${isT ? ' today' : ''}${gone ? ' gone' : ''}"><header><b class="num">${L.d}</b><span>${isT ? '오늘' : L.w + '요일'}</span>${bar}</header><ol>${rowsHtml}</ol></section>`;
+  }).join('')}</div>`;
+
   el.innerHTML = `<div class="wk" style="--rows:${rows}">
     <div class="wk-top"><div><div class="bf-kick">THIS WEEK · ${isoWeek(data.from || days[0]?.date)}주차</div><h2 class="wk-h">${f.m}.${f.d} <span>– ${t.m}.${t.d}</span></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
     <div class="wk-board">
       <div class="wk-sticky"><div class="wk-row"><div class="wk-gut"></div>${heads}</div>${hasAllday ? `<div class="wk-row wk-adrow"><div class="wk-gut"><span>종일</span></div>${allday}</div>` : ''}</div>
       <div class="wk-row wk-body"><div class="wk-gut wk-hours">${hours.join('')}</div>${cols}</div>
     </div>
+    ${list}
     ${legend}
   </div>`;
 }
@@ -141,7 +169,7 @@ export function mountWeek({ el, nowMs }) {
     const top = body.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
     const leg = el.querySelector('.wk-legend')?.offsetHeight || 0;
     const avail = el.clientHeight - top - leg - 34;
-    const min = el.clientWidth < 520 ? 34 : 30;
+    const min = el.clientWidth < 520 ? 34 : 38; // 2026-12-24: 30분 블록에도 한 줄 글자가 들어가게(넘치면 보드가 아래로 굴러감)
     wk.style.setProperty('--hh', Math.max(min, Math.min(64, avail / rows)).toFixed(1) + 'px');
   };
   const draw = () => {
@@ -149,6 +177,9 @@ export function mountWeek({ el, nowMs }) {
     renderWeek(box, data, nowMs());
     if (box.innerHTML === prev) return;
     prev = box.innerHTML; el.innerHTML = prev; fit();
+    // 폰 목록: 처음 그릴 때 오늘 칸이 맨 위에 오게 굴린다
+    const td = el.querySelector('.wk-list .wl-day.today');
+    if (td && td.offsetParent && !el.dataset.rolled) { el.dataset.rolled = '1'; el.scrollTop = td.offsetTop - 8; }
     if (!intro && data && data.days) { intro = true; el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400); }
   };
   async function load() {
