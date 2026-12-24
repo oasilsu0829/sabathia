@@ -623,6 +623,90 @@ html,body{background:var(--ground)}
 #w-brief .bf-md li:has(> strong.bt){list-style:none;margin-left:-1.15em}
 @media (prefers-reduced-motion:reduce){#w-brief{transition:none}}
 
+
+/* ---------- 4차(2026-12-24 사용자 요청): 이번 주 보드를 월~일로 고정하고 유리 하이파이로 ----------
+   슬라이드 자체가 어두운 굽은 유리판(Morning Brief와 같은 유리). 일정 블록은 과목색 빛 그라데이션 + 안쪽 하이라이트 + 같은 색 은은한 빛,
+   자습은 빛나는 테두리만, 계획은 점선. 오늘 칸은 빛 기둥, 지금 선은 흰 빛. 요일 머리에 그날 과목 구성 막대 */
+#w-week.sb-glass{--glass-soften:16;background:rgba(8,22,40,.58);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:#fff;
+  --ink:#fff;--ink2:rgba(255,255,255,.9);--ink3:rgba(255,255,255,.72);--ink4:rgba(255,255,255,.5);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.14);
+  --surf:transparent;--blue:#fff;--serif:var(--g-serif);--mono:var(--g-sans);--sans:var(--g-sans);font-family:var(--g-sans)}
+#w-week.sb-glass .wb{background:transparent}
+#w-week.sb-glass .sh{border-bottom-color:rgba(255,255,255,.14)}
+#w-week.sb-glass .si,#w-week.sb-glass .ws{color:rgba(255,255,255,.72)}
+#w-week .wk{--hi-math:#3EA0F0;--hi-kor:#FF8A4C;--hi-chem:#A57BFF;--hi-meet:#35D08A;--hi-hot:#FF5468;--hi-etc:#F5C343;--hi-school:#C9D3DC}
+#w-week .c-math{--hi:var(--hi-math)}#w-week .c-kor{--hi:var(--hi-kor)}#w-week .c-chem{--hi:var(--hi-chem)}
+#w-week .c-meet{--hi:var(--hi-meet)}#w-week .c-hot{--hi:var(--hi-hot)}#w-week .c-etc{--hi:var(--hi-etc)}#w-week .c-school{--hi:var(--hi-school)}
+
+/* 머리: 큰 디스플레이 숫자 */
+#w-week .wk-top{padding:20px 2px 16px}
+#w-week .bf-kick{color:rgba(255,255,255,.72)}
+#w-week .wk-h{font:400 clamp(40px,7cqi,64px)/.9 var(--g-display);letter-spacing:-1px;color:#fff;margin-top:8px}
+#w-week .wk-h span{color:rgba(255,255,255,.55);font-weight:400}
+#w-week .wk-cnt{font:400 44px/1 var(--g-display);color:#fff;letter-spacing:0}
+#w-week .wk-cnt span{color:rgba(255,255,255,.65);font:500 12px var(--g-sans)}
+
+/* 요일 머리: 유리 위 얇은 줄, 오늘은 흰 알약 */
+#w-week .wk-sticky{background:rgba(10,26,43,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.12);border-radius:16px 16px 0 0}
+#w-week .wk-dh{border-left-color:rgba(255,255,255,.06);padding:10px 8px 9px;gap:4px}
+#w-week .wk-dh .w{font:500 11px/1 var(--g-sans);letter-spacing:1px;color:rgba(255,255,255,.7)}
+#w-week .wk-dh .d{font:400 26px/1 var(--g-display);letter-spacing:0;color:#fff}
+#w-week .wk-dh.we .d{color:rgba(255,255,255,.62)}
+#w-week .wk-dh.gone{opacity:.55}
+#w-week .wk-dh.today{box-shadow:none;position:relative}
+#w-week .wk-dh.today::before{content:"";position:absolute;inset:4px 3px;border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:-1}
+#w-week .wk-dh.today{isolation:isolate}
+#w-week .wk-dh.today .w,#w-week .wk-dh.today .d{color:var(--ground-deep)}
+#w-week .wk-dh.today .w{font-weight:700}
+.wk-mix{display:flex;gap:2px;width:100%;height:4px;margin-top:4px}
+.wk-mix i{display:block;min-width:2px;border-radius:2px;background:var(--hi,#fff)}
+#w-week .wk-mix i.c-free{background:rgba(255,255,255,.12)}
+#w-week .wk-dh.today .wk-mix i.c-free{background:rgba(10,26,43,.1)}
+#w-week .wk-dh.today .wk-mix i.c-school{background:#9C978D}
+
+/* 몸통: 시간 칸·격자 */
+#w-week .wk-hours span{color:rgba(255,255,255,.5);font:500 10px/1 var(--g-sans);font-variant-numeric:tabular-nums}
+#w-week .wk-col{border-left-color:rgba(255,255,255,.06);background-image:repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 1px,transparent 1px var(--hh))}
+#w-week .wk-col.today{background-color:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#w-week .wk-col.gone{opacity:1}
+#w-week .wk-col.gone .wk-ev,#w-week .wk-col.gone .wk-band{opacity:.5}
+#w-week .wk-adrow{border-top-color:rgba(255,255,255,.08)}
+#w-week .wk-chip{border-radius:8px;background:color-mix(in srgb,var(--hi,#fff) 26%,transparent);color:#fff}
+
+/* 학교 띠: 서리 낀 유리 줄무늬 */
+#w-week .wk-band{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 6px,rgba(255,255,255,.035) 6px 12px);
+  border-left:2px solid rgba(255,255,255,.22);color:rgba(255,255,255,.7);border-radius:6px;margin:0 2px}
+#w-week .wk-band .num{color:rgba(255,255,255,.55)}
+
+/* 일정 블록: 빛나는 과목색 */
+#w-week .wk-ev{border-radius:10px;padding:5px 7px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--hi) 92%,#fff) 0%,var(--hi) 45%,color-mix(in srgb,var(--hi) 78%,#0A1A2B) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 16px -6px color-mix(in srgb,var(--hi) 70%,transparent),0 0 0 1px rgba(255,255,255,.08);
+  color:#fff}
+#w-week .wk-ev b{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.18);font-weight:600}
+#w-week .wk-ev .num{color:rgba(255,255,255,.88);font:500 10px/1.2 var(--g-sans)}
+#w-week .wk-ev.c-etc b,#w-week .wk-ev.c-etc .num,#w-week .wk-ev.c-school b{color:#1A1407;text-shadow:none}
+#w-week .wk-ev.self{background:color-mix(in srgb,var(--hi) 14%,rgba(10,26,43,.35));
+  box-shadow:inset 0 0 0 1.5px var(--hi),inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -4px color-mix(in srgb,var(--hi) 60%,transparent)}
+#w-week .wk-ev.self b,#w-week .wk-ev.self .num{color:#fff}
+#w-week .wk-ev.self .num{color:var(--hi)}
+#w-week .wk-ev.plan{background:color-mix(in srgb,var(--hi) 10%,transparent);box-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--hi) 85%,#fff);outline-offset:-1.5px}
+#w-week .wk-ev.plan b{color:#fff}
+#w-week .wk-ev.past,#w-week .wk-chip.past{opacity:.42}
+
+/* 지금 선: 흰 빛 */
+#w-week .wk-now{background:#fff;height:2px;box-shadow:0 0 10px rgba(255,255,255,.8),0 0 2px #fff}
+#w-week .wk-now::before{background:#fff;box-shadow:0 0 10px #fff}
+#w-week .wk-now em{background:#fff;color:var(--ground-deep);border-radius:8px;font:700 10px/16px var(--g-sans)}
+
+/* 범례: 유리 위 작은 알약 */
+#w-week .wk-legend{gap:8px;margin-top:16px;color:rgba(255,255,255,.8);font:500 12px var(--g-sans)}
+#w-week .wk-legend span{padding:5px 10px 5px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+#w-week .wk-sw{width:10px;height:10px;border-radius:50%;background:var(--hi,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--hi,#fff) 70%,transparent)}
+#w-week .wk-sw.self{background:transparent;box-shadow:inset 0 0 0 1.5px #fff}
+#w-week .wk-sw.c-school{box-shadow:none;background:rgba(255,255,255,.35)}
+@media (max-width:640px){#w-week .wk-ev[style*="--n:2"] b,#w-week .wk-ev[style*="--n:3"] b,#w-week .wk-ev[style*="--n:4"] b,#w-week .wk-ev[style*="--n:2"] .num,#w-week .wk-ev[style*="--n:3"] .num,#w-week .wk-ev[style*="--n:4"] .num{display:none}
+  #w-week .wk-ev{border-radius:8px;padding:4px 4px}#w-week .wk-h{font-size:44px}#w-week .wk-cnt{font-size:36px}}
+
 </style>
 </head>
 <body>
@@ -646,8 +730,8 @@ html,body{background:var(--ground)}
       <div class="wb" id="b-news"></div>
     </section>
 
-    <section class="slide" id="w-week" data-id="week" aria-label="이번 주 · 7일 주간 보드">
-      <div class="sh"><span class="si">03 / 03</span><span class="wt">이번 주</span><span class="ws">오늘부터 7일</span></div>
+    <section class="slide sb-glass" id="w-week" data-refract data-bezel="34" data-id="week" aria-label="이번 주 · 7일 주간 보드">
+      <div class="sh"><span class="si">03 / 03</span><span class="wt">이번 주</span><span class="ws">월요일부터 일요일</span></div>
       <div class="wb" id="b-week"></div>
     </section>
   </main>

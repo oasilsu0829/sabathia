@@ -1,10 +1,10 @@
-// WS '이번 주' 슬라이드(2026-12-23 시안): 오늘부터 7일을 칸으로 나란히 놓고 일정을 종류별 색 블록으로 그린다. 보기 전용.
+// WS '이번 주' 슬라이드(2026-12-23 시안, 2026-12-24 이번 주 월~일 고정·글라스 하이파이): 이번 주 월요일부터 7일을 칸으로 나란히 놓고 일정을 종류별 색 블록으로 그린다. 보기 전용.
 // /api/week(gcal_events, 오늘부터 7일, 한국 날짜)를 읽기만 한다. 기기에 아무것도 저장하지 않는다.
 // 색(사용자 구글 캘린더 색에 맞춤): 회색 = 학교·야자(칸 전체에 깔리는 띠), 파랑 = 수학, 주황(탠저린) = 국어, 보라(그레이프) = 화학,
 // 초록 = 약속, 빨강 = 마감·급한 일. 학원(kind academy)은 채운 블록, 자습(kind study)은 테두리만, 계획(kind plan)은 점선.
 // gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다(cat). 겹치는 일정은 옆으로 나눠 놓는다(lanes).
 // 지금 시각 = 오늘 칸에 가로선. 끝난 일정은 흐리게.
-import { toMin, kstHM, dayLabel, span, CATS, cat } from './brief.js';
+import { toMin, kstHM, dayLabel, span, CATS, cat, breakdown } from './brief.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KSTD = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -51,6 +51,13 @@ async function get(url) {
   return r.json();
 }
 
+// ISO 주차(월요일 시작). 2026-12-24 → 52
+export function isoWeek(date) {
+  const d = new Date(date + 'T00:00:00Z'), wd = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - wd + 3);
+  const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d - y) / 864e5 - 3 + ((y.getUTCDay() + 6) % 7)) / 7);
+}
 const shortHM = (s) => (s ? s.replace(/^0/, '').replace(/:00$/, '') : '');
 
 function block(it, a, past, ki) {
@@ -81,7 +88,11 @@ export function renderWeek(el, data, nowMs) {
 
   const heads = days.map((d) => {
     const L = dayLabel(d.date), isT = d.date === today;
-    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"><span class="w">${isT ? '오늘' : L.w}</span><span class="d num">${L.d}</span></div>`;
+    // 하이파이(2026-12-24): 요일 머리에 그날의 과목 구성 막대(06–24시)를 얇게 붙인다
+    const mix = breakdown(d.events, 6 * 60, 24 * 60).filter((x) => x.k !== 'free');
+    const tot = mix.reduce((a2, x) => a2 + x.min, 0);
+    const bar = tot ? `<span class="wk-mix">${mix.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}<i class="c-free" style="flex:${1080 - tot}"></i></span>` : '<span class="wk-mix"><i class="c-free" style="flex:1"></i></span>';
+    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"><span class="w">${isT ? '오늘' : L.w}</span><span class="d num">${L.d}</span>${bar}</div>`;
   }).join('');
   const allday = days.map((d) => {
     const list = d.events.filter((e) => !span(e));
@@ -111,7 +122,7 @@ export function renderWeek(el, data, nowMs) {
   const legend = `<div class="wk-legend">${order.map((c) => `<span><i class="wk-sw c-${c}"></i>${CATS[c]}</span>`).join('')}<span><i class="wk-sw self"></i>자습</span></div>`;
 
   el.innerHTML = `<div class="wk" style="--rows:${rows}">
-    <div class="wk-top"><div><div class="bf-kick">This week</div><h2 class="wk-h">${f.m}.${f.d} <span>— ${t.m}.${t.d}</span></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
+    <div class="wk-top"><div><div class="bf-kick">THIS WEEK · ${isoWeek(data.from || days[0]?.date)}주차</div><h2 class="wk-h">${f.m}.${f.d} <span>– ${t.m}.${t.d}</span></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
     <div class="wk-board">
       <div class="wk-sticky"><div class="wk-row"><div class="wk-gut"></div>${heads}</div>${hasAllday ? `<div class="wk-row wk-adrow"><div class="wk-gut"><span>종일</span></div>${allday}</div>` : ''}</div>
       <div class="wk-row wk-body"><div class="wk-gut wk-hours">${hours.join('')}</div>${cols}</div>
