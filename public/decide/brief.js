@@ -200,7 +200,7 @@ function dlRow(d, today) {
   return `<li class="bf-dl t-${ddayTone(n)}"><span class="bf-dd num">${ddayLabel(n)}</span><div class="bf-main"><div class="bf-title">${esc(d.title)}</div><div class="bf-sub"><span class="num">${when}</span>${d.note ? `<span class="dot">·</span><span>${esc(d.note)}</span>` : ''}</div></div></li>`;
 }
 
-export function renderBrief(el, data, nowMs) {
+export function renderBrief(el, data, nowMs, news = null) {
   if (!data) { el.innerHTML = loadingHtml; return; }
   if (data.error) { el.innerHTML = errorHtml; return; }
   if (data.locked) { el.innerHTML = lockedHtml('brief'); return; }
@@ -217,24 +217,57 @@ export function renderBrief(el, data, nowMs) {
   const dls = (data.deadlines || []).filter((x) => x && x.title && x.date);
   const soon = dls.filter((x) => daysUntil(data.date, x.date) <= 1).length;
 
-  // 맨 위: 지금 일정 장면 그림 → 지금 하는 일 한 줄 → 하루 띠(2026-12-22). 하루 띠는 아래 '오늘 일정'에서 이리로 옮겼다
+  // 2026-12-25: 오늘 + Morning Brief를 '브리프' 한 화면으로 합치고 짧게(사용자: "두 개가 너무 길어").
+  // 그림·지금 한 줄·하루 띠 → 브리핑 첫 문단만 → 마감 3개 → 남은 일정 한 줄씩 → 과학 뉴스 제목 3개
   const head = `<div class="bf-art" data-scene="${scene}" data-wx="${wx}">${art(scene, wx, nowMin)}</div>
-    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}${mix(list)}</div>
-    <header class="bf-head"><span class="bf-num num" aria-hidden="true">${d}</span><div><p class="bf-kick num">${data.date.replace(/-/g, '.')}${text && wx !== 'clear' ? ` · ${WXN[wx]}` : ''}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></div></header>`;
-  const brief = text
-    ? `<article class="bf-md">${tint(md(text), list)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
-    : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
+    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}</div>`;
+  const lead = text ? leadOf(text) : '';
+  const brief = lead
+    ? `<p class="bf-lead">${lead}</p>`
+    : '<p class="bf-none">아직 오늘 브리프가 없어요</p>';
+  const DL = 3, dlShow = dls.slice(0, DL);
   const dl = dls.length
-    ? `<ol class="bf-dls">${dls.map((x) => dlRow(x, data.date)).join('')}</ol>`
-    : '<p class="bf-none">앞으로 60일 안에 적힌 마감이 없어요</p>';
-  const evs = list.length
-    ? `<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
-    : '<p class="bf-none">오늘 일정이 없어요</p>';
+    ? `<ol class="bf-dls cm">${dlShow.map((x) => dlRow(x, data.date)).join('')}</ol>${dls.length > DL ? `<p class="bf-more num">마감 ${dls.length - DL}개 더</p>` : ''}`
+    : '<p class="bf-none">60일 안에 마감 없음</p>';
+  const left = list.filter((e) => st[e.id] !== 'past'), gone = list.length - left.length;
+  const evs = left.length
+    ? `<ol class="bf-list cm">${left.map((e) => evLine(e, st)).join('')}</ol>${gone ? `<p class="bf-more num">끝난 일정 ${gone}개</p>` : ''}`
+    : `<p class="bf-none">${list.length ? '오늘 일정은 다 끝났어요' : '오늘 일정이 없어요'}</p>`;
+  const cards = (news && news.news && news.news.cards) || [];
+  const nw = cards.length
+    ? `<ol class="bf-news">${cards.slice(0, 3).map((c) => newsLine(c)).join('')}</ol>`
+    : '<p class="bf-none">오늘 과학 뉴스가 아직 없어요</p>';
   const label = (en, kr, extra = '') => `<h3 class="bf-label"><span>${en}</span><b>${kr}</b>${extra}</h3>`;
-  el.innerHTML = `${head}
-    <section class="bf-sec" aria-label="브리프">${label('01', '브리핑')}${brief}</section>
-    <section class="bf-sec" aria-label="마감">${label('02', '마감', dls.length ? `<em class="num${soon ? ' hot' : ''}">${soon ? `임박 ${soon}` : `${dls.length}개`}</em>` : '')}${dl}</section>
-    <section class="bf-sec" aria-label="오늘 일정">${label('03', '오늘 일정', list.length ? `<em class="num">${list.length}개</em>` : '')}${evs}</section>`;
+  el.innerHTML = `<div class="bf2"><div class="bf-a">${head}
+    <section class="bf-sec" aria-label="브리핑">${label('01', '브리핑', b && b.updated_at ? `<em class="num">${esc(updLabel(b.updated_at))}</em>` : '')}${brief}</section></div>
+    <div class="bf-b"><section class="bf-sec" aria-label="마감">${label('02', '마감', dls.length ? `<em class="num${soon ? ' hot' : ''}">${soon ? `임박 ${soon}` : `${dls.length}개`}</em>` : '')}${dl}</section>
+    <section class="bf-sec" aria-label="남은 일정">${label('03', '남은 일정', left.length ? `<em class="num">${left.length}개</em>` : '')}${evs}</section>
+    <section class="bf-sec" aria-label="과학 뉴스">${label('04', 'Morning Brief', cards.length ? `<em class="num">${cards.length}개 중 ${Math.min(3, cards.length)}</em>` : '')}${nw}</section></div></div>`;
+}
+
+// 브리핑 첫 문단만: 목록(- …) 앞의 문단, 없으면 첫 두 문장. 굵게(**)는 살린다
+export function leadOf(text) {
+  const paras = String(text).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  let p = paras.find((x) => !/^[-*#>\d]/.test(x)) || paras[0] || '';
+  p = p.replace(/\n/g, ' ');
+  const ss = p.match(/[^.!?。]+[.!?。]?/g) || [p];
+  if (ss.length > 2) p = ss.slice(0, 2).join('').trim();
+  return esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function evLine(e, st) {
+  const s = st[e.id];
+  const time = e.start ? `${esc(e.start)}${e.end ? '–' + esc(e.end) : ''}` : '종일';
+  const tag = s === 'now' ? '<span class="bf-chip on">진행 중</span>' : s === 'next' ? '<span class="bf-chip nx">다음</span>' : '';
+  return `<li class="bf-ev st-${s} c-${cat(e)} sh-${shape(e)}"><span class="bf-t num">${time}</span><span class="bf-k" aria-hidden="true"></span><span class="bf-title">${esc(shortTitle(e.title))}</span>${tag}</li>`;
+}
+const shortTitle = (t) => { let x = String(t || '').replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)?/g, ' '); x = x.split(/\s*[:：→]/)[0].replace(/\s+/g, ' ').trim(); return x || String(t || ''); };
+const webUrl = (u) => (/^https:\/\//.test(u || '') ? u : '');
+function newsLine(c) {
+  const u = webUrl(c.source && c.source.url);
+  const kind = String(c.kind || '').split('·').pop().trim();
+  const t = esc(c.title || '');
+  return `<li class="bf-nw">${kind ? `<span class="k">${esc(kind)}</span>` : ''}${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : `<b>${t}</b>`}</li>`;
 }
 
 // updated_at: ISO면 한국 시각 HH:MM, 아니면 그대로
@@ -247,10 +280,10 @@ function updLabel(s) {
 // mount(): 처음·화면으로 돌아올 때(1분 넘었으면)·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
 // draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다(그림 움직임이 처음부터 다시 시작하지 않게)
 export function mountBrief({ el, nowMs }) {
-  let today = null, busy = false, last = 0, prev = '', intro = false;
+  let today = null, news = null, busy = false, last = 0, prev = '', intro = false;
   const draw = () => {
     const box = { innerHTML: '' };
-    renderBrief(box, today, nowMs());
+    renderBrief(box, today, nowMs(), news);
     if (box.innerHTML !== prev) {
       // 장면·날씨가 같으면 그림은 옛 것을 그대로 옮겨 둔다(움직임이 끊기지 않게). 마감 줄 등장 움직임은 처음 한 번만(.fresh)
       const old = el.querySelector('.bf-art');
@@ -282,8 +315,9 @@ export function mountBrief({ el, nowMs }) {
     if (busy) return;
     busy = true; last = Date.now();
     const q = new URLSearchParams(location.search).get('date');
-    try { today = await get('/api/today' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
-    catch { today = today && !today.error ? today : { error: true }; }
+    const [t, n] = await Promise.allSettled([get('/api/today' + (q ? `?date=${encodeURIComponent(q)}` : '')), get('/api/news')]);
+    if (t.status === 'fulfilled') today = t.value; else today = today && !today.error ? today : { error: true };
+    if (n.status === 'fulfilled' && n.value && !n.value.locked) news = n.value;
     busy = false;
     draw();
   }

@@ -90,7 +90,7 @@
   }
   /* 넓은 화면: 쪽 두 개. 1쪽 = 오늘 + Morning Brief 나란히, 2쪽 = 이번 주(넓게). ←/→ 와 위치 표시로 쪽을 넘긴다(2026-12-23) */
   @media (min-width:1180px){
-    .sl-rail{display:grid;grid-auto-flow:column;grid-template-columns:calc((100% - 24px) * .512) calc((100% - 24px) * .488) 100%;gap:24px;width:100%;max-width:1360px;margin:0 auto;padding:18px 28px 6px;overflow:hidden;scroll-snap-type:none}
+    .sl-rail{display:grid;grid-auto-flow:column;grid-template-columns:100% 100% 100%;gap:24px;width:100%;max-width:1360px;margin:0 auto;padding:18px 28px 6px;overflow:hidden;scroll-snap-type:none}
     .slide{width:auto;opacity:1;transform:none}
   }
   @media (max-width:520px){ .brand .tag{display:none} .topbar{margin:0 16px} #stage{--sw:calc(100vw - 28px);--gap:12px} .wb{padding:0 18px 26px} }
@@ -790,6 +790,69 @@ html,body{background:var(--ground)}
 /* 8차: 빗금 없앰. 학교·야자 띠는 옅은 평면 유리 */
 #w-week .wk-band{background:rgba(255,255,255,.06)}
 #w-week .wk-band.past{opacity:.8}
+/* 9차: 아침 루틴(routine.js). 보기 전용. 빛·빗금·바운스 없음, 지금 단계만 흰 판으로 */
+#w-routine.sb-glass{--glass-soften:16;background:rgba(8,22,40,.58);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:#fff;
+  --ink:#fff;--ink3:rgba(255,255,255,.72);--ink4:rgba(255,255,255,.5);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);font-family:var(--g-sans)}
+#w-routine.sb-glass .wb{background:transparent;padding:0 22px 26px}
+#w-routine.sb-glass .sh{border-bottom-color:rgba(255,255,255,.14)}
+#w-routine.sb-glass .si,#w-routine.sb-glass .ws{color:rgba(255,255,255,.72)}
+.rt{display:grid;gap:28px;padding-top:22px}
+.rt-kick{margin:0;font:600 11px/1 var(--g-sans);letter-spacing:.18em;color:rgba(255,255,255,.6)}
+.rt-state{margin:18px 0 0;font:700 12px/1 var(--g-sans);letter-spacing:.14em;color:var(--accent,#F26B3A);text-transform:uppercase}
+.rt-big{margin:10px 0 0;font:400 clamp(44px,9cqi,88px)/1 var(--g-display);letter-spacing:-.02em;color:#fff;word-break:keep-all}
+.rt-sub{margin:14px 0 0;font:500 17px/1.45 var(--g-sans);color:rgba(255,255,255,.82);word-break:keep-all}
+.rt-next{margin:18px 0 0;display:flex;align-items:center;gap:10px;font:600 15px/1.3 var(--g-sans);color:#fff}
+.rt-next span{flex:none;font:700 12px/1 var(--g-sans);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.rt-bar{position:relative;height:4px;margin-top:30px;border-radius:2px;background:rgba(255,255,255,.14)}
+.rt-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#fff;transition:width .8s var(--ice)}
+.rt-bar s{position:absolute;top:-4px;width:1px;height:12px;background:rgba(255,255,255,.4);text-decoration:none}
+.rt-axis{display:flex;justify-content:space-between;margin-top:10px;font:600 11px/1 var(--g-sans);color:rgba(255,255,255,.6)}
+.rt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rt-row{display:grid;grid-template-columns:52px 58px 1fr auto;align-items:center;gap:12px;padding:14px 14px;border-top:1px solid rgba(255,255,255,.1);border-radius:0;transition:background-color .6s var(--ice),color .6s var(--ice)}
+.rt-row:first-child{border-top:0}
+.rt-t{font:600 15px/1 var(--g-sans);color:#fff;font-variant-numeric:tabular-nums}
+.rt-tag{font:700 10.5px/1 var(--g-sans);letter-spacing:.14em;color:rgba(255,255,255,.55)}
+.rt-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rt-body b{font:700 16px/1.3 var(--g-sans);color:#fff;word-break:keep-all}
+.rt-body em{font:500 13px/1.35 var(--g-sans);font-style:normal;color:rgba(255,255,255,.68);word-break:keep-all}
+.rt-d{font:600 12px/1 var(--g-sans);color:rgba(255,255,255,.55)}
+.rt-row.done{opacity:.45}
+.rt-row.on{background:#fff;border-radius:18px;border-top-color:transparent}
+.rt-row.on+.rt-row{border-top-color:transparent}
+.rt-row.on .rt-t,.rt-row.on .rt-body b{color:var(--ground-deep,#0A1A2B)}
+.rt-row.on .rt-body em,.rt-row.on .rt-d{color:rgba(10,26,43,.62)}
+.rt-row.on .rt-tag{color:var(--accent,#F26B3A)}
+@container (min-width:760px){.rt{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:48px;align-items:start;padding-top:34px}.rt-hero{position:sticky;top:20px}}
+@media (max-width:520px){.rt-row{grid-template-columns:44px 1fr auto;padding:12px 10px}.rt-tag{display:none}.rt-sub{font-size:15.5px}}
+@media (prefers-reduced-motion:reduce){.rt-bar i,.rt-row{transition:none}}
+/* 10차: 브리프 한 장(오늘 + Morning Brief 합침, 짧게). 한 줄씩, 넓으면 두 단 */
+#w-brief .bf2{display:grid;gap:4px}
+#w-brief .bf-sec{margin-top:22px}
+#w-brief .bf-lead{margin:0;font:500 17px/1.6 var(--sans);color:var(--ink);word-break:keep-all;letter-spacing:-.01em}
+#w-brief .bf-lead strong{font-weight:700}
+#w-brief .bf-more{margin:8px 0 0;font:600 12px/1 var(--sans);color:var(--ink4)}
+#w-brief .bf-dls.cm .bf-dl{padding:9px 0;grid-template-columns:78px minmax(0,1fr)}
+#w-brief .bf-dls.cm .bf-dd{white-space:nowrap}
+#w-brief .bf-dls.cm .bf-dd{font-size:16px}
+#w-brief .bf-dls.cm .bf-title{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#w-brief .bf-dls.cm .bf-sub{display:none}
+#w-brief .bf-list.cm .bf-ev{display:grid;grid-template-columns:96px 5px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}
+#w-brief .bf-list.cm .bf-t{font:600 13px/1 var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+#w-brief .bf-list.cm .bf-k{height:18px;align-self:center}
+#w-brief .bf-list.cm .bf-title{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#w-brief .bf-list.cm .st-now .bf-t,#w-brief .bf-list.cm .st-next .bf-t{color:var(--sc,var(--ink))}
+#w-brief .bf-news{list-style:none;margin:0;padding:0}
+#w-brief .bf-nw{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid rgba(22,24,29,.08)}
+#w-brief .bf-nw:first-child{border-top:0;padding-top:2px}
+#w-brief .bf-nw .k{font:700 10.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink4)}
+#w-brief .bf-nw a,#w-brief .bf-nw b{font:700 15px/1.4 var(--sans);color:var(--ink);text-decoration:none;word-break:keep-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#w-brief .bf-nw a:hover{text-decoration:underline;text-underline-offset:3px}
+@container (min-width:860px){
+  #w-brief .bf2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:start}
+  #w-brief .bf-b{padding-top:8px}
+  #w-brief .bf-b .bf-sec:first-child{margin-top:12px}
+}
+@media (min-width:1180px){#w-brief .wb{padding:0 34px 28px}}
 </style>
 </head>
 <body>
@@ -803,19 +866,19 @@ html,body{background:var(--ground)}
   </header>
 
   <main class="sl-rail" id="rail" aria-label="WS 슬라이드">
-    <section class="slide cur" id="w-brief" data-id="brief" aria-label="오늘 · 브리핑과 마감">
-      <div class="sh"><span class="si">01 / 03</span><span class="wt">오늘</span><span class="ws">브리핑 · 마감 · 일정</span></div>
+    <section class="slide cur" id="w-brief" data-id="brief" aria-label="브리프 · 브리핑, 마감, 일정, 과학 뉴스">
+      <div class="sh"><span class="si">01 / 03</span><span class="wt">브리프</span><span class="ws">브리핑 · 마감 · 일정 · 뉴스</span></div>
       <div class="wb" id="b-brief"></div>
     </section>
 
-    <section class="slide sb-glass" id="w-news" data-refract data-bezel="34" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
-      <div class="sh"><span class="si">02 / 03</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
-      <div class="wb" id="b-news"></div>
-    </section>
 
     <section class="slide sb-glass" id="w-week" data-refract data-bezel="34" data-id="week" aria-label="이번 주 · 7일 주간 보드">
-      <div class="sh"><span class="si">03 / 03</span><span class="wt">이번 주</span><span class="ws">월요일부터 일요일</span></div>
+      <div class="sh"><span class="si">02 / 03</span><span class="wt">이번 주</span><span class="ws">월요일부터 일요일</span></div>
       <div class="wb" id="b-week"></div>
+    </section>
+    <section class="slide sb-glass" id="w-routine" data-refract data-bezel="34" data-id="routine" aria-label="아침 루틴 · 방학 평일">
+      <div class="sh"><span class="si">03 / 03</span><span class="wt">루틴</span><span class="ws">방학 평일 아침</span></div>
+      <div class="wb" id="b-routine"></div>
     </section>
   </main>
 

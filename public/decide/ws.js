@@ -9,13 +9,13 @@
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
-import { mountNews } from './news.js';
 import { mountWeek } from './week.js';
+import { mountRoutine } from './routine.js';
 
-const ids = ['brief', 'news', 'week'];
-const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주' };
-// 넓은 화면은 쪽 두 개: 0쪽 = 오늘 + Morning Brief, 1쪽 = 이번 주
-const pageOf = (i) => (i === 2 ? 1 : 0);
+const ids = ['brief', 'week', 'routine'];
+const NAMES = { brief: '브리프', week: '이번 주', routine: '루틴' };
+// 2026-12-25: 오늘과 Morning Brief를 '브리프' 한 장으로 합쳤다. 슬라이드 세 장(브리프·이번 주·루틴), 넓은 화면도 한 장씩
+const pageOf = (i) => i;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const q = new URLSearchParams(location.search);
 const pinned = q.get('now') ? new Date(q.get('now')).getTime() : NaN;
@@ -45,7 +45,7 @@ const wideMq = matchMedia('(min-width:1180px)');
 const wide = () => wideMq.matches;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
-const pageLeft = (p) => (p ? slides[2].offsetLeft - slides[0].offsetLeft : 0);
+const pageLeft = (p) => slides[p].offsetLeft - slides[0].offsetLeft;
 const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
 let cur = -1, target = null, targetT;
 function setCur(i) {
@@ -150,12 +150,6 @@ function updatePips() {
   moveInd();
 }
 
-// Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)
-let newsUi = null;
-const newsStep = (dir, e) => {
-  const onNews = wide() ? pageOf(cur) === 0 : ids[cur] === 'news';
-  return onNews && !!newsUi && newsUi.step(dir);
-};
 
 // 휠·트랙패드로는 넘기지 않는다(2026-12-21 사용자 결정): 휠은 슬라이드·카드 안을 위아래로 굴리기만 한다.
 // 마우스가 있는 기기(hover·fine pointer)에서는 CSS가 가로 줄과 카드 덱의 가로 스크롤을 막고, 넘기기는 ←/→·1·2 키와 위치 표시로만
@@ -187,8 +181,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   // 넓은 화면: → 는 Morning Brief 카드를 넘기다 끝에서 이번 주 쪽으로, ← 는 이번 주에서 1쪽으로
-  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e)) go(wide() ? 2 : cur + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e)) go(wide() ? (pageOf(cur) ? 1 : cur) : cur - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
   else if (/^[123]$/.test(e.key)) go(+e.key - 1);
 });
 
@@ -212,8 +206,9 @@ const briefUi = mountBrief({ el: briefEl, nowMs });
 // 임박(오늘·내일) 마감 수는 그려진 화면에서 센다
 new MutationObserver(() => { hot = briefEl.querySelectorAll('.bf-dl.t-hot').length; updatePips(); }).observe(briefEl, { childList: true });
 setInterval(() => { if (!document.hidden) briefUi.draw(); }, 60_000);
-newsUi = mountNews({ el: document.getElementById('b-news'), nowMs });
 const weekUi = mountWeek({ el: document.getElementById('b-week'), nowMs });
 setInterval(() => { if (!document.hidden) weekUi.draw(); }, 60_000);
+const routineUi = mountRoutine({ el: document.getElementById('b-routine'), nowMs });
+setInterval(() => { if (!document.hidden) routineUi.draw(); }, 20_000);
 // 첫 화면은 늘 오늘(예전과 같다)
 go(0, { instant: true });

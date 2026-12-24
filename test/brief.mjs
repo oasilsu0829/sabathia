@@ -106,14 +106,38 @@ renderBrief(box, {
 }, Date.parse('2026-12-21T03:00:00Z'));
 const bh = box.innerHTML;
 assert.match(bh, /data-scene="free" data-wx="rain"/); // 12:00, 18시 학원 전
-assert.match(bh, /12월 21일 <span>월요일<\/span>/);
-assert.match(bh, /<b>브리핑<\/b>[\s\S]*<b>마감<\/b>[\s\S]*<b>오늘 일정<\/b>/);
+assert.match(bh, /<b>브리핑<\/b>[\s\S]*<b>마감<\/b>[\s\S]*<b>남은 일정<\/b>[\s\S]*<b>Morning Brief<\/b>/);
 assert.match(bh, /class="bf-dl t-hot"><span class="bf-dd num">D-DAY<\/span>/);
 assert.match(bh, /class="bf-dl t-far"><span class="bf-dd num">D-23<\/span>/);
 assert.match(bh, /<em class="num hot">임박 1<\/em>/);
 assert.match(bh, /백인대장 &lt;본수업&gt;/);
 renderBrief(box, { date: '2026-12-21', brief: null, events: [], deadlines: [] }, Date.parse('2026-12-21T03:00:00Z'));
 assert.match(box.innerHTML, /아직 오늘 브리프가 없어요/);
-assert.match(box.innerHTML, /60일 안에 적힌 마감이 없어요/);
+assert.match(box.innerHTML, /60일 안에 마감 없음/);
 
 console.log('brief ok');
+
+// 2026-12-25 브리프 한 장: 브리핑은 첫 문단만, 뉴스는 제목 3개
+{
+  const { leadOf } = await import('../public/decide/brief.js');
+  assert.equal(leadOf('첫 줄이에요. 둘째 문장. 셋째 문장.\n\n- **08:00 학교:** 길게'), '첫 줄이에요. 둘째 문장.');
+  const nb = { innerHTML: '' };
+  renderBrief(nb, { date: '2026-12-21', brief: null, events: [], deadlines: [] }, Date.parse('2026-12-21T03:00:00Z'),
+    { news: { cards: [1, 2, 3, 4].map((i) => ({ title: '뉴스' + i, kind: 'Science · AI', source: { url: 'https://example.com/' + i } })) } });
+  assert.equal((nb.innerHTML.match(/class="bf-nw"/g) || []).length, 3);
+  assert.match(nb.innerHTML, /4개 중 3/);
+}
+{
+  const { stepAt, dayKind, renderRoutine } = await import('../public/decide/routine.js');
+  assert.equal(stepAt(toMin('07:59')), -1);
+  assert.equal(stepAt(toMin('08:40')), 3);
+  assert.equal(stepAt(toMin('09:45')), 6);
+  assert.equal(stepAt(toMin('10:30')), 7);
+  assert.equal(dayKind(Date.parse('2026-12-29T00:00:00Z')), 'on');
+  assert.equal(dayKind(Date.parse('2027-01-02T00:00:00Z')), 'weekend');
+  assert.equal(dayKind(Date.parse('2026-12-24T00:00:00Z')), 'before');
+  const rb = { innerHTML: '' };
+  renderRoutine(rb, Date.parse('2026-12-28T23:40:00Z')); // 12/29 08:40 KST
+  assert.match(rb.innerHTML, /rt-row on"><span class="rt-t num">8:35/);
+}
+console.log('routine ok');
