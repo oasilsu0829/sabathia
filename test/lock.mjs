@@ -1,0 +1,69 @@
+// 잠금(2026-12-25): 긴 비밀번호로 기기 등록 → PIN 정하기 → 매일 PIN. node:sqlite로 D1 흉내
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { lockRoute, unlocked, lockedResponse, nextDayEnd, weakPin } from '../src/lock.js';
+
+const sq = new DatabaseSync(':memory:');
+const stmt = (sql, args = []) => ({
+  bind: (...a) => stmt(sql, a),
+  first: async () => sq.prepare(sql).get(...args) ?? null,
+  run: async () => { sq.prepare(sql).run(...args); return { success: true }; },
+  all: async () => ({ results: sq.prepare(sql).all(...args) }),
+  _exec: () => sq.prepare(sql).run(...args),
+});
+const DB = { prepare: (sql) => stmt(sql), batch: async (list) => list.map((s) => s._exec()) };
+const env = { DB, WS_CODE: 'long-secret-pass' };
+
+const jar = new Map();
+const cookieHdr = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); const k = kv.slice(0, i), v = kv.slice(i + 1); if (/Max-Age=0/.test(c)) jar.delete(k); else jar.set(k, v); } return res; };
+const get = async (path) => take(await lockRoute(new Request('https://x' + path, { headers: { Cookie: cookieHdr() } }), env));
+const post = async (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return take(await lockRoute(new Request('https://x/lock', { method: 'POST', body: f, headers: { Cookie: cookieHdr(), 'CF-Connecting-IP': '1.2.3.4' } }), env)); };
+const isOpen = () => unlocked(new Request('https://x/decide/ws', { headers: { Cookie: cookieHdr() } }), env);
+
+assert.equal(weakPin('0000'), true); assert.equal(weakPin('1234'), true); assert.equal(weakPin('9876'), true); assert.equal(weakPin('2580'), false);
+// 새벽 4시(한국) 경계: 12/25 03:00 KST → 12/25 04:00 KST, 12/25 05:00 KST → 12/26 04:00 KST
+assert.equal(nextDayEnd(Date.parse('2026-12-24T18:00:00Z')), Date.parse('2026-12-24T19:00:00Z'));
+assert.equal(nextDayEnd(Date.parse('2026-12-24T20:00:00Z')), Date.parse('2026-12-25T19:00:00Z'));
+
+// 쿠키 없이 화면에 오면 /lock 으로
+let r = lockedResponse(new Request('https://x/decide/ws', { headers: { Accept: 'text/html' } }), env);
+assert.equal(r.status, 303); assert.match(r.headers.get('Location'), /^\/lock\?next=/);
+// 처음: 긴 비밀번호 화면
+r = await get('/lock'); assert.match(await r.text(), /name="step" value="code"/);
+r = await post({ step: 'code', code: 'nope' }); assert.equal(r.status, 401);
+r = await post({ step: 'code', code: 'long-secret-pass' }); assert.match(await r.text(), /value="setpin"/);
+assert.ok(jar.has('sab_dev') && jar.has('sab_set')); assert.equal(await isOpen(), false);
+// PIN 정하기: 쉬운 PIN·다른 PIN 거절
+r = await post({ step: 'setpin', pin: '1111', pin2: '1111' }); assert.match(await r.text(), /너무 쉬운/);
+r = await post({ step: 'setpin', pin: '2580', pin2: '2581' }); assert.match(await r.text(), /달라요/);
+r = await post({ step: 'setpin', pin: '2580', pin2: '2580' }); assert.equal(r.status, 303);
+assert.equal(await isOpen(), true); assert.ok(!jar.has('sab_set'));
+assert.ok(!/2580/.test(JSON.stringify(sq.prepare("SELECT v FROM settings WHERE k='ws_pin'").get())));
+// 다음 날: 하루 쿠키가 없으면 PIN 화면
+jar.delete('sab_lock'); assert.equal(await isOpen(), false);
+r = await get('/lock'); assert.match(await r.text(), /value="pin"/);
+r = await post({ step: 'pin', pin: '0000' }); assert.match(await r.text(), /4번 남음/);
+r = await post({ step: 'pin', pin: '2580' }); assert.equal(r.status, 303); assert.equal(await isOpen(), true);
+// setpin은 긴 비밀번호 직후가 아니면 거절(기기 쿠키만으로 PIN을 못 바꾼다)
+r = await post({ step: 'setpin', pin: '3691', pin2: '3691' }); assert.match(await r.text(), /긴 비밀번호를 다시/);
+// 5번 틀리면 기기 등록이 풀린다
+jar.delete('sab_lock');
+for (let i = 0; i < 4; i++) await post({ step: 'pin', pin: '0001' });
+r = await post({ step: 'pin', pin: '0001' }); assert.match(await r.text(), /등록이 풀렸어요/); assert.ok(!jar.has('sab_dev'));
+r = await post({ step: 'pin', pin: '2580' }); assert.match(await r.text(), /value="code"/);
+// 다시 긴 비밀번호: PIN이 이미 있으면 바로 열린다(새 PIN 안 물음). IP 제한이 걸렸을 수 있으니 비운다
+sq.exec('DELETE FROM lock_try');
+r = await post({ step: 'code', code: 'long-secret-pass' }); assert.equal(r.status, 303); assert.equal(await isOpen(), true);
+// PIN 바꾸기: ?reset=1 → 긴 비밀번호 → 새 PIN
+r = await get('/lock?reset=1'); assert.match(await r.text(), /PIN 새로 정하기/);
+r = await post({ step: 'code', code: 'long-secret-pass', reset: '1' }); assert.match(await r.text(), /value="setpin"/);
+r = await post({ step: 'setpin', pin: '3691', pin2: '3691' }); assert.equal(r.status, 303);
+jar.delete('sab_lock');
+r = await post({ step: 'pin', pin: '2580' }); assert.match(await r.text(), /맞지 않아요/);
+r = await post({ step: 'pin', pin: '3691' }); assert.equal(r.status, 303);
+// 예전 v1 쿠키는 받지 않는다
+assert.equal(await unlocked(new Request('https://x/', { headers: { Cookie: 'sab_lock=v1.99999999999999.abc' } }), env), false);
+// 이 기기 등록 풀기
+r = await get('/lock?out=1'); assert.equal(r.status, 303); assert.equal(await isOpen(), false); assert.ok(!jar.has('sab_dev'));
+console.log('lock ok');
