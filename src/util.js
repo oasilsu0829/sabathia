@@ -105,6 +105,8 @@ export function ensureTables(env) {
         source TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(title, date))`),
       // 잠금 코드 틀린 횟수(주소별)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)'),
+      // 등록한 기기(2026-12-25): 긴 비밀번호로 등록, 매일 PIN. PIN을 5번 틀리면 revoked=1
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_dev (id TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)'),
     ])
       // 예전에 만든 events 테이블에는 cat 열이 없다. 이미 있으면 duplicate column 오류가 나므로 무시한다.
       .then(() => env.DB.prepare("ALTER TABLE events ADD COLUMN cat TEXT NOT NULL DEFAULT ''").run().catch((e) => {
