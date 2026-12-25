@@ -6,6 +6,7 @@
 // <body> 맨 앞에서 일반 <script>로 불러야 WS가 먼저 비치지 않는다. 주소 끝 #noboot 이면 건너뜀.
 (function(){
 if (/noboot/.test(location.hash)) return;
+if (document.documentElement.dataset.lock) return;   // 오늘 처음 여는 날은 PIN 오프닝(pin.js)이 대신한다
 const SRC = (document.currentScript && document.currentScript.src) || location.href;
 const SND = new URL('boot.mp3', SRC).href;
 const snd = new Audio(SND); snd.preload = 'auto'; snd.playsInline = true;

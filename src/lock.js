@@ -6,6 +6,9 @@
 // - PIN은 등록한 기기에서만 넣을 수 있고, 한 기기에서 5번 틀리면 그 기기 등록이 풀린다(다시 긴 비밀번호).
 //   주소(IP)마다 15분에 10번 틀리면 잠깐 막는다(lock_try, 긴 비밀번호·PIN 함께 센다)
 // - PIN 바꾸기: /lock?reset=1 → 긴 비밀번호 → 새 PIN
+// - WS 화면(2026-12-25 PIN 오프닝): 등록한 기기가 하루 쿠키 없이 /decide/ws 에 오면 lockedShell()이 ws.html 에 <html data-lock="pin"> 을 붙여 준다.
+//   잠금 화면은 public/decide/pin.js 가 그리고, PIN은 POST /lock(Accept: application/json)으로 확인한다. ws.html·스크립트에는 개인 데이터가 없고
+//   (저장소도 공개) 데이터는 /api/* 뿐이라 PIN 전에는 받을 수 없다. 글자 입력 화면은 /lock?plain=1
 // - 쿠키 값은 모두 HMAC(WS_CODE) 서명. WS_CODE를 바꾸면 모든 기기·하루 쿠키가 무효. 예전(v1) 180일 쿠키는 더 이상 받지 않는다
 // - WS_CODE가 없으면 잠금 대상은 열지 않는다(503 안내)
 import { ensureTables } from './util.js';
@@ -75,6 +78,11 @@ async function device(req, env) {
   const row = await env.DB.prepare('SELECT fails, revoked FROM lock_dev WHERE id = ?').bind(id).first();
   return row && !row.revoked ? { id, fails: row.fails || 0 } : null;
 }
+// 서명만 확인(DB 안 봄): WS 스크립트·그림 같은 정적 파일용
+export async function knownDevice(req, env) {
+  const c = code(env);
+  return !!c && !!(await verify(c, 'dev', readCookie(req, DEV)));
+}
 async function pinRow(env) {
   const r = await env.DB.prepare("SELECT v FROM settings WHERE k = 'ws_pin'").first();
   try { return r ? JSON.parse(r.v) : null; } catch { return null; }
@@ -100,7 +108,7 @@ export function lockPage({ next = '/decide/ws', error = '', status = 401, ready 
         <label for="c">긴 비밀번호</label>
         <input id="c" name="code" type="password" autocomplete="current-password" required autofocus>
         ${err}<button type="submit">${reset ? '확인하고 PIN 새로 정하기' : '이 기기 등록'}</button>
-        <p class="note">${reset ? 'PIN을 바꾸려면 긴 비밀번호를 한 번 더 넣어요.' : '처음 한 번만 넣으면 돼요. 그다음부터는 매일 4자리 PIN만 넣어요.'}</p>
+        <p class="note">${reset ? 'PIN을 바꾸려면 긴 비밀번호를 한 번 더 넣어요. <a href="/lock?out=1">이 기기 등록 풀기</a>' : '처음 한 번만 넣으면 돼요. 그다음부터는 매일 4자리 PIN만 넣어요.'}</p>
       </form>`,
     pin: `<form method="post" action="/lock" id="pf">${nx}<input type="hidden" name="step" value="pin">
         <label for="p">숫자 4자리</label>
@@ -156,6 +164,24 @@ export function lockPage({ next = '/decide/ws', error = '', status = 401, ready 
   return new Response(html, { status: ready ? status : 503, headers: h });
 }
 
+// 등록한 기기 + PIN 있음 = PIN 오프닝을 보여 줄 수 있다
+async function pinReady(req, env) {
+  if (!lockReady(env)) return false;
+  await ensureTables(env);
+  return !!(await device(req, env)) && !!(await pinRow(env));
+}
+const isWs = (p) => /^\/decide\/ws(?:[?#]|$)/.test(p);
+
+// 잠긴 채로 /decide/ws 에 왔을 때: 등록한 기기면 PIN 오프닝이 덮인 WS 화면(데이터 없음), 아니면 null
+export async function lockedShell(req, env) {
+  if (!isWs(new URL(req.url).pathname) || !(await pinReady(req, env))) return null;
+  // 조건부 요청(If-None-Match)을 넘기면 304가 와서 브라우저가 열린 화면 사본을 그대로 쓴다. 주소만으로 새로 받는다
+  const res = await env.ASSETS.fetch(new Request(req.url));
+  if (!res.ok) return null;
+  const html = (await res.text()).replace(/<html\b/, '<html data-lock="pin"');
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Sabathia-Lock': '1' } });
+}
+
 const ipOf = (req) => req.headers.get('CF-Connecting-IP') || 'local';
 const go = (next, cookies) => {
   const h = new Headers({ Location: next, 'Cache-Control': 'no-store' });
@@ -184,6 +210,7 @@ export async function lockRoute(req, env) {
     const dev = await device(req, env);
     if (!dev || reset) return lockPage({ next, mode: 'code', reset, status: 200 });
     if (!(await pinRow(env))) return lockPage({ next, mode: 'code', status: 200 }); // PIN이 없으면 긴 비밀번호부터
+    if (isWs(safeNext(next)) && !url.searchParams.has('plain')) return go(next, []);  // WS는 화면 위에서 PIN을 받는다(pin.js)
     return lockPage({ next, mode: 'pin', status: 200 });
   }
   if (req.method !== 'POST') return new Response('', { status: 405 });
@@ -215,11 +242,21 @@ export async function lockRoute(req, env) {
     return go(next, [clear(SET), await dayCookie(c, dev.id, now)]);
   }
 
+  // pin.js 는 화면을 옮기지 않고 JSON으로 묻는다
+  const js = step === 'pin' && (req.headers.get('Accept') || '').includes('application/json');
+  const say = (data, status, cookies = []) => {
+    const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    for (const x of cookies) h.append('Set-Cookie', x);
+    return new Response(JSON.stringify(data), { status, headers: h });
+  };
+
+  if (n >= MAX_TRY && js) return say({ ok: false, wait: 15 }, 429);
   if (n >= MAX_TRY) return lockPage({ next, mode: step === 'pin' ? 'pin' : 'code', error: '너무 많이 틀렸어요. 15분 뒤에 다시', status: 429 });
 
   if (step === 'pin') {
     const dev = await device(req, env);
     const pr = await pinRow(env);
+    if ((!dev || !pr) && js) return say({ ok: false, gone: true }, 401, [clear(DEV)]);
     if (!dev || !pr) return lockPage({ next, mode: 'code', error: '이 기기는 등록이 안 되어 있어요. 긴 비밀번호를 넣어 주세요', status: 401, headers: [clear(DEV)] });
     const given = String(form.get('pin') || '');
     const ok = /^\d{4}$/.test(given) && same(await pinHash(c, pr.salt, given), pr.hash);
@@ -228,13 +265,16 @@ export async function lockRoute(req, env) {
       const fails = dev.fails + 1;
       if (fails >= PIN_FAILS) {
         await env.DB.prepare('UPDATE lock_dev SET fails = ?, revoked = 1 WHERE id = ?').bind(fails, dev.id).run();
+        if (js) return say({ ok: false, gone: true }, 401, [clear(DEV), clear(COOKIE)]);
         return lockPage({ next, mode: 'code', error: `PIN을 ${PIN_FAILS}번 틀려서 이 기기 등록이 풀렸어요`, status: 401, headers: [clear(DEV), clear(COOKIE)] });
       }
       await env.DB.prepare('UPDATE lock_dev SET fails = ? WHERE id = ?').bind(fails, dev.id).run();
+      if (js) return say({ ok: false, left: PIN_FAILS - fails }, 401);
       return lockPage({ next, mode: 'pin', error: `PIN이 맞지 않아요 (${PIN_FAILS - fails}번 남음)`, status: 401 });
     }
     await hit();
     await env.DB.prepare('UPDATE lock_dev SET fails = 0 WHERE id = ?').bind(dev.id).run();
+    if (js) return say({ ok: true }, 200, [await dayCookie(c, dev.id, now)]);
     return go(next, [await dayCookie(c, dev.id, now)]);
   }
 

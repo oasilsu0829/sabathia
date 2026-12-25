@@ -114,6 +114,12 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 예전 배경 city.js(#city 일 때만): 같은 도시 2시간 간격 사진 12장(city/00.webp … 22.webp, 옆으로 누운 원본을 CSS가 회전)을 지금 시각에 맞춰 두 장씩 섞는다. #city=14 로 미리보기. sw.js가 /decide/city/ 를 따로 캐시(sabathia-city-1, 처음 볼 때 받음)
                     - PLANNER = 진짜 15577(2026-11-19 시안 C): 평소엔 요약, 블록을 누르면 PLANNER 슬라이드 안에서 iframe /plan/?embed=1 의 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·Esc로 닫음. 여는 동안 넘기기 잠금(.sl-rail.locked = overflow-x hidden, 위치 표시·키도 막고 안내). 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다. 안의 15577은 밝은 그대로(사용자 결정)
                     - /plan/?embed=1: Sabathia 줄·전체 화면 버튼 숨김, 큰 날짜 줄임. 같은 주소에서 온 메시지만 받음
+                    - **PIN 오프닝(2026-12-25, 사용자가 시안을 고름: https://claude.ai/artifact/Nwk9Vx4koZ4hYiVvcWZQ5E): pin.js.** 등록한 기기에서 그날(새벽 4시 기준) 처음 WS를 열 때만 나온다. 같은 날 다시 열면 아래 부팅 화면(boot.js)
+                      서버가 ws.html 에 <html data-lock="pin"> 을 붙여 줌(src/lock.js lockedShell, 저장 금지) → pin.js 가 덮개를 깔고 PIN을 POST /lock(JSON)으로 확인 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴 → 첫 화면이 그려지면(최대 1.2초) 열림
+                      모양: 평면만(음영·그림자·광택 금지, 사용자 결정 '스큐어모피즘이 구려'). 렌즈 → 네 점 → 흰 면으로 참 → 하나로 합쳐져 화면 전체로 열림. 날짜는 .bf-num·.bf-h 자리로 옮겨 감(pin.js aim(). 그 클래스가 없으면 그냥 사라짐. 브리프 머리를 고치면 같이 볼 것)
+                      성능: WebGL 셰이더 하나, 값이 바뀔 때만 그림. 방울·키패드는 화면 해상도, 전체로 열릴 때만 기기 속도에 맞춰 낮춤. backdrop-filter 쓰지 말 것. A17 시안 실측 평균 59fps(절전 60Hz로 보임)
+                      열리는 동안 html.sab-pin 이 WS의 backdrop-filter·그림 움직임을 끔. 답이 0.4초 넘게 걸리면 네 점이 차례로 뜀, 8초 넘거나 끊기면 '연결을 확인해 주세요'
+                      ws.js·boot.js 주소의 ?v=69 는 예전 서비스 워커 캐시(잠금을 모르는 옛 파일)를 피하려고 한 번 붙인 것. 앞으로는 sw.js VERSION만 올리면 된다
                     - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
@@ -143,7 +149,9 @@ src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date 
                     채우는 곳: 예약 작업 'WS 아침 데이터 채우기'(06:37 KST)가 아티팩트를 읽어 넣는다
                     서버가 모양을 맞추고 링크·이미지는 http(s)만 남김. 제목 없는 카드는 버림. /api/today·week 처럼 늘 잠금
                     migrations/0002_news_briefs.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
-src/lock.js         잠금(2026-12-17): Worker secret WS_CODE. /lock 에서 맞히면 HMAC 서명 쿠키 sab_lock(HttpOnly·Secure·Lax, 180일). 틀리면 IP마다 15분에 10번(lock_try)
+src/lock.js         잠금(2026-12-17, 2026-12-25 매일 PIN으로 바꿈). 처음 한 번 긴 비밀번호(Worker secret WS_CODE)로 기기 등록(sab_dev 180일) → PIN 4자리 정함(D1 settings k='ws_pin', 소금+HMAC) → 매일 PIN(sab_lock, 다음 새벽 4시까지)
+                    한 기기에서 PIN 5번 틀리면 등록이 풀림(lock_dev), IP마다 15분에 10번(lock_try). PIN 변경 /lock?reset=1, 글자 입력 화면 /lock?plain=1. test/lock.mjs
+                    WS는 화면 위에서 PIN을 받고(pin.js), 다른 앱은 /lock 의 글자 입력 화면을 쓴다. 등록한 기기에는 /decide/* 정적 파일을 하루 쿠키 없이도 준다(개인 데이터 없음). 데이터(/api/*)는 하루 쿠키나 토큰이 있어야 한다
                     잠그는 곳(/api/news 포함): /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
                     /api/* 는 Bearer API_TOKEN 또는 쿠키. WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열림(단 /api/today·week 는 늘 닫힘). /lock?out=1 = 이 기기 잠그기
                     sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [코드 입력]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저

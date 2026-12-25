@@ -207,6 +207,8 @@ addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(place, 
 // ---------- 시작 ----------
 tick();
 setInterval(tick, 5000);
+// PIN 오프닝(pin.js)이 떠 있으면 맞을 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
+if (window.sabPin) await window.sabPin.ok;
 const briefEl = document.getElementById('b-brief');
 const briefUi = mountBrief({ el: briefEl, nowMs });
 // 임박(오늘·내일) 마감 수는 그려진 화면에서 센다
