@@ -1,7 +1,7 @@
 // 잠금(2026-12-25): 긴 비밀번호로 기기 등록 → PIN 정하기 → 매일 PIN. node:sqlite로 D1 흉내
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { lockRoute, unlocked, lockedResponse, lockedShell, knownDevice, nextDayEnd, weakPin } from '../src/lock.js';
+import { lockRoute, unlocked, lockedResponse, lockedShell, knownDevice, nextDayEnd, weakPin, asksPin } from '../src/lock.js';
 
 const sq = new DatabaseSync(':memory:');
 const stmt = (sql, args = []) => ({
@@ -91,4 +91,16 @@ r = await pinJson('0001'); assert.deepEqual(await r.json(), { ok: false, gone: t
 await post({ step: 'code', code: 'long-secret-pass' });
 sq.exec(`INSERT INTO lock_try (ip, n, at) VALUES ('1.2.3.4', 10, ${Date.now()}) ON CONFLICT(ip) DO UPDATE SET n = 10, at = excluded.at`);
 r = await pinJson('3691'); assert.equal(r.status, 429); assert.deepEqual(await r.json(), { ok: false, wait: 15 });
+// 열 때마다 PIN(2026-12-26): 하루 쿠키가 있어도 화면 이동이면 오프닝, 서비스 워커 저장(cors)·스크립트는 그대로
+const { default: worker } = await import('../src/index.js');
+sq.exec('DELETE FROM lock_try');
+r = await post({ step: 'pin', pin: '3691', next: '/decide/ws' }); assert.equal(r.status, 303); assert.ok(jar.has('sab_once'));
+const nav = { 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' };
+const open = async (path, h) => take(await worker.fetch(ws(path, h), env));
+r = await open('/decide/ws', nav); assert.ok(!/data-lock/.test(await r.text())); assert.ok(!jar.has('sab_once'));   // 글자 화면 직후 한 번은 안 묻는다
+r = await open('/decide/ws', nav); assert.match(await r.text(), /data-lock="pin"/); assert.equal(await isOpen(), true);
+r = await open('/decide/ws?v=news', nav); assert.match(await r.text(), /data-lock="pin"/);
+r = await open('/decide/ws', { 'Sec-Fetch-Mode': 'cors' }); assert.ok(!/data-lock/.test(await r.text()));
+assert.equal(asksPin(ws('/decide/ws.js', nav)), ''); assert.equal(asksPin(ws('/decide/ws', { Accept: 'text/html' })), 'pin');
+r = await post({ step: 'pin', pin: '3691', next: '/schedule/' }); assert.ok(!jar.has('sab_once'));
 console.log('lock ok');

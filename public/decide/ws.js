@@ -204,6 +204,15 @@ document.addEventListener('click', (e) => {
 let fitT;
 addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(place, 80); });
 
+// 앱을 닫지 않고 1분 넘게 나갔다 돌아와도 '열 때마다'에 맞게 PIN 오프닝부터(2026-12-26). 새로 열면 서버가 잠금 화면을 준다. 오프라인이면 그대로 둔다
+let leftAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { leftAt = Date.now(); return; }
+  if (!leftAt || Date.now() - leftAt < 60e3 || document.documentElement.dataset.lock || !navigator.onLine) return;
+  const c = document.createElement('div'); c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#080707'; document.body.append(c);
+  location.reload();
+});
+
 // ---------- 시작 ----------
 tick();
 setInterval(tick, 5000);
