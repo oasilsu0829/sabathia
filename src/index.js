@@ -4,7 +4,7 @@ import { projectsApi } from './projects.js';
 import { examApi } from './exam.js';
 import { briefApi } from './brief.js';
 import { newsApi } from './news.js';
-import { lockRoute, lockedResponse, lockedShell, knownDevice, unlocked, lockReady, publicDecide } from './lock.js';
+import { lockRoute, lockedResponse, lockedShell, knownDevice, unlocked, lockReady, publicDecide, asksPin, clearOnce } from './lock.js';
 import { json, authorized, ensureTables, CORS, withCors } from './util.js';
 
 const TLL = 'https://tll.oasilsu0829.workers.dev/';
@@ -18,15 +18,21 @@ export default {
     // wrangler.toml [assets] run_worker_first 로 /decide/* 정적 파일도 여기를 먼저 지난다
     if (path === '/lock') return lockRoute(req, env);
     if (path.startsWith('/decide/') && !publicDecide(path)) {
+      const ask = asksPin(req);
       if (!(await unlocked(req, env))) {
         // 등록한 기기: WS 화면은 PIN 오프닝을 덮어서, 스크립트·그림(개인 데이터 없음)은 그대로 준다. 데이터는 /api/* 가 계속 막는다
         const shell = await lockedShell(req, env);
         if (shell) return shell;
         if (path === '/decide/ws' || !(await knownDevice(req, env))) return lockedResponse(req, env);
+      } else if (ask === 'pin') {
+        // 하루 쿠키가 있어도 WS는 열 때마다 PIN 오프닝부터(2026-12-26 사용자 결정)
+        const shell = await lockedShell(req, env);
+        if (shell) return shell;
       }
       const res = await env.ASSETS.fetch(req);
       const r = new Response(res.body, res);
       r.headers.set('Cache-Control', 'private, no-cache');
+      if (ask === 'once') r.headers.append('Set-Cookie', clearOnce());
       return r;
     }
     // 음악은 별도 앱 T/L/L로 옮겼다(2026-11-13). /music/ 화면은 기록을 담아 넘기는 페이지(public/music/index.html)

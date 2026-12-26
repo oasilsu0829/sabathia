@@ -7,6 +7,7 @@
 //   주소(IP)마다 15분에 10번 틀리면 잠깐 막는다(lock_try, 긴 비밀번호·PIN 함께 센다)
 // - PIN 바꾸기: /lock?reset=1 → 긴 비밀번호 → 새 PIN
 // - WS 화면(2026-12-25 PIN 오프닝): 등록한 기기가 하루 쿠키 없이 /decide/ws 에 오면 lockedShell()이 ws.html 에 <html data-lock="pin"> 을 붙여 준다.
+//   하루 쿠키가 있어도 WS 화면을 열 때마다 같은 화면을 준다(2026-12-26 사용자 결정, asksPin). 다른 앱과 /api/* 는 그대로 하루에 한 번이다
 //   잠금 화면은 public/decide/pin.js 가 그리고, PIN은 POST /lock(Accept: application/json)으로 확인한다. ws.html·스크립트에는 개인 데이터가 없고
 //   (저장소도 공개) 데이터는 /api/* 뿐이라 PIN 전에는 받을 수 없다. 글자 입력 화면은 /lock?plain=1
 // - 쿠키 값은 모두 HMAC(WS_CODE) 서명. WS_CODE를 바꾸면 모든 기기·하루 쿠키가 무효. 예전(v1) 180일 쿠키는 더 이상 받지 않는다
@@ -16,6 +17,7 @@ import { ensureTables } from './util.js';
 const COOKIE = 'sab_lock';   // 하루 쿠키
 const DEV = 'sab_dev';       // 기기 쿠키
 const SET = 'sab_set';       // 긴 비밀번호 직후 10분 동안만 PIN을 정할 수 있다
+const ONCE = 'sab_once';     // 글자 입력 화면에서 막 열었으면 WS가 PIN을 또 묻지 않게(1분, 한 번)
 const DEV_DAYS = 180;
 const MAX_TRY = 10;
 const WINDOW = 15 * 60e3;
@@ -182,6 +184,16 @@ export async function lockedShell(req, env) {
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Sabathia-Lock': '1' } });
 }
 
+// 하루 쿠키가 있는 기기가 WS 화면을 열 때: 'pin' = PIN 오프닝부터, 'once' = 방금 글자 화면에서 열었으니 그대로, '' = 화면 이동이 아님(서비스 워커 저장 등)
+export function asksPin(req) {
+  if (!isWs(new URL(req.url).pathname)) return '';
+  const mode = req.headers.get('Sec-Fetch-Mode');
+  if (mode ? mode !== 'navigate' : !(req.headers.get('Accept') || '').includes('text/html')) return '';
+  return readCookie(req, ONCE) ? 'once' : 'pin';
+}
+export const clearOnce = () => clear(ONCE);
+const once = (next) => (isWs(next) ? [cookie(ONCE, '1', 60e3)] : []);
+
 const ipOf = (req) => req.headers.get('CF-Connecting-IP') || 'local';
 const go = (next, cookies) => {
   const h = new Headers({ Location: next, 'Cache-Control': 'no-store' });
@@ -239,7 +251,7 @@ export async function lockRoute(req, env) {
     await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('ws_pin', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
       .bind(JSON.stringify({ salt, hash: await pinHash(c, salt, p1), at: now })).run();
     await env.DB.prepare('UPDATE lock_dev SET fails = 0 WHERE revoked = 0').run();
-    return go(next, [clear(SET), await dayCookie(c, dev.id, now)]);
+    return go(next, [clear(SET), await dayCookie(c, dev.id, now), ...once(next)]);
   }
 
   // pin.js 는 화면을 옮기지 않고 JSON으로 묻는다
@@ -275,7 +287,7 @@ export async function lockRoute(req, env) {
     await hit();
     await env.DB.prepare('UPDATE lock_dev SET fails = 0 WHERE id = ?').bind(dev.id).run();
     if (js) return say({ ok: true }, 200, [await dayCookie(c, dev.id, now)]);
-    return go(next, [await dayCookie(c, dev.id, now)]);
+    return go(next, [await dayCookie(c, dev.id, now), ...once(next)]);
   }
 
   // step === 'code': 긴 비밀번호 → 이 기기 등록
@@ -292,7 +304,7 @@ export async function lockRoute(req, env) {
     const setC = cookie(SET, await sign(c, 'set', id, now + SET_MS), SET_MS);
     return lockPage({ next, mode: 'setpin', status: 200, headers: [devC, setC] });
   }
-  return go(next, [devC, await dayCookie(c, id, now)]);
+  return go(next, [devC, await dayCookie(c, id, now), ...once(next)]);
 }
 
 // 잠긴 /decide/* 에 쿠키 없이 왔을 때: 화면 이동이면 코드 입력 화면, 파일이면 401

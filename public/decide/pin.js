@@ -1,4 +1,4 @@
-// Sabathia WS PIN 오프닝: 성운 NGC 5189 (2026-12-26). 등록한 기기에서 그날 처음 WS를 열 때만 나온다.
+// Sabathia WS PIN 오프닝: 성운 NGC 5189 (2026-12-26). 등록한 기기에서 WS를 열 때마다 나온다(사용자 결정).
 // 시안: 아티팩트 'Sabathia 파티클 오프닝' https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp (사용자가 고름. 그 전 유리 오프닝은 커밋 52f7bfd)
 // - 서버(src/lock.js lockedShell)가 <html data-lock="pin"> 을 붙여 ws.html 을 내준다. 표시가 없으면 이 파일은 아무것도 하지 않고 boot.js 가 돈다
 // - 흐름: 별 하나에서 성운이 태어남 → 숫자마다 가스 1/4이 컨택트맵 로고로 모이고 별빛이 훑고 지나감 → POST /lock(JSON)

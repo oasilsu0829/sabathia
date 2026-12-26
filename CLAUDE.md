@@ -114,7 +114,8 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 예전 배경 city.js(#city 일 때만): 같은 도시 2시간 간격 사진 12장(city/00.webp … 22.webp, 옆으로 누운 원본을 CSS가 회전)을 지금 시각에 맞춰 두 장씩 섞는다. #city=14 로 미리보기. sw.js가 /decide/city/ 를 따로 캐시(sabathia-city-1, 처음 볼 때 받음)
                     - PLANNER = 진짜 15577(2026-11-19 시안 C): 평소엔 요약, 블록을 누르면 PLANNER 슬라이드 안에서 iframe /plan/?embed=1 의 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·Esc로 닫음. 여는 동안 넘기기 잠금(.sl-rail.locked = overflow-x hidden, 위치 표시·키도 막고 안내). 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다. 안의 15577은 밝은 그대로(사용자 결정)
                     - /plan/?embed=1: Sabathia 줄·전체 화면 버튼 숨김, 큰 날짜 줄임. 같은 주소에서 온 메시지만 받음
-                    - **PIN 오프닝(2026-12-26, 사용자가 고른 시안: https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp): pin.js.** 성운 NGC 5189. 등록한 기기에서 그날(새벽 4시 기준) 처음 WS를 열 때만 나온다. 같은 날 다시 열면 아래 부팅 화면(boot.js). 12-25의 유리 오프닝은 커밋 52f7bfd 에 있다
+                    - **PIN 오프닝(2026-12-26, 사용자가 고른 시안: https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp): pin.js.** 성운 NGC 5189. **WS를 열 때마다 나온다(2026-12-26 사용자 결정. 그 전엔 하루 한 번)**: 하루 쿠키가 있어도 /decide/ws 화면 이동이면 서버가 잠금 화면을 준다(src/lock.js asksPin). 뒤에 켜 둔 채 1분 넘게 나갔다 와도 새로 열어 잠근다(ws.js leftAt). 다른 앱·/api/* 는 그대로 하루 한 번.
+                      글자 입력 화면(/lock)에서 막 열었으면 sab_once 쿠키로 한 번 건너뛰고 아래 부팅 화면(boot.js)이 나온다(pin.js 오류 때 되돌이 막기). 오프라인이면 저장된 화면이 PIN 없이 열리지만 데이터는 없다. 12-25의 유리 오프닝은 커밋 52f7bfd 에 있다
                       서버가 ws.html 에 <html data-lock="pin"> 을 붙여 줌(src/lock.js lockedShell, 저장 금지) → pin.js 가 덮개를 깔고 PIN을 POST /lock(JSON)으로 확인 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴 → 첫 화면이 그려지면(최대 1.2초) 열림
                       흐름: 별 → 성운 → 숫자마다 가스 1/4이 컨택트맵 로고로 → 작아지며 글자 → 원래 색으로 식으며 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 누르면 건너뜀
                       사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 로그인할 때만, 마지막 로고는 원래 Sabathia 색
