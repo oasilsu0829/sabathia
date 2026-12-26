@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hahmlet:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@500;800&family=Noto+Sans+KR:wght@500;900&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hahmlet:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;700&family=Inter:wght@500;800&family=Noto+Sans+KR:wght@500;900&display=swap" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
 <style>
   /* Sabathia WS (2026-12-21 다시 씀, 2026-12-22 랙 더 줄이고 모션 정리): 슬라이드 두 장 = 오늘(브리핑·마감·일정) + Morning Brief(과학 뉴스).
@@ -449,7 +449,8 @@ html,body{background:var(--ground)}
 .sb-glass{-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);background:var(--glass-tint-dark);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:var(--on-ground)}
 .topbar,.sl-pips{--serif:var(--g-serif);--mono:var(--g-sans);--sans:var(--g-sans)}
 .topbar.sb-glass{box-sizing:border-box;height:56px;margin:calc(env(safe-area-inset-top) + 10px) 16px 0;padding:0 8px 0 20px;border-radius:28px;border-bottom:1px solid var(--glass-edge);gap:14px}
-.brand{align-items:baseline}
+.brand{align-items:center}
+#wsLogo{display:block;flex:none}   /* logo.js 가 그린다. PIN 오프닝의 로고가 이 자리에 내려앉는다 */
 .brand .disp{font:italic 30px/1 var(--g-display);letter-spacing:0;color:var(--on-ground)}
 .brand .tag{font:400 11px/1.3 var(--g-sans);letter-spacing:1.6px;color:var(--on-ground-muted)}
 .brand .tag b{display:inline;color:var(--on-ground);font-weight:600;margin-right:8px}
@@ -794,13 +795,14 @@ html,body{background:var(--ground)}
 </head>
 <body>
 <!-- 등록한 기기에서 그날 처음이면(<html data-lock="pin">) PIN 오프닝, 아니면 부팅 화면 -->
-<script src="/decide/pin.js"></script>
+<script src="/decide/logo.js"></script>
+<script src="/decide/pin.js?v=70"></script>
 <script src="/decide/boot.js?v=69"></script>
 <div id="stage">
   <div class="bg-word" aria-hidden="true">SABATHIA</div>
   <div class="sb-bd" aria-hidden="true"><div class="mark">Sabathia</div><div class="band"></div><div class="ring"></div><div class="disc"></div><div class="sun"></div></div>
   <header class="topbar sb-glass" data-refract data-bezel="24">
-    <div class="brand"><span class="disp">Sabathia</span><span class="tag"><b>WS</b><span id="volTag">Vol.26 / No.12</span></span></div>
+    <div class="brand"><canvas id="wsLogo" role="img" aria-label="Sabathia WS"></canvas><span class="tag"><span id="volTag">Vol.26 / No.12</span></span></div>
     <div class="tb-right"><span id="dateTxt"></span><span class="clock" id="clock">--:--</span></div>
   </header>
 

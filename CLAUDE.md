@@ -114,12 +114,16 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 예전 배경 city.js(#city 일 때만): 같은 도시 2시간 간격 사진 12장(city/00.webp … 22.webp, 옆으로 누운 원본을 CSS가 회전)을 지금 시각에 맞춰 두 장씩 섞는다. #city=14 로 미리보기. sw.js가 /decide/city/ 를 따로 캐시(sabathia-city-1, 처음 볼 때 받음)
                     - PLANNER = 진짜 15577(2026-11-19 시안 C): 평소엔 요약, 블록을 누르면 PLANNER 슬라이드 안에서 iframe /plan/?embed=1 의 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·Esc로 닫음. 여는 동안 넘기기 잠금(.sl-rail.locked = overflow-x hidden, 위치 표시·키도 막고 안내). 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다. 안의 15577은 밝은 그대로(사용자 결정)
                     - /plan/?embed=1: Sabathia 줄·전체 화면 버튼 숨김, 큰 날짜 줄임. 같은 주소에서 온 메시지만 받음
-                    - **PIN 오프닝(2026-12-25, 사용자가 시안을 고름: https://claude.ai/artifact/Nwk9Vx4koZ4hYiVvcWZQ5E): pin.js.** 등록한 기기에서 그날(새벽 4시 기준) 처음 WS를 열 때만 나온다. 같은 날 다시 열면 아래 부팅 화면(boot.js)
+                    - **PIN 오프닝(2026-12-26, 사용자가 고른 시안: https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp): pin.js.** 성운 NGC 5189. 등록한 기기에서 그날(새벽 4시 기준) 처음 WS를 열 때만 나온다. 같은 날 다시 열면 아래 부팅 화면(boot.js). 12-25의 유리 오프닝은 커밋 52f7bfd 에 있다
                       서버가 ws.html 에 <html data-lock="pin"> 을 붙여 줌(src/lock.js lockedShell, 저장 금지) → pin.js 가 덮개를 깔고 PIN을 POST /lock(JSON)으로 확인 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴 → 첫 화면이 그려지면(최대 1.2초) 열림
-                      모양: 평면만(음영·그림자·광택 금지, 사용자 결정 '스큐어모피즘이 구려'). 렌즈 → 네 점 → 흰 면으로 참 → 하나로 합쳐져 화면 전체로 열림. 날짜는 .bf-num·.bf-h 자리로 옮겨 감(pin.js aim(). 그 클래스가 없으면 그냥 사라짐. 브리프 머리를 고치면 같이 볼 것)
-                      성능: WebGL 셰이더 하나, 값이 바뀔 때만 그림. 방울·키패드는 화면 해상도, 전체로 열릴 때만 기기 속도에 맞춰 낮춤. backdrop-filter 쓰지 말 것. A17 시안 실측 평균 59fps(절전 60Hz로 보임)
-                      열리는 동안 html.sab-pin 이 WS의 backdrop-filter·그림 움직임을 끔. 답이 0.4초 넘게 걸리면 네 점이 차례로 뜀, 8초 넘거나 끊기면 '연결을 확인해 주세요'
-                      ws.js·boot.js 주소의 ?v=69 는 예전 서비스 워커 캐시(잠금을 모르는 옛 파일)를 피하려고 한 번 붙인 것. 앞으로는 sw.js VERSION만 올리면 된다
+                      흐름: 별 → 성운 → 숫자마다 가스 1/4이 컨택트맵 로고로 → 작아지며 글자 → 원래 색으로 식으며 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 누르면 건너뜀
+                      사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 로그인할 때만, 마지막 로고는 원래 Sabathia 색
+                      logo.js: 로고 그림 하나를 오프닝과 머리줄이 같이 씀. 머리줄 글자가 예전 이탤릭 'Sabathia'에서 이 로고로 바뀜(내려앉은 로고가 그대로 남게). 비율은 logo.js 에서만 고칠 것
+                      WebGL 하나에 프로그램 둘(사진 가스 + 입자 약 1만 6천). 잠금 화면이 떠 있는 동안 계속 그림, 느리면 해상도를 1.25배까지 낮춤. 실기기(A17) 속도는 아직 확인 못 함
+                      답이 1.1초 넘게 걸리면 지도 위로 빛이 지나가며 '확인하는 중', 8초 넘거나 끊기면 '연결을 확인해 주세요'. WebGL·사진이 없으면 점 네 개 화면
+                      밤하늘은 로고가 머리줄에 거의 닿은 뒤 걷는다(가운데가 밝은 카드라 흰 로고가 묻힘). 소리 boot.mp3 는 PIN이 맞을 때, 켬/끔은 localStorage sabathia.ws.snd
+                      사진 ngc5189.webp: NASA, ESA, Hubble Heritage Team. 잠금 화면 왼쪽 위 출처 글을 지우지 말 것
+                      pin.js?v=70 은 바꾼 첫날 예전 서비스 워커가 옛 pin.js 를 주지 않게 붙인 것(하루 한 번만 나와서). pin.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 숫자를 같이 올릴 것
                     - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
