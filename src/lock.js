@@ -123,20 +123,45 @@ export function lockPage({ next = '/decide/ws', error = '', status = 401, ready 
   const body = ready ? forms[mode]
     : `<p class="err" role="alert">잠금 코드가 아직 없어요</p>
        <p class="note">Cloudflare 대시보드 → Workers → sabathia → Settings → Variables and Secrets 에 Secret <b>WS_CODE</b> 를 넣으면 열립니다.</p>`;
-  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<meta name="theme-color" content="#026395"><title>잠김 · Sabathia</title>
-<link rel="icon" href="/decide/ws-icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@500;600;700&display=swap">
+  const head = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#080707"><title>잠김 · Sabathia</title>
+<link rel="icon" href="/decide/ws-icon-192.png">`;
+  // PIN(매일)·PIN 정하기는 파티클 오프닝 화면(public/lock-assets/opening.js), 긴 비밀번호는 성운 위 유리 카드
+  const particle = ready && (mode === 'pin' || mode === 'setpin');
+  const html = particle ? `${head}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;700&family=Noto+Sans+KR:wght@400;500&display=swap">
+<link rel="preload" href="/lock-assets/halo.webp" as="image">
+<link rel="stylesheet" href="/lock-assets/opening.css">
+</head><body>
+<main id="home" inert><div class="col"><div id="slot"></div></div></main>
+<div id="lock">
+  <div id="sky"><img id="halo" alt="" src="/lock-assets/halo.webp"></div>
+  <h1 class="sr">${title}</h1>
+  <p id="msg" role="status"></p>
+  <div id="pad" role="group" aria-label="PIN 키패드"></div>
+  ${mode === 'pin' ? `<nav id="lnk"><a href="/lock?reset=1&amp;next=${encodeURIComponent(safeNext(next))}">PIN 바꾸기</a><a href="/lock?out=1">이 기기 등록 풀기</a></nav>` : ''}
+  <button id="snd" aria-pressed="true">소리 켬</button>
+</div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="brand" aria-hidden="true"><canvas id="bn"></canvas><canvas id="bf"></canvas></div>
+<audio id="au" src="/lock-assets/boot.mp3" preload="auto"></audio>
+<noscript><main class="card">${body}</main></noscript>
+<script id="cfg" type="application/json">${JSON.stringify({ mode, next: safeNext(next), error }).replace(/</g, '\\u003c')}</script>
+<script src="/lock-assets/opening.js"></script>
+</body></html>` : `${head}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600;700&family=Noto+Sans+KR:wght@300;500;700&display=swap">
 <style>
-  :root{--ground:#026395;--deep:#0A1A2B;--accent:#F26B3A;--warn:#FF5468}
+  :root{--deep:#0A1A2B;--warn:#FF5468}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;color:#fff;background:var(--ground);
-    font:16px/1.5 Inter,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
-  main{width:min(380px,100%);padding:30px 26px 26px;border-radius:28px;background:rgba(8,22,40,.58);border:1px solid rgba(255,255,255,.18);
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-  .tag{font:600 11px/1 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.62)}
-  h1{font:400 44px/1.05 "Instrument Serif","Noto Serif KR",serif;margin:12px 0 26px;letter-spacing:-.01em}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;color:#fff;
+    background:radial-gradient(ellipse at 50% 40%,rgba(8,7,7,.15),#080707 70%),url(/lock-assets/halo.webp) 50% 38%/min(150vw,150vh) no-repeat,#080707;
+    font:16px/1.5 "Inter Tight","Noto Sans KR",system-ui,-apple-system,sans-serif}
+  main{width:min(380px,100%);padding:30px 26px 26px;border-radius:28px;background:rgba(8,12,20,.52);border:1px solid rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+  .tag{font:600 11px/1 "Inter Tight","Noto Sans KR",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  h1{font:300 40px/1.1 "Inter Tight","Noto Sans KR",sans-serif;margin:12px 0 26px;letter-spacing:-.03em}
   label{display:block;font-size:13px;font-weight:600;color:rgba(255,255,255,.75);margin-bottom:8px}
   .l2{margin-top:16px}
   input[type=password]{width:100%;font:600 20px/1 Inter,ui-monospace,monospace;letter-spacing:.08em;padding:14px 14px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.08);color:#fff}
@@ -156,6 +181,11 @@ export function lockPage({ next = '/decide/ws', error = '', status = 401, ready 
   return new Response(html, { status: ready ? status : 503, headers: h });
 }
 
+const jsonRes = (body, status, cookies = []) => {
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  for (const c of cookies) h.append('Set-Cookie', c);
+  return new Response(JSON.stringify(body), { status, headers: h });
+};
 const ipOf = (req) => req.headers.get('CF-Connecting-IP') || 'local';
 const go = (next, cookies) => {
   const h = new Headers({ Location: next, 'Cache-Control': 'no-store' });
@@ -192,6 +222,10 @@ export async function lockRoute(req, env) {
   try { form = await req.formData(); } catch { form = new FormData(); }
   const next = safeNext(form.get('next'));
   const step = String(form.get('step') || 'code');
+  // 파티클 잠금 화면은 fetch로 묻고(Accept: application/json) 맞으면 오프닝을 튼 뒤 직접 넘어간다
+  const wantJson = (req.headers.get('Accept') || '').includes('application/json');
+  const fail = (mode, error, status, headers = []) => (wantJson ? jsonRes({ ok: false, mode, error }, status, headers) : lockPage({ next, mode, error, status, headers }));
+  const win = (cookies) => (wantJson ? jsonRes({ ok: true, next }, 200, cookies) : go(next, cookies));
   const ip = ipOf(req), now = Date.now();
   const row = await env.DB.prepare('SELECT n, at FROM lock_try WHERE ip = ?').bind(ip).first();
   const n = row && now - row.at < WINDOW ? row.n : 0;
@@ -203,24 +237,24 @@ export async function lockRoute(req, env) {
     // 긴 비밀번호 직후(10분)에만 정할 수 있다
     const id = await verify(c, 'set', readCookie(req, SET));
     const dev = await device(req, env);
-    if (!id || !dev || id !== dev.id) return lockPage({ next, mode: 'code', error: '시간이 지났어요. 긴 비밀번호를 다시 넣어 주세요', status: 401, headers: [clear(SET)] });
+    if (!id || !dev || id !== dev.id) return fail('code', '시간이 지났어요. 긴 비밀번호를 다시 넣어 주세요', 401, [clear(SET)]);
     const p1 = String(form.get('pin') || ''), p2 = String(form.get('pin2') || '');
-    if (!/^\d{4}$/.test(p1)) return lockPage({ next, mode: 'setpin', error: '숫자 4자리로 정해 주세요', status: 400 });
-    if (p1 !== p2) return lockPage({ next, mode: 'setpin', error: '두 번 넣은 PIN이 달라요', status: 400 });
-    if (weakPin(p1)) return lockPage({ next, mode: 'setpin', error: '너무 쉬운 PIN이에요', status: 400 });
+    if (!/^\d{4}$/.test(p1)) return fail('setpin', '숫자 4자리로 정해 주세요', 400);
+    if (p1 !== p2) return fail('setpin', '두 번 넣은 PIN이 달라요', 400);
+    if (weakPin(p1)) return fail('setpin', '너무 쉬운 PIN이에요', 400);
     const salt = rand(12);
     await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('ws_pin', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
       .bind(JSON.stringify({ salt, hash: await pinHash(c, salt, p1), at: now })).run();
     await env.DB.prepare('UPDATE lock_dev SET fails = 0 WHERE revoked = 0').run();
-    return go(next, [clear(SET), await dayCookie(c, dev.id, now)]);
+    return win([clear(SET), await dayCookie(c, dev.id, now)]);
   }
 
-  if (n >= MAX_TRY) return lockPage({ next, mode: step === 'pin' ? 'pin' : 'code', error: '너무 많이 틀렸어요. 15분 뒤에 다시', status: 429 });
+  if (n >= MAX_TRY) return fail(step === 'pin' ? 'pin' : 'code', '너무 많이 틀렸어요. 15분 뒤에 다시', 429);
 
   if (step === 'pin') {
     const dev = await device(req, env);
     const pr = await pinRow(env);
-    if (!dev || !pr) return lockPage({ next, mode: 'code', error: '이 기기는 등록이 안 되어 있어요. 긴 비밀번호를 넣어 주세요', status: 401, headers: [clear(DEV)] });
+    if (!dev || !pr) return fail('code', '이 기기는 등록이 안 되어 있어요. 긴 비밀번호를 넣어 주세요', 401, [clear(DEV)]);
     const given = String(form.get('pin') || '');
     const ok = /^\d{4}$/.test(given) && same(await pinHash(c, pr.salt, given), pr.hash);
     if (!ok) {
@@ -228,14 +262,14 @@ export async function lockRoute(req, env) {
       const fails = dev.fails + 1;
       if (fails >= PIN_FAILS) {
         await env.DB.prepare('UPDATE lock_dev SET fails = ?, revoked = 1 WHERE id = ?').bind(fails, dev.id).run();
-        return lockPage({ next, mode: 'code', error: `PIN을 ${PIN_FAILS}번 틀려서 이 기기 등록이 풀렸어요`, status: 401, headers: [clear(DEV), clear(COOKIE)] });
+        return fail('code', `PIN을 ${PIN_FAILS}번 틀려서 이 기기 등록이 풀렸어요`, 401, [clear(DEV), clear(COOKIE)]);
       }
       await env.DB.prepare('UPDATE lock_dev SET fails = ? WHERE id = ?').bind(fails, dev.id).run();
-      return lockPage({ next, mode: 'pin', error: `PIN이 맞지 않아요 (${PIN_FAILS - fails}번 남음)`, status: 401 });
+      return fail('pin', `PIN이 맞지 않아요 (${PIN_FAILS - fails}번 남음)`, 401);
     }
     await hit();
     await env.DB.prepare('UPDATE lock_dev SET fails = 0 WHERE id = ?').bind(dev.id).run();
-    return go(next, [await dayCookie(c, dev.id, now)]);
+    return win([await dayCookie(c, dev.id, now)]);
   }
 
   // step === 'code': 긴 비밀번호 → 이 기기 등록

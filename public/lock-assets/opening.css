@@ -1,0 +1,38 @@
+/* Sabathia WS 잠금 화면: 파티클 오프닝(2026-12-26). 동작은 opening.js */
+:root{color-scheme:dark;--navy:#080707;--home:#0d0f12;--ink:#f1f0ec;--red:#ff6a5c;
+  --sans:"Inter Tight","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{background:var(--home);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#home{position:fixed;inset:0;opacity:0;background:var(--home);will-change:opacity}
+.col{height:100%;width:min(100%,480px);margin:auto;padding:22px 20px 20px}
+#slot{height:22px}
+
+#lock{position:fixed;inset:0;overflow:hidden}
+#sky{position:absolute;inset:0;background:var(--navy);will-change:opacity}
+#halo{display:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#brand{position:fixed;left:0;top:0;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform,opacity}
+#brand canvas{position:absolute;left:0;top:0;display:block}
+#bf{-webkit-mask:linear-gradient(105deg,#000 36%,transparent 62%) 100% 0/300% 100% no-repeat;mask:linear-gradient(105deg,#000 36%,transparent 62%) 100% 0/300% 100% no-repeat}
+#msg{position:absolute;left:0;right:0;text-align:center;font-size:15px;color:rgba(255,255,255,.82);transition:opacity .3s,color .2s}
+#msg.bad{color:var(--red)}
+#pad{position:absolute;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);touch-action:none;user-select:none;-webkit-user-select:none}
+.k{position:relative;display:grid;place-items:center;font:300 32px/1 var(--sans);opacity:0;transition:opacity .9s cubic-bezier(.3,0,.3,1);touch-action:none}
+.k::before{content:"";position:absolute;width:66px;height:66px;max-height:96%;border-radius:33px;background:rgba(150,205,230,.30);opacity:0;transition:opacity .7s cubic-bezier(.2,0,.4,1)}
+.k.dn::before{opacity:1;transition-duration:.06s}
+.in .k{opacity:1}
+.out .k,.out #msg,.out #lnk,.out #snd{opacity:0;transition-duration:.4s}
+#snd{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));height:44px;padding:0 14px;font-size:14px;color:rgba(255,255,255,.72)}
+/* 왼쪽 위: PIN 바꾸기 · 등록 풀기(작게, 소리 버튼과 같은 줄) */
+#lnk{position:absolute;left:8px;top:max(8px,env(safe-area-inset-top));height:44px;display:flex;align-items:center;gap:2px;font-size:13px;opacity:0;transition:opacity .9s cubic-bezier(.3,0,.3,1)}
+.in #lnk{opacity:1}
+#lnk a,#lnk span{padding:0 10px;line-height:44px;color:rgba(255,255,255,.55);text-decoration:none}
+#lnk a:hover{color:#fff}
+.card{position:fixed;inset:auto 16px 16px;padding:20px;border-radius:20px;background:rgba(8,12,20,.8)}
+.card input{width:100%;font-size:28px;padding:10px;margin:6px 0}.card button{margin-top:10px;padding:12px 20px;background:#fff;color:#0A1A2B;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.k,.k::before,#msg,#lnk{transition-duration:.01ms!important;transition-delay:0s!important}}

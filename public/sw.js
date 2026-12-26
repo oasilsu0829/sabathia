@@ -6,7 +6,7 @@
 // - 잠금(2026-12-17): /lock 은 건드리지 않고, WS 화면(/decide/*)은 네트워크를 먼저 써서 잠금이 늘 적용되게 한다(오프라인이면 캐시).
 //   잠겨서 401이 오면 저장하지 않는다(storable). 설치 때 WS 파일이 401이면 그냥 넘어간다
 // 공통 파일(theme.css, sabathia.js, today.js, apps.js)이나 여러 화면을 함께 고쳤으면 VERSION을 올린다
-const VERSION = 'sabathia-v68';
+const VERSION = 'sabathia-v69';
 const FONTS = 'sabathia-fonts-1';
 const CDN = 'sabathia-cdn-1';
 // 예전 WS 도시 배경 캐시(sabathia-city-1)는 2026-12-21 배경과 함께 지웠다: KEEP에 없어서 다음 활성화 때 지워진다

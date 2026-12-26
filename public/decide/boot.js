@@ -6,6 +6,8 @@
 // <body> 맨 앞에서 일반 <script>로 불러야 WS가 먼저 비치지 않는다. 주소 끝 #noboot 이면 건너뜀.
 (function(){
 if (/noboot/.test(location.hash)) return;
+// 잠금 화면에서 파티클 오프닝을 막 보고 넘어왔으면(한 번만) 건너뜀
+try { if (sessionStorage.getItem('sab-opened')) { sessionStorage.removeItem('sab-opened'); return; } } catch {}
 const SRC = (document.currentScript && document.currentScript.src) || location.href;
 const SND = new URL('boot.mp3', SRC).href;
 const snd = new Audio(SND); snd.preload = 'auto'; snd.playsInline = true;
