@@ -791,6 +791,11 @@ html,body{background:var(--ground)}
 /* 8차: 빗금 없앰. 학교·야자 띠는 옅은 평면 유리 */
 #w-week .wk-band{background:rgba(255,255,255,.06)}
 #w-week .wk-band.past{opacity:.8}
+/* 아침 영상(film.js, 2026-12-27) */
+.film-ov{position:fixed;inset:0;z-index:2147482000;background:#fff}
+.film-ov iframe{display:block;width:100%;height:100%;border:0}
+.bf-film{display:none;order:4;min-height:44px;margin:-15px 0;padding:0 2px;border:0;background:none;color:inherit;font:700 13px/1 var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+html[data-film] .bf-film{display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -829,6 +834,6 @@ html,body{background:var(--ground)}
 
 <script src="/sabathia.js"></script>
 <script src="/decide/glass.js"></script>
-<script type="module" src="/decide/ws.js?v=69"></script>
+<script type="module" src="/decide/ws.js?v=72"></script>
 </body>
 </html>

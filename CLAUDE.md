@@ -125,6 +125,12 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       밤하늘은 로고가 머리줄에 거의 닿은 뒤 걷는다(가운데가 밝은 카드라 흰 로고가 묻힘). 소리 boot.mp3 는 PIN이 맞을 때, 켬/끔은 localStorage sabathia.ws.snd
                       사진 ngc5189.webp: NASA, ESA, Hubble Heritage Team. 잠금 화면 왼쪽 위 출처 글을 지우지 말 것
                       pin.js?v=70 은 바꾼 첫날 예전 서비스 워커가 옛 pin.js 를 주지 않게 붙인 것(하루 한 번만 나와서). pin.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 숫자를 같이 올릴 것
+                    - **아침 영상(2026-12-27, 사용자 요청 '아침에 처음 켜면 나오게'): film.js + film/.** 04~12시(한국 시각)에 이 기기에서 그날 처음 열면 PIN 오프닝이 걷힌 뒤 전체 화면으로 나온다. 브리핑(내 하루) → 브리프(세상 소식) → 저절로 닫힘.
+                      닫기 = 닫기 버튼·Esc·뒤로가기. 다시 보기 = '01 브리핑' 줄의 '영상 보기'(오늘 영상이 있을 때만 보임). 본 날은 localStorage sabathia.ws.film, 소리 켬/끔은 부팅과 같은 sabathia.ws.snd
+                      영상은 mp4가 아니라 캔버스에 그리는 JS 코드. D1 films(date, kind briefing|brief, js, updated_at)를 예약 작업 '오늘의 브리핑 새로 만들기'(06:43 KST)가 채운다. 원본·제작 규칙(guide.txt)은 아티팩트 https://claude.ai/artifact/BxtYWRsSvLx9NFQXPhvBjw
+                      **영상 코드에는 일정이 들어 있다. 이 저장소는 공개라 절대 커밋하지 말 것.** 그 코드는 sandbox iframe(allow-scripts만) + CSP 안에서만 돌린다(쿠키·/api 못 봄). 이 격리를 풀지 말 것
+                      film/lib.js(펭귄·동작)·sound.js(재즈·효과음)·piano.js(Salamander Grand Piano, Alexander Holm, CC BY 3.0)는 아티팩트와 같은 파일. 한쪽을 고치면 다른 쪽도 같게
+                      실기기(A17) 속도는 아직 확인 못 함
                     - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
@@ -154,6 +160,7 @@ src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date 
                     채우는 곳: 예약 작업 'WS 아침 데이터 채우기'(06:37 KST)가 아티팩트를 읽어 넣는다
                     서버가 모양을 맞추고 링크·이미지는 http(s)만 남김. 제목 없는 카드는 버림. /api/today·week 처럼 늘 잠금
                     migrations/0002_news_briefs.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
+src/film.js         /api/film(오늘 아침 영상 코드). D1 films 를 읽기만 한다. ?date= 확인용. 늘 잠금. migrations/0004_films.sql(+ ensureTables). test/film.mjs
 src/lock.js         잠금(2026-12-17, 2026-12-25 매일 PIN으로 바꿈). 처음 한 번 긴 비밀번호(Worker secret WS_CODE)로 기기 등록(sab_dev 180일) → PIN 4자리 정함(D1 settings k='ws_pin', 소금+HMAC) → 매일 PIN(sab_lock, 다음 새벽 4시까지)
                     한 기기에서 PIN 5번 틀리면 등록이 풀림(lock_dev), IP마다 15분에 10번(lock_try). PIN 변경 /lock?reset=1, 글자 입력 화면 /lock?plain=1. test/lock.mjs
                     WS는 화면 위에서 PIN을 받고(pin.js), 다른 앱은 /lock 의 글자 입력 화면을 쓴다. 등록한 기기에는 /decide/* 정적 파일을 하루 쿠키 없이도 준다(개인 데이터 없음). 데이터(/api/*)는 하루 쿠키나 토큰이 있어야 한다

@@ -103,6 +103,9 @@ export function ensureTables(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS brief_deadlines (
         id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, date TEXT NOT NULL, note TEXT,
         source TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(title, date))`),
+      // WS 아침 영상(2026-12-27): 외부가 채우고 Worker는 읽기만 한다. migrations/0004와 같다
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS films (
+        date TEXT NOT NULL, kind TEXT NOT NULL, js TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (date, kind))`),
       // 잠금 코드 틀린 횟수(주소별)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS lock_try (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)'),
       // 등록한 기기(2026-12-25): 긴 비밀번호로 등록, 매일 PIN. PIN을 5번 틀리면 revoked=1
