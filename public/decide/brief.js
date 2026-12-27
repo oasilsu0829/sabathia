@@ -232,7 +232,7 @@ export function renderBrief(el, data, nowMs) {
     : '<p class="bf-none">오늘 일정이 없어요</p>';
   const label = (en, kr, extra = '') => `<h3 class="bf-label"><span>${en}</span><b>${kr}</b>${extra}</h3>`;
   el.innerHTML = `${head}
-    <section class="bf-sec" aria-label="브리프">${label('01', '브리핑')}${brief}</section>
+    <section class="bf-sec" aria-label="브리프">${label('01', '브리핑', '<button class="bf-film" type="button" data-act="film">영상 보기</button>')}${brief}</section>
     <section class="bf-sec" aria-label="마감">${label('02', '마감', dls.length ? `<em class="num${soon ? ' hot' : ''}">${soon ? `임박 ${soon}` : `${dls.length}개`}</em>` : '')}${dl}</section>
     <section class="bf-sec" aria-label="오늘 일정">${label('03', '오늘 일정', list.length ? `<em class="num">${list.length}개</em>` : '')}${evs}</section>`;
 }

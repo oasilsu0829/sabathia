@@ -11,6 +11,7 @@
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
 import { mountWeek } from './week.js';
+import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week'];
 const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주' };
@@ -218,6 +219,7 @@ tick();
 setInterval(tick, 5000);
 // PIN 오프닝(pin.js)이 떠 있으면 맞을 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
 if (window.sabPin) await window.sabPin.ok;
+mountFilm({ nowMs });   // 아침에 처음 열면 영상 브리핑(film.js)
 const briefEl = document.getElementById('b-brief');
 const briefUi = mountBrief({ el: briefEl, nowMs });
 // 임박(오늘·내일) 마감 수는 그려진 화면에서 센다
