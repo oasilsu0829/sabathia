@@ -129,12 +129,14 @@ function strip(list, st, nowMin) {
   const band = (e) => cat(e) === 'school' && span(e)[1] - span(e)[0] >= 120;
   const flag = (e) => `${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' ? ' on' : st[e.id] === 'next' ? ' nx' : ''}`;
   const pos = (s, en) => `left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%`;
+  // 위 일정은 양끝을 2px씩 들여 그린다: 바로 이어지는 두 일정(08:20~10:00, 10:00~)이 맞붙거나 테두리가 겹치지 않게(2026-12-27)
+  const posT = (s, en) => `left:calc(${pct(s)}% + 2px);width:max(3px,calc(${Math.max(0.8, pct(en) - pct(s))}% - 4px))`;
   const bands = timed.filter(band).map((e) => { const [s, en] = span(e); return `<i class="bd c-school${flag(e)}" style="${pos(s, en)}" title="${esc(e.title)}"></i>`; });
   const tops = timed.filter((e) => !band(e)).map((e) => ({ e, sp: span(e) })).sort((x, y) => x.sp[0] - y.sp[0]);
   const ends = [];
   for (const t of tops) { let l = ends.findIndex((x) => x <= t.sp[0]); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = t.sp[1]; t.l = l; }
   const n = Math.max(1, ends.length);
-  const bars = bands.join('') + tops.map(({ e, sp, l }) => `<i class="tp c-${cat(e)} sh-${shape(e)}${flag(e)}" style="${pos(sp[0], sp[1])};--l:${l};--n:${n}" title="${esc(e.title)}"></i>`).join('');
+  const bars = bands.join('') + tops.map(({ e, sp, l }) => `<i class="tp c-${cat(e)} sh-${shape(e)}${flag(e)}" style="${posT(sp[0], sp[1])};--l:${l};--n:${n}" title="${esc(e.title)}"></i>`).join('');
   const now = nowMin >= a && nowMin <= b ? `<b class="bf-now" style="left:${pct(nowMin)}%"></b>` : '';
   return `<div class="bf-strip" aria-hidden="true"><div class="bf-track">${bars}${now}</div><div class="bf-hours">${hours.join('')}</div></div>`;
 }

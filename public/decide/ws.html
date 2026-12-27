@@ -588,7 +588,9 @@ html,body{background:var(--ground)}
 #w-brief .bf-track i.tp.sh-plan{background:color-mix(in srgb,var(--fg) 10%,#fff);box-shadow:0 0 0 2px var(--tint);outline:1.5px dashed var(--fg);outline-offset:-1.5px}
 #w-brief .bf-track i.tp.c-school{background:#9C978D}
 #w-brief .bf-track i.past{opacity:.35}
-#w-brief .bf-track i.tp.on{box-shadow:0 0 0 2px var(--tint),0 0 0 3.5px var(--fg)}
+/* 진행 중 강조는 블록 안쪽에 그린다(바깥 링이 다음 일정 위로 넘어가던 문제, 2026-12-27) */
+#w-brief .bf-track i.tp.on{box-shadow:inset 0 0 0 1.5px var(--fg),inset 0 0 0 3.5px var(--tint),0 0 0 2px var(--tint);z-index:1}
+#w-brief .bf-now{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
 #w-brief .bf-now{top:-3px;bottom:-3px;width:2px;background:#16181D;z-index:2;border-radius:1px}
 #w-brief .bf-strip{position:relative}
 #w-brief .bf-k{width:5px;border-radius:3px;background:var(--fg)}
