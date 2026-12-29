@@ -1,7 +1,7 @@
 // 숙제 task 검사: 분량 나누기, 인강 이름, API(채우기·없음·여기까지·되돌리기). 실행: node test/tasks.mjs
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { portion, toBlock, lecturesOf, isLate } from '../public/decide/tasks.js';
+import { portion, toBlock, lecturesOf, isLate, byAcademy } from '../public/decide/tasks.js';
 import { cleanFill, tasksApi, table } from '../src/tasks.js';
 
 const T = { id: 't-1', academy: '백인대장', subject: '수학', book: '감자 베이직', title: '로그함수', from_n: 1, to_n: 48, done_n: 0, due: '2027-01-04', min_per: 3, status: 'open' };
@@ -20,6 +20,9 @@ assert.equal(cleanFill([{ book: '', title: '' }]), null);
 assert.equal(cleanFill([{ book: 'a', from: '5', to: '2' }]), null);
 assert.equal(cleanFill([{ book: 'a', from: '5', to: '' }]), null);
 assert.deepEqual(cleanFill([{ book: 'a', title: 'b', from: '1', to: '9' }, {}]), [{ book: 'a', title: 'b', from: 1, to: 9 }]);
+
+const G = byAcademy([{ ...T, id: 'a', status: 'done' }, { ...T, id: 'b' }, { ...T, id: 'c', academy: '국좋', status: 'ask' }], '2027-01-01');
+assert.deepEqual(G.map((g) => [g.name, g.left, g.items.map((t) => t.id).join('')]), [['국좋', 1, 'c'], ['백인대장', 1, 'ba']]);
 
 const sq = new DatabaseSync(':memory:');
 const st = (sql) => { const p = { sql, args: [], bind: (...a) => (p.args = a, p), run: async () => sq.prepare(sql).run(...p.args), first: async () => sq.prepare(sql).get(...p.args) ?? null, all: async () => ({ results: sq.prepare(sql).all(...p.args) }) }; return p; };

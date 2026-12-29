@@ -22,7 +22,7 @@ export function toBlock(t, date) {
   const p = portion(t, date); if (!p) return null;
   const sh = [t.book, t.title].filter(Boolean).join(' '), rng = p.from == null ? '' : p.from === p.to ? `${p.from}번` : `${p.from}~${p.to}번`;
   const num = t.from_n != null && t.to_n != null, left = daysTo(date, t.due);
-  return { id: t.id, f: '#121316', c: '--math', name: [sh, rng].filter(Boolean).join(' '), sh, sub: t.subject || t.academy || '', now: rng || t.title || t.book,
+  return { id: t.id, name: [sh, rng].filter(Boolean).join(' '), sh, sub: t.subject || t.academy || '', now: rng || t.title || t.book,
     num, total: num ? t.to_n - t.from_n + 1 : 1, done: num ? Math.max(0, (t.done_n || 0) - t.from_n + 1) : 0, unit: num ? '번' : '개',
     est: p.est, due: t.due, left, hot: left <= 1, src: [t.academy, t.source === 'kakao' ? '카톡' : t.source === 'me' ? '직접 입력' : ''].filter(Boolean).join(' · '), task: t };
 }
@@ -36,4 +36,16 @@ const SWAP = { '화학 개념': '물리' };
 export function lecturesOf(title) {
   const m = /^\s*인강\s*:\s*(.+)$/.exec(title || ''); if (!m) return [];
   return [...new Set(m[1].split(/\s*[·+,]\s*/).map((s) => s.trim()).filter(Boolean).map((s) => SWAP[s] || s))];
+}
+
+// 과목 → 먹의 색·모양 클래스(box.html .s-*)
+export const subj = (s) => ({ 수학: 's-math', 국어: 's-kor', 화학: 's-chem' }[s] || 's-etc');
+
+// 학원별로 묶는다. 묶음은 답할 것이 있는 학원, 가까운 마감 순. 안에서는 답할 것 → 열린 것(마감 순) → 끝낸 것
+export function byAcademy(tasks, today) {
+  const rank = (t) => (t.status === 'done' ? 3 : t.status === 'ask' ? 0 : isLate(t, today) ? 1 : 2), m = new Map();
+  for (const t of tasks) { const k = t.academy || '그 밖'; if (!m.has(k)) m.set(k, { name: k, subject: t.subject || '', items: [], left: 0 }); const g = m.get(k); g.items.push(t); if (t.status !== 'done') g.left++; }
+  const key = (g) => Math.min(...g.items.map(rank)) + (g.items.find((t) => t.status !== 'done') || g.items[0]).due;
+  for (const g of m.values()) g.items.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
+  return [...m.values()].sort((a, b) => key(a).localeCompare(key(b)));
 }
