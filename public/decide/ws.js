@@ -10,7 +10,7 @@
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
-import { mountWeek } from './week.js?v=73';
+import { mountWeek } from './week.js?v=74';
 import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week'];
@@ -119,8 +119,8 @@ wideMq.addEventListener('change', () => { const i = cur; cur = -1; setCur(i); pl
 // 위치 표시: 막대 + 이름. 오늘 슬라이드에는 오늘·내일 마감 수를 빨간 숫자로
 const pipsEl = document.getElementById('pips');
 pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="false"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('') + '<i class="pip-ind" aria-hidden="true"></i>';
-// 끈적한 탭 표시(2026-12-24): 흰 방울이 지금 탭(넓은 화면은 지금 쪽의 탭들)을 덮는다. 옮길 때 가는 쪽 끝이 먼저 늘어나고
-// 뒤쪽 끝이 늦게 따라붙으며, 늘어나는 동안 살짝 얇아진다. 끝은 넘침 없이 --ice 로 멈춘다
+// 탭 표시: 흰 면이 지금 탭(넓은 화면은 지금 쪽의 탭들)을 덮는다. 옮길 때 가는 쪽 끝이 먼저 늘어나고
+// 뒤쪽 끝이 늦게 따라붙는다(얇아지는 효과는 2026-12-29 '먹'에서 뺌). 끝은 넘침 없이 --ice 로 멈춘다
 const pipInd = pipsEl.querySelector('.pip-ind');
 let indL = null, indR = null;
 function moveInd(instant) {
@@ -133,9 +133,8 @@ function moveInd(instant) {
   const kf = (l, r) => ({ left: l + 'px', width: (r - l) + 'px' });
   // 앞쪽 끝이 먼저 닿고(늘어남), 뒤쪽 끝이 늦게 닿는다(줄어듦)
   const mid = right ? kf(indL, R) : kf(L, indR);
-  if (pipInd._a) pipInd._a.cancel(); if (pipInd._s) pipInd._s.cancel();
+  if (pipInd._a) pipInd._a.cancel();
   pipInd._a = pipInd.animate([kf(indL, indR), { ...mid, offset: fast / slow }, kf(L, R)], { duration: slow, easing: EASE });
-  pipInd._s = pipInd.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.84)', offset: .4 }, { transform: 'scaleY(1)' }], { duration: slow, easing: 'ease-out' });
   set(); indL = L; indR = R;
 }
 addEventListener('resize', () => moveInd(true));

@@ -81,6 +81,10 @@ public/music/index.html  음악은 별도 앱 T/L/L(저장소 oasilsu0829/tll, h
                     이 페이지는 처음 한 번 이 기기의 music.*·mag.* (토큰 제외)를 #from= 에 담아 넘기고, 그 뒤엔 그냥 넘긴다(tll.moved).
                     /deck/·/music/<파일>은 Worker가 새 주소로 301, /api/music/* 은 410. T/L/L은 Sabathia와 연결 없는 독자 앱(사용자 결정): 홈 아이콘 없음, D1도 따로(tll-db). jarvis-db의 music.*·jam_q는 T/L/L이 한 번 복사해 간 뒤 안 씀
 public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 → 2026-12-17부터 이쪽이 유일한 기준). 규칙 기반 판단, AI 호출 없음
+                    - **겉모습 "먹"(2026-12-29 사용자 요청 '디자인 언어 변경').** ws.html <style> 전체를 바꿈. 검은 바탕, 흰 선 2px을 나눠 쓰는 판, 큰 기울인 글자(Barlow Condensed·Black Han Sans), 유리·그림자·흐림·빗금 없음.
+                      아래 줄의 종이·유리·색유리·커브드 글라스·창가 그림 이야기는 그 전 기록이다(창가 그림은 CSS로 숨김, WS는 glass.js를 안 씀. box.html만 씀)
+                      과목 = 색 + 모양: 수학 하늘 네모, 국어 주황 원, 화학 보라 육각형, 약속 초록 말풍선, 기타 노랑 세모, 학교 색 없이 점. 채움 학원, 테두리 자습, 점선 계획. 빨강은 마감에만, 주황 테두리는 Daily-boxing에서 온 칸
+                      원본: claude.ai 디자인 시스템 '먹'(artifact b5b77ba7-4fc1-4891-a08f-942437b664aa). 폰(≤640px)은 이번 주가 요일별 줄. PIN·부팅·아침 영상·Daily-boxing 화면 자체는 그대로
                     - **2026-12-21 사용자 결정: 슬라이드 두 장만 남김 = 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js).** ws.html·ws.js 다시 씀.
                       지운 것: 이번 주·NOW·TODAY·DEADLINES·PLANNER 슬라이드, engine/·sources.js·test/decide.mjs(판단 엔진), city.js·city/·bg.webp(배경). 커밋 400bf8b 에 남아 있다.
                       아래 줄 중 엔진·NOW·TODAY·DEADLINES·PLANNER·배경·이번 주 이야기는 그 전 기록이다

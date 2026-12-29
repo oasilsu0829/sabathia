@@ -186,7 +186,7 @@ export function mountWeek({ el, nowMs }) {
     prev = box.innerHTML; el.innerHTML = prev; fit();
     // 폰 목록: 처음 그릴 때 오늘 칸이 맨 위에 오게 굴린다
     const td = el.querySelector('.wk-list .wl-day.today');
-    if (td && td.offsetParent && !el.dataset.rolled) { el.dataset.rolled = '1'; el.scrollTop = td.offsetTop - 8; }
+    if (td && td.offsetParent && !el.dataset.rolled) { el.dataset.rolled = '1'; el.scrollTop = td.offsetTop; }
     if (!intro && data && data.days) { intro = true; el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400); }
   };
   async function load() {
