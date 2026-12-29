@@ -81,7 +81,9 @@ async function check(code,onok){
 }
 
 /* ── 키패드 ── */
-pad.innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button type="button" class="k" data-k="${k}"${k==='del'?' aria-label="지우기"':''}>${k==='del'?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>':k}</button>`:`<a class="k alt" href="/lock?reset=1&amp;next=${encodeURIComponent(here())}">PIN 변경</a>`).join('');
+// 마우스를 쓰는 기기(PC)는 키보드 숫자 키패드처럼 789가 위, 폰·패드는 123이 위(2026-12-29 사용자 요청)
+const numpad=matchMedia('(hover:hover) and (pointer:fine)').matches;
+pad.innerHTML=[...(numpad?'789456123':'123456789'),'','0','del'].map(k=>k?`<button type="button" class="k" data-k="${k}"${k==='del'?' aria-label="지우기"':''}>${k==='del'?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>':k}</button>`:`<a class="k alt" href="/lock?reset=1&amp;next=${encodeURIComponent(here())}">PIN 변경</a>`).join('');
 
 /* ── 배치 + 완성된 로고 그림(입자가 도착하면 이 선명한 그림으로 바뀐다) ── */
 const {n,cells}=L;

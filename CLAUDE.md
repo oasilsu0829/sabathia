@@ -125,12 +125,13 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       서버가 ws.html 에 <html data-lock="pin"> 을 붙여 줌(src/lock.js lockedShell, 저장 금지) → pin.js 가 덮개를 깔고 PIN을 POST /lock(JSON)으로 확인 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴 → 첫 화면이 그려지면(최대 1.2초) 열림
                       흐름: 별 → 성운 → 숫자마다 가스 1/4이 컨택트맵 로고로 → 작아지며 글자 → 원래 색으로 식으며 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 누르면 건너뜀
                       사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 로그인할 때만, 마지막 로고는 원래 Sabathia 색
+                      숫자판: 마우스를 쓰는 기기는 789가 위(키보드 키패드와 같게), 폰·패드는 123이 위(2026-12-29 사용자 요청)
                       logo.js: 로고 그림 하나를 오프닝과 머리줄이 같이 씀. 머리줄 글자가 예전 이탤릭 'Sabathia'에서 이 로고로 바뀜(내려앉은 로고가 그대로 남게). 비율은 logo.js 에서만 고칠 것
                       WebGL 하나에 프로그램 둘(사진 가스 + 입자 약 1만 6천). 잠금 화면이 떠 있는 동안 계속 그림, 느리면 해상도를 1.25배까지 낮춤. 실기기(A17) 속도는 아직 확인 못 함
                       답이 1.1초 넘게 걸리면 지도 위로 빛이 지나가며 '확인하는 중', 8초 넘거나 끊기면 '연결을 확인해 주세요'. WebGL·사진이 없으면 점 네 개 화면
                       밤하늘은 로고가 머리줄에 거의 닿은 뒤 걷는다(가운데가 밝은 카드라 흰 로고가 묻힘). 소리 boot.mp3 는 PIN이 맞을 때, 켬/끔은 localStorage sabathia.ws.snd
                       사진 ngc5189.webp: NASA, ESA, Hubble Heritage Team. 잠금 화면 왼쪽 위 출처 글을 지우지 말 것
-                      pin.js?v=70 은 바꾼 첫날 예전 서비스 워커가 옛 pin.js 를 주지 않게 붙인 것(하루 한 번만 나와서). pin.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 숫자를 같이 올릴 것
+                      pin.js?v=77 은 바꾼 첫날 예전 서비스 워커가 옛 pin.js 를 주지 않게 붙인 것(하루 한 번만 나와서). pin.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 숫자를 같이 올릴 것
                     - **아침 영상(2026-12-27, 사용자 요청 '아침에 처음 켜면 나오게'): film.js + film/.** 04~12시(한국 시각)에 이 기기에서 그날 처음 열면 PIN 오프닝이 걷힌 뒤 전체 화면으로 나온다. 브리핑(내 하루) → 브리프(세상 소식) → 저절로 닫힘.
                       닫기 = 닫기 버튼·Esc·뒤로가기. 다시 보기 = '01 브리핑' 줄의 '영상 보기'(오늘 영상이 있을 때만 보임). 본 날은 localStorage sabathia.ws.film, 소리 켬/끔은 부팅과 같은 sabathia.ws.snd
                       영상은 mp4가 아니라 캔버스에 그리는 JS 코드. D1 films(date, kind briefing|brief, js, updated_at)를 예약 작업 '오늘의 브리핑 새로 만들기'(06:43 KST)가 채운다. 원본·제작 규칙(guide.txt)은 아티팩트 https://claude.ai/artifact/BxtYWRsSvLx9NFQXPhvBjw
