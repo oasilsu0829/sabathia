@@ -88,7 +88,7 @@
   };
 
   /* ---------- 잠금 ----------
-     /api/* 가 잠금(X-Sabathia-Lock)으로 401을 돌려주면 위쪽 띠로 알리고 '코드 입력'으로 /lock 에 보낸다(코드를 넣으면 이 화면으로 돌아옴).
+     /api/* 가 잠금(X-Sabathia-Lock)으로 401을 돌려주면 위쪽 띠로 알리고 '열기'로 /lock 에 보낸다(등록한 기기는 바로, 아니면 긴 비밀번호를 넣고 이 화면으로 돌아옴).
      쿠키는 같은 주소의 모든 앱이 같이 쓴다(src/lock.js) */
   if (window.fetch && !S.lockWatch) {
     S.lockWatch = true;
@@ -99,7 +99,7 @@
       if (res.status === 401 && !told && res.headers.get('X-Sabathia-Lock')) {
         told = true;
         const next = location.pathname + location.search;
-        showBar('잠겨 있어요', () => { location.href = '/lock?next=' + encodeURIComponent(next); }, '코드 입력');
+        showBar('잠겨 있어요', () => { location.href = '/lock?next=' + encodeURIComponent(next); }, '열기');
       }
       return res;
     };

@@ -89,7 +89,7 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       사진 주소는 예약 작업 'WS 아침 데이터 채우기'가 넣는다. Unsplash 연결이 안 되거나 위키미디어 사진이면 비어 온다(12-25부터 비어 있었음). 위키미디어는 Special:FilePath/<파일>?width=1280 주소로 넣으면 됨
                       넓은 화면 오늘(2026-12-29 사용자 요청): 윗줄 날짜 | 하루 띠, 아랫줄 오늘 일정 | 브리핑 | 마감. 폰·패드 세로는 브리핑 → 마감 → 일정 그대로
                       과목 = 색 + 모양: 수학 하늘 네모, 국어 주황 원, 화학 보라 육각형, 약속 초록 말풍선, 기타 노랑 세모, 학교 색 없이 점. 채움 학원, 테두리 자습, 점선 계획. 빨강은 마감에만, 주황 테두리는 Daily-boxing에서 온 칸
-                      원본: claude.ai 디자인 시스템 '먹'(artifact b5b77ba7-4fc1-4891-a08f-942437b664aa). 폰(≤640px)은 이번 주가 요일별 줄. PIN·부팅·아침 영상·Daily-boxing 화면 자체는 그대로
+                      원본: claude.ai 디자인 시스템 '먹'(artifact b5b77ba7-4fc1-4891-a08f-942437b664aa). 폰(≤640px)은 이번 주가 요일별 줄. 오프닝·부팅·아침 영상·Daily-boxing 화면 자체는 그대로
                     - **2026-12-21 사용자 결정: 슬라이드 두 장만 남김 = 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js).** ws.html·ws.js 다시 씀.
                       지운 것: 이번 주·NOW·TODAY·DEADLINES·PLANNER 슬라이드, engine/·sources.js·test/decide.mjs(판단 엔진), city.js·city/·bg.webp(배경). 커밋 400bf8b 에 남아 있다.
                       아래 줄 중 엔진·NOW·TODAY·DEADLINES·PLANNER·배경·이번 주 이야기는 그 전 기록이다
@@ -123,19 +123,17 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - 예전 배경 city.js(#city 일 때만): 같은 도시 2시간 간격 사진 12장(city/00.webp … 22.webp, 옆으로 누운 원본을 CSS가 회전)을 지금 시각에 맞춰 두 장씩 섞는다. #city=14 로 미리보기. sw.js가 /decide/city/ 를 따로 캐시(sabathia-city-1, 처음 볼 때 받음)
                     - PLANNER = 진짜 15577(2026-11-19 시안 C): 평소엔 요약, 블록을 누르면 PLANNER 슬라이드 안에서 iframe /plan/?embed=1 의 그 블록 편집 시트(부모가 postMessage {sab:'plan-edit', id}, 처음엔 &edit=). '15577 편집' 버튼은 그날 화면, '요약으로'·Esc로 닫음. 여는 동안 넘기기 잠금(.sl-rail.locked = overflow-x hidden, 위치 표시·키도 막고 안내). 같은 주소라 기록이 하나이고 15577이 저장하면 storage 이벤트로 WS가 다시 계산. 15577을 베끼지 않는다. 안의 15577은 밝은 그대로(사용자 결정)
                     - /plan/?embed=1: Sabathia 줄·전체 화면 버튼 숨김, 큰 날짜 줄임. 같은 주소에서 온 메시지만 받음
-                    - **PIN 오프닝(2026-12-26, 사용자가 고른 시안: https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp): pin.js.** 성운 NGC 5189. **WS를 열 때마다 나온다(2026-12-26 사용자 결정. 그 전엔 하루 한 번)**: 하루 쿠키가 있어도 /decide/ws 화면 이동이면 서버가 잠금 화면을 준다(src/lock.js asksPin). 뒤에 켜 둔 채 1분 넘게 나갔다 와도 새로 열어 잠근다(ws.js leftAt). 다른 앱·/api/* 는 그대로 하루 한 번.
-                      글자 입력 화면(/lock)에서 막 열었으면 sab_once 쿠키로 한 번 건너뛰고 아래 부팅 화면(boot.js)이 나온다(pin.js 오류 때 되돌이 막기). 오프라인이면 저장된 화면이 PIN 없이 열리지만 데이터는 없다. 12-25의 유리 오프닝은 커밋 52f7bfd 에 있다
-                      서버가 ws.html 에 <html data-lock="pin"> 을 붙여 줌(src/lock.js lockedShell, 저장 금지) → pin.js 가 덮개를 깔고 PIN을 POST /lock(JSON)으로 확인 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴 → 첫 화면이 그려지면(최대 1.2초) 열림
-                      흐름: 별 → 성운 → 숫자마다 가스 1/4이 컨택트맵 로고로 → 작아지며 글자 → 원래 색으로 식으며 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 누르면 건너뜀
-                      사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 로그인할 때만, 마지막 로고는 원래 Sabathia 색
-                      숫자판: 마우스를 쓰는 기기는 789가 위(키보드 키패드와 같게), 폰·패드는 123이 위(2026-12-29 사용자 요청)
-                      logo.js: 로고 그림 하나를 오프닝과 머리줄이 같이 씀. 머리줄 글자가 예전 이탤릭 'Sabathia'에서 이 로고로 바뀜(내려앉은 로고가 그대로 남게). 비율은 logo.js 에서만 고칠 것
-                      WebGL 하나에 프로그램 둘(사진 가스 + 입자 약 1만 6천). 잠금 화면이 떠 있는 동안 계속 그림, 느리면 해상도를 1.25배까지 낮춤. 실기기(A17) 속도는 아직 확인 못 함
-                      답이 1.1초 넘게 걸리면 지도 위로 빛이 지나가며 '확인하는 중', 8초 넘거나 끊기면 '연결을 확인해 주세요'. WebGL·사진이 없으면 점 네 개 화면
-                      밤하늘은 로고가 머리줄에 거의 닿은 뒤 걷는다(가운데가 밝은 카드라 흰 로고가 묻힘). 소리 boot.mp3 는 PIN이 맞을 때, 켬/끔은 localStorage sabathia.ws.snd
-                      사진 ngc5189.webp: NASA, ESA, Hubble Heritage Team. 잠금 화면 왼쪽 위 출처 글을 지우지 말 것
-                      pin.js?v=77 은 바꾼 첫날 예전 서비스 워커가 옛 pin.js 를 주지 않게 붙인 것(하루 한 번만 나와서). pin.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 숫자를 같이 올릴 것
-                    - **아침 영상(2026-12-27, 사용자 요청 '아침에 처음 켜면 나오게'): film.js + film/.** 04~12시(한국 시각)에 이 기기에서 그날 처음 열면 PIN 오프닝이 걷힌 뒤 전체 화면으로 나온다. 브리핑(내 하루) → 브리프(세상 소식) → 저절로 닫힘.
+                    - **오프닝(2026-12-29 사용자 요청 'PIN 입력 지우고 터치하면 입자가 모여 돌며 로고로'): opening.js.** 4자리 PIN 판은 커밋 8ca1f38 의 pin.js. 처음 시안 https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp
+                      WS를 열 때마다 나온다(2026-12-26 사용자 결정, src/lock.js asksOpening). 뒤에 켜 둔 채 1분 넘게 나갔다 와도 새로 연다(ws.js leftAt)
+                      서버가 ws.html 에 <html data-lock="touch"> 를 붙여 줌(저장 금지) → 터치 → POST /lock(step=touch)로 등록한 기기인지 확인하고 하루 쿠키 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴
+                      흐름: 별 → 성운 NGC 5189 → 터치 → 휘감기며 모여 도는 공 → 두 바퀴 돌며 컨택트맵 로고로 펴짐(2.5초) → 작아지며 글자 → 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 한 번 더 누르면 건너뜀. 키보드는 Enter·Space·숫자
+                      사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 오프닝에서만, 마지막 로고는 원래 Sabathia 색
+                      logo.js: 로고 그림 하나를 오프닝과 머리줄이 같이 씀. 비율은 logo.js 에서만 고칠 것
+                      WebGL 하나에 프로그램 둘(사진 가스 + 입자 약 1만 6천). 느리면 해상도를 1.25배까지 낮춤. 실기기(A17) 속도는 아직 확인 못 함
+                      연결이 끊기면 다시 성운으로 풀리고 '연결을 확인해 주세요'. WebGL·사진이 없거나 동작 줄이기면 멈춘 로고. 오류가 나면 /lock?plain=1 로 오프닝 없이 연다
+                      소리 boot.mp3 는 터치할 때, 켬/끔은 localStorage sabathia.ws.snd. 사진 ngc5189.webp: NASA, ESA, Hubble Heritage Team. 왼쪽 위 출처 글을 지우지 말 것
+                      opening.js 를 크게 바꾸면 ws.html·sw.js SHELL 의 ?v= 숫자를 같이 올릴 것
+                    - **아침 영상(2026-12-27, 사용자 요청 '아침에 처음 켜면 나오게'): film.js + film/.** 04~12시(한국 시각)에 이 기기에서 그날 처음 열면 오프닝이 걷힌 뒤 전체 화면으로 나온다. 브리핑(내 하루) → 브리프(세상 소식) → 저절로 닫힘.
                       닫기 = 닫기 버튼·Esc·뒤로가기. 다시 보기 = '01 브리핑' 줄의 '영상 보기'(오늘 영상이 있을 때만 보임). 본 날은 localStorage sabathia.ws.film, 소리 켬/끔은 부팅과 같은 sabathia.ws.snd
                       영상은 mp4가 아니라 캔버스에 그리는 JS 코드. D1 films(date, kind briefing|brief, js, updated_at)를 예약 작업 '오늘의 브리핑 새로 만들기'(06:43 KST)가 채운다. 원본·제작 규칙(guide.txt)은 아티팩트 https://claude.ai/artifact/BxtYWRsSvLx9NFQXPhvBjw
                       **영상 코드에는 일정이 들어 있다. 이 저장소는 공개라 절대 커밋하지 말 것.** 그 코드는 sandbox iframe(allow-scripts만) + CSP 안에서만 돌린다(쿠키·/api 못 봄). 이 격리를 풀지 말 것
@@ -171,12 +169,12 @@ src/news.js         /api/news(오늘 과학 뉴스 카드). D1 news_briefs(date 
                     서버가 모양을 맞추고 링크·이미지는 http(s)만 남김. 제목 없는 카드는 버림. /api/today·week 처럼 늘 잠금
                     migrations/0002_news_briefs.sql(+ ensureTables). 2026-12-17 원격 DB에 적용함
 src/film.js         /api/film(오늘 아침 영상 코드). D1 films 를 읽기만 한다. ?date= 확인용. 늘 잠금. migrations/0004_films.sql(+ ensureTables). test/film.mjs
-src/lock.js         잠금(2026-12-17, 2026-12-25 매일 PIN으로 바꿈). 처음 한 번 긴 비밀번호(Worker secret WS_CODE)로 기기 등록(sab_dev 180일) → PIN 4자리 정함(D1 settings k='ws_pin', 소금+HMAC) → 매일 PIN(sab_lock, 다음 새벽 4시까지)
-                    한 기기에서 PIN 5번 틀리면 등록이 풀림(lock_dev), IP마다 15분에 10번(lock_try). PIN 변경 /lock?reset=1, 글자 입력 화면 /lock?plain=1. test/lock.mjs
-                    WS는 화면 위에서 PIN을 받고(pin.js), 다른 앱은 /lock 의 글자 입력 화면을 쓴다. 등록한 기기에는 /decide/* 정적 파일을 하루 쿠키 없이도 준다(개인 데이터 없음). 데이터(/api/*)는 하루 쿠키나 토큰이 있어야 한다
+src/lock.js         잠금(2026-12-17, 2026-12-29 PIN 없앰). 기기마다 처음 한 번 긴 비밀번호(Worker secret WS_CODE)로 등록(sab_dev 180일). 그 뒤로는 묻지 않고, 오프닝을 터치하거나 /lock 에 오면 하루 쿠키(sab_lock, 다음 새벽 4시까지)
+                    IP마다 15분에 10번 틀리면 막음(lock_try). 이 기기 등록 풀기 /lock?out=1, 모든 기기를 풀려면 WS_CODE 변경. test/lock.mjs. D1 settings k='ws_pin' 은 남아 있어도 안 씀
+                    등록한 기기에는 /decide/* 정적 파일을 하루 쿠키 없이도 준다(개인 데이터 없음). 데이터(/api/*)는 하루 쿠키나 토큰이 있어야 한다
                     잠그는 곳(/api/news 포함): /decide/* 화면 전부(매니페스트·아이콘만 공개, wrangler.toml run_worker_first) + /api/* 전부(/api/vapid·version 제외)
                     /api/* 는 Bearer API_TOKEN 또는 쿠키. WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열림(단 /api/today·week 는 늘 닫힘). /lock?out=1 = 이 기기 잠그기
-                    sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [코드 입력]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저
+                    sabathia.js 가 잠금 401(X-Sabathia-Lock)을 보면 위쪽 띠 '잠겨 있어요 [열기]'. sw.js는 /lock 을 건드리지 않고 /decide/* 화면은 네트워크 먼저
                     Cloudflare Access는 대시보드(Zero Trust)에서만 켤 수 있어 이 방식으로 함. 쓰려면 Access를 켜고 이 잠금은 그대로 둬도 됨
 src/index.js        /api/* 라우터: API_TOKEN 확인(/api/vapid 제외) → 테이블 준비 → events / projects / notify. scheduled() 1분 cron은 notify.tick()
 src/util.js         json·httpError·readBody·authorized, ensureTables(모든 테이블을 첫 요청·첫 cron 때 자동 생성)

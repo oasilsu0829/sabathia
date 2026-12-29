@@ -1,4 +1,4 @@
-// Sabathia WS 로고(컨택트맵 + Sabathia WS). 머리줄(ws.html #wsLogo)과 PIN 오프닝(pin.js)이 같은 그림을 쓴다(2026-12-26)
+// Sabathia WS 로고(컨택트맵 + Sabathia WS). 머리줄(ws.html #wsLogo)과 오프닝(opening.js)이 같은 그림을 쓴다(2026-12-26)
 // 오프닝 끝에 로고가 머리줄 자리로 내려앉아 그대로 바뀌므로, 비율·간격은 여기 한 곳에서만 고친다
 // 색 두 벌: 'f' = 원래 Sabathia 색(머리줄), 'c' = 성운 NGC 5189 색(로그인할 때만. 사용자 결정)
 (function(){

@@ -326,7 +326,7 @@ html[data-film] .bf-film{display:block}
   .mb-t{font-size:42px}
   .mb-in>:not(.mb-why){margin-inline:44px}.mb-why{padding-inline:44px}
 }
-/* PIN 오프닝의 색 로고가 내려앉은 뒤 흑백으로 식는다 */
+/* 오프닝의 색 로고가 내려앉은 뒤 흑백으로 식는다 */
 #wsLogo{display:block;flex:none;transition:filter .6s linear}
 html.sab-pin #wsLogo{filter:none}
 
@@ -393,9 +393,9 @@ html.sab-pin #wsLogo{filter:none}
 </style>
 </head>
 <body>
-<!-- 등록한 기기에서 열 때마다(<html data-lock="pin">) PIN 오프닝, 아니면 부팅 화면 -->
+<!-- 등록한 기기에서 열 때마다(<html data-lock="pin">) 오프닝, 아니면 부팅 화면 -->
 <script src="/decide/logo.js"></script>
-<script src="/decide/pin.js?v=77"></script>
+<script src="/decide/opening.js?v=79"></script>
 <script src="/decide/boot.js?v=69"></script>
 <div id="stage">
   <header class="topbar">
@@ -425,6 +425,6 @@ html.sab-pin #wsLogo{filter:none}
 </div>
 
 <script src="/sabathia.js"></script>
-<script type="module" src="/decide/ws.js?v=78"></script>
+<script type="module" src="/decide/ws.js?v=79"></script>
 </body>
 </html>

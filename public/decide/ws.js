@@ -182,7 +182,7 @@ document.addEventListener('click', (e) => {
 let fitT;
 addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(place, 80); });
 
-// 앱을 닫지 않고 1분 넘게 나갔다 돌아와도 '열 때마다'에 맞게 PIN 오프닝부터(2026-12-26). 새로 열면 서버가 잠금 화면을 준다. 오프라인이면 그대로 둔다
+// 앱을 닫지 않고 1분 넘게 나갔다 돌아와도 '열 때마다'에 맞게 오프닝부터(2026-12-26). 새로 열면 서버가 잠금 화면을 준다. 오프라인이면 그대로 둔다
 let leftAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { leftAt = Date.now(); return; }
@@ -194,7 +194,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- 시작 ----------
 tick();
 setInterval(tick, 5000);
-// PIN 오프닝(pin.js)이 떠 있으면 맞을 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
+// 오프닝(opening.js)이 떠 있으면 터치할 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
 if (window.sabPin) await window.sabPin.ok;
 mountFilm({ nowMs });   // 아침에 처음 열면 영상 브리핑(film.js)
 const briefEl = document.getElementById('b-brief');
