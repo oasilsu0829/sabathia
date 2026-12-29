@@ -1,0 +1,59 @@
+/* WS Task 화면(2026-12-29 사용자 결정: Daily-boxing과 따로). 토큰(--black·--shout·--k-box …)은 ws.html의 '먹'. 모두 #w-task 안에만 걸린다 */
+#w-task .s-math{--c:var(--sky);--k:var(--k-box)}#w-task .s-kor{--c:var(--amber);--k:var(--k-circle)}#w-task .s-chem{--c:var(--violet);--k:var(--k-hexagon)}#w-task .s-etc{--c:var(--lemon);--k:var(--k-tri)}
+#w-task .k{flex:none;display:inline-block;width:.8em;height:.8em;background:currentColor;-webkit-mask:var(--k) center/contain no-repeat;mask:var(--k) center/contain no-repeat}
+#w-task .wb{padding:0 0 90px}
+#w-task .ws{flex:1}
+#w-task .tk-box{align-self:stretch;padding:0 var(--pad) 0 34px;background:var(--hover);color:var(--white);font:italic 900 23px/1 var(--shout);text-transform:uppercase;white-space:nowrap;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
+#w-task input{min-width:0;width:100%;height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--white);padding:0 2px;font:500 17px/1 var(--text)}
+#w-task input::placeholder{color:var(--mut)}#w-task input:focus{outline:0;border-color:var(--white)}
+#w-task summary:focus-visible{outline-offset:-4px}
+#w-task .b{min-height:46px;padding:0 26px 0 24px;background:var(--white);color:var(--black);font-weight:900;font-size:16px;white-space:nowrap;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%)}
+#w-task .b.q{background:var(--edge);color:var(--white)}
+#w-task .lk{min-height:44px;padding:0 8px;color:var(--mut);font-weight:700}
+#w-task .up{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mut)}#w-task .up input::placeholder{color:var(--edge)}#w-task .up span{margin-right:8px}#w-task .up input{width:64px;text-align:center;font:italic 900 26px/1 var(--shout)}
+@media (hover:hover){#w-task .b.q:hover,#w-task .tk-box:hover{background:var(--line)}}
+/* 흐르는 라벨: 다른 화면을 보는 동안은 멈춘다 */
+#w-task .tape{height:74px;overflow:hidden;border-bottom:2px solid var(--edge);background:var(--black)}
+#w-task .tape div{display:flex;width:max-content;height:100%;animation:tape var(--d,40s) linear infinite}
+#w-task .tape p{display:flex;height:100%;flex:none}
+#w-task .tape span{display:flex;align-items:center;gap:.4em;padding:0 34px;color:var(--mut);font:400 30px/1 var(--ko);letter-spacing:-.01em;white-space:nowrap}
+#w-task .tape .l{padding:0 44px 0 36px;background:var(--c);color:#000;font-size:40px;clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+#w-task .tape em{font:italic 900 1.15em/1 var(--shout)}
+@keyframes tape{to{transform:translateX(-50%)}}
+#w-task:not(.cur) .tape div{animation-play-state:paused}
+/* 학원별 숙제: 넓은 화면은 두 줄로 */
+#w-task .ac{border-bottom:2px solid var(--edge)}
+#w-task .ac-h{display:flex;align-items:flex-end;gap:14px;height:96px;padding:0 var(--pad) 14px;overflow:hidden}
+#w-task .ac-h h3{display:flex;align-items:center;gap:12px;color:var(--white);font:400 38px/1 var(--ko);letter-spacing:-.02em;white-space:nowrap}
+#w-task .ac-h h3 .k{color:var(--c);width:26px;height:26px}
+#w-task .ac-h strong{margin:0 0 -14px auto;color:var(--c);font:italic 900 104px/.78 var(--shout);letter-spacing:-.04em}
+#w-task .tk{border-top:1px solid var(--rule)}
+#w-task .tk-r{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;min-height:72px;padding:10px var(--pad);list-style:none}
+#w-task summary.tk-r{cursor:pointer}#w-task summary::-webkit-details-marker{display:none}
+@media (hover:hover){#w-task summary.tk-r:hover{background:var(--pan)}}
+#w-task .dd{color:var(--white);font:italic 900 38px/1 var(--shout);letter-spacing:-.02em;white-space:nowrap}
+#w-task .tk.hot .dd{align-self:stretch;display:flex;align-items:center;margin:-10px 0 -10px calc(var(--pad)*-1);padding-left:var(--pad);background:var(--red);color:#000;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#w-task .tk b{display:block;color:var(--white);font-size:18px;line-height:1.35;letter-spacing:-.02em}
+#w-task .nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}#w-task .nm b{flex:1;min-width:0}#w-task .nm em{font-style:normal;font-size:15px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+#w-task .pg{flex-basis:100%;display:block;height:4px;margin-top:8px;background:var(--edge)}#w-task .pg i{display:block;height:100%;background:var(--c)}
+#w-task .tk form,#w-task .tk .ab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#w-task .tk[open]{background:var(--pan)}
+#w-task .tk form{padding:10px var(--pad) 16px calc(var(--pad) + 98px)}
+#w-task .ab{width:100%}
+#w-task .row{display:grid;grid-template-columns:1fr 1fr 74px 74px;gap:14px;width:100%;margin-bottom:8px}
+#w-task .err{width:100%;color:#ff8a82;font-size:14px}#w-task .err:empty{display:none}
+#w-task .tk.fin b{color:var(--mut);text-decoration:line-through}#w-task .tk.fin .dd{color:var(--line)}
+#w-task .old>summary{list-style:none;padding:20px var(--pad);color:var(--mut);cursor:pointer}
+#w-task .none{padding:26px var(--pad);color:var(--mut)}
+#w-task .cols{display:flex}#w-task .col{flex:1;min-width:0}#w-task .col+.col{border-left:2px solid var(--edge)}
+.tk-msg{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 18px;background:var(--white);color:#000;font-weight:700;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);padding-inline:28px}
+.tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:900;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:999px){#w-task .cols{display:block}#w-task .col+.col{border-left:0}}
+@media (max-width:640px){
+#w-task .tape{height:58px}#w-task .tape span{font-size:23px;padding:0 24px}#w-task .tape .l{font-size:31px;padding:0 34px 0 28px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+#w-task .ac-h{height:82px}#w-task .ac-h h3{font-size:32px}#w-task .ac-h strong{font-size:88px}
+#w-task .tk-r{grid-template-columns:72px minmax(0,1fr);gap:12px}#w-task .dd{font-size:33px}
+#w-task .tk form{padding-left:var(--pad)}#w-task .row{grid-template-columns:1fr 1fr}#w-task .up{margin:4px 0 0;flex-basis:100%}
+}
+#w-task .err{order:9}
+#pips .bd{padding:0 9px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}

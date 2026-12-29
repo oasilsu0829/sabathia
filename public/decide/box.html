@@ -20,58 +20,43 @@
 html{background:var(--black)}
 body{min-height:100vh;font:400 15px/1.5 var(--text);color:var(--txt);background:var(--black);color-scheme:dark;word-break:keep-all;overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-input{min-width:0;width:100%;height:46px;border:2px solid var(--line);border-radius:0;background:var(--black);color:var(--white);padding:0 11px;font:500 16px/1 var(--text)}
+input{min-width:0;width:100%;height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--white);padding:0 2px;font:500 17px/1 var(--text)}
 input::placeholder{color:var(--mut)}
 input:focus{outline:0;border-color:var(--white)}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--white);outline-offset:-4px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--white);outline-offset:-4px}
 [hidden]{display:none!important}
-.b{min-height:46px;padding:0 17px;background:var(--white);color:var(--black);font-weight:700;white-space:nowrap}
-.b.q{background:none;color:var(--white);box-shadow:inset 0 0 0 2px var(--line)}
-@media (hover:hover){.b.q:hover,.dtabs button:not([aria-pressed=true]):hover,.vtabs button:not([aria-pressed=true]):hover{background:var(--hover)}}
+.b{min-height:46px;padding:0 26px 0 24px;background:var(--white);color:var(--black);font-weight:900;font-size:16px;white-space:nowrap;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%)}
+.b.q{background:var(--edge);color:var(--white)}
+@media (hover:hover){.b.q:hover{background:var(--line)}.dtabs button:not([aria-pressed=true]):hover{background:var(--hover)}}
 
 /* 머리줄 */
 header{display:flex;align-items:center;gap:22px;height:calc(72px + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--pad) 0;border-bottom:2px solid var(--edge)}
 h1{color:var(--white);font:italic 900 46px/1 var(--shout);letter-spacing:-.025em;text-transform:uppercase;white-space:nowrap}
 h1 i{color:var(--orange)}
-.nx{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
-.back{font-size:14px;font-weight:700;color:var(--white);text-underline-offset:4px;white-space:nowrap}
-body.embed .back,body.embed .nx{display:none}
+.back{margin-left:auto;font-size:14px;font-weight:700;color:var(--white);text-underline-offset:4px;white-space:nowrap}
+body.embed .back,body.embed 
 
-/* 흐르는 라벨: 학원 이름표(과목 색)와 숙제 이름이 끝없이 이어진다. 장식이라 읽기 도구에는 숨긴다 */
-.tape{height:74px;overflow:hidden;border-bottom:2px solid var(--edge);background:var(--black)}
-.tape div{display:flex;width:max-content;height:100%;animation:tape var(--d,40s) linear infinite}
-.tape p{display:flex;height:100%;flex:none}
-.tape span{display:flex;align-items:center;gap:.4em;padding:0 34px;color:var(--mut);font:400 30px/1 var(--ko);letter-spacing:-.01em;white-space:nowrap}
-.tape .l{padding:0 44px 0 36px;background:var(--c);color:#000;font-size:40px;clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)}
-.tape em{font:italic 900 1.15em/1 var(--shout)}
-@keyframes tape{to{transform:translateX(-50%)}}
-
-/* 날짜·화면 고르기 */
+/* 날짜 고르기 */
 .bar0{display:flex;border-bottom:2px solid var(--edge)}
-.dtabs,.vtabs{display:flex}
-.dtabs button,.vtabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 26px;color:var(--mut);font-weight:700;white-space:nowrap}
+.dtabs{display:flex}
+.dtabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 26px;color:var(--mut);font-weight:700;white-space:nowrap}
 .dtabs [aria-pressed=true]{background:var(--white);color:var(--black);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%)}
-.vtabs{display:none}
-.bdg{min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;background:var(--red);color:var(--black);font:italic 900 19px/1 var(--shout)}
 h2{display:flex;align-items:center;gap:12px;height:52px;padding:0 var(--pad);color:var(--white);font:400 22px/1 var(--ko);letter-spacing:-.01em;background:var(--pan)}
 h2 small{margin-left:auto;font:500 14px/1 var(--text);letter-spacing:0;color:var(--mut)}
-.app{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.v-box{-webkit-user-select:none;user-select:none;min-height:calc(100vh - 202px)}
-.v-task{border-left:2px solid var(--edge)}
+.v-box{-webkit-user-select:none;user-select:none;min-height:calc(100vh - 128px)}
 
 /* 웨이브 */
 .lane{position:relative;height:104px;border-block:2px solid var(--edge);overflow:hidden}
 .lane .hint{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);color:var(--mut);opacity:0;transition:opacity .3s}
 .lane.empty .hint{opacity:1}
-.ice{position:absolute;left:0;top:16px;height:68px;padding:10px 14px;touch-action:none;display:flex;flex-direction:column;justify-content:space-between;cursor:grab;will-change:transform;z-index:2;background:var(--c);color:#000}
+.ice{position:absolute;left:0;top:16px;height:68px;padding:10px 24px 10px 22px;touch-action:none;display:flex;flex-direction:column;justify-content:space-between;cursor:grab;will-change:transform;z-index:2;background:var(--c);color:#000;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
 .ice .nm{font-weight:900;font-size:16px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ice .mt{font-size:13px;font-weight:500;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ice .mt .hot{background:var(--red);padding:0 6px}
-.ice.lift{cursor:grabbing;outline:2px solid var(--white)}
+.ice .mt .hot{display:inline-block;margin-left:3px;background:var(--red);padding:0 9px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.ice.lift{cursor:grabbing}
 .ice.ghost{opacity:0;pointer-events:none}
 .lane .ice{transition:opacity .3s}.ice.landing>*{opacity:0;transition:opacity .1s}.lane .ice.wait{opacity:0;pointer-events:none}
-.ice .tag{position:absolute;right:12px;bottom:10px;font-size:13px;line-height:1.2;font-weight:700;opacity:0;transition:opacity .3s}
-.ice.sent{box-shadow:inset 0 0 0 3px var(--orange)}.ice.sent .tag{opacity:1}
+.ice::after{content:"";position:absolute;inset:0 0 0 auto;width:26px;background:var(--orange);clip-path:polygon(13px 0,100% 0,100% 100%,0 100%);opacity:0;transition:opacity .3s}.ice.sent::after{opacity:1}.ice.sent{padding-right:36px}
 .ice.fin{background:var(--edge);color:var(--white)}.ice.fin .nm{text-decoration:line-through}
 body.dragging{cursor:grabbing}
 
@@ -83,8 +68,8 @@ body.dragging{cursor:grabbing}
 .ev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:58px;padding:12px var(--pad) 12px 0;border-top:1px solid var(--rule)}
 .ev b{color:var(--white);font-size:17px;line-height:1.35}.ev>span{margin-left:auto;font-size:14px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .day h2+.t,.day h2+.t+*,.t:has(+.slot){border-top:0}
-.slot{position:relative;display:flex;flex-direction:column;gap:8px;min-height:var(--h);margin:6px var(--pad) 6px 0;padding:10px;background:var(--pan);border:2px solid var(--edge);transition:border-color .2s,background .2s}
-.slot.hot{border-color:var(--white);background:var(--hover)}
+.slot{position:relative;display:flex;flex-direction:column;gap:8px;min-height:var(--h);margin:5px var(--pad) 5px 0;padding:14px 16px;background:var(--pan);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));transition:background .2s}
+.slot.hot{background:var(--edge)}
 .slot.grow{overflow:hidden;transition:height .45s var(--ice)}
 .cap{display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:1.3;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cap em{font-style:normal}.cap .left{color:var(--mut)}
@@ -92,97 +77,52 @@ body.dragging{cursor:grabbing}
 .slot .ice{position:relative;left:auto;top:auto;height:60px;width:100%;z-index:1}
 .cuts,.lecs{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cuts span{font-size:14px;color:var(--mut)}
 .lecs{flex-basis:100%;margin-top:6px}
-.cuts button,.lecs button{min-height:40px;padding:0 13px;color:var(--txt);font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px var(--line);font-variant-numeric:tabular-nums}
-.lecs button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border:2px solid currentColor}
-.lecs [aria-pressed=true]{color:var(--mut);text-decoration:line-through}.lecs [aria-pressed=true]::before{background:currentColor}
+.cuts button,.lecs button{min-height:40px;padding:0 20px 0 18px;background:var(--hover);color:var(--txt);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.cuts button{background:var(--edge)}.cap .cutb{min-height:32px;margin:-6px 0;padding:0 4px;color:var(--mut);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.lecs [aria-pressed=true]{background:none;color:var(--line);text-decoration:line-through}
 .cf{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px;min-height:52px;margin:10px var(--pad) 0}
 .cf .st{font-size:14px;color:var(--mut)}
 .cf button{height:52px;padding:0 30px 0 24px;background:var(--orange);color:#000;font:italic 900 27px/1 var(--shout);text-transform:uppercase;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);transition:opacity .2s}
 .cf button[disabled]{background:var(--line);cursor:default}
 .cf.idle button{display:none}
-.note{padding:14px var(--pad) 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--mut)}
-
-/* 학원별 task */
-.ac{border-bottom:2px solid var(--edge)}
-.ac-h{display:flex;align-items:flex-end;gap:14px;height:96px;padding:0 var(--pad) 14px;overflow:hidden}
-.ac-h h3{display:flex;align-items:center;gap:12px;color:var(--white);font:400 38px/1 var(--ko);letter-spacing:-.02em;white-space:nowrap}
-.ac-h h3 .k{color:var(--c);width:26px;height:26px}
-.ac-h span{padding-bottom:3px;font-size:14px;color:var(--mut);white-space:nowrap}
-.ac-h strong{margin:0 0 -14px auto;color:var(--c);font:italic 900 104px/.78 var(--shout);letter-spacing:-.04em}
-.tk{border-top:1px solid var(--rule)}
-.tk-r{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;min-height:72px;padding:10px var(--pad);list-style:none}
-summary.tk-r{cursor:pointer}summary::-webkit-details-marker{display:none}
-@media (hover:hover){summary.tk-r:hover{background:var(--pan)}}
-.dd{color:var(--white);font:italic 900 38px/1 var(--shout);letter-spacing:-.02em;white-space:nowrap}
-.tk.hot .dd{align-self:stretch;display:flex;align-items:center;margin:-10px 0 -10px calc(var(--pad)*-1);padding-left:var(--pad);background:var(--red);color:#000;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-.tk b{display:block;color:var(--white);font-size:17px;line-height:1.35;letter-spacing:-.01em}
-.tk small{display:block;font-size:14px;line-height:1.45;color:var(--mut);font-variant-numeric:tabular-nums}
-.pg{display:block;height:6px;margin-top:8px;background:var(--edge)}.pg i{display:block;height:100%;background:var(--c)}
-.tk form,.tk .ab{display:flex;flex-wrap:wrap;gap:8px}
-.tk form{padding:10px var(--pad) 16px calc(var(--pad) + 98px)}
-.ab{width:100%}.ab input{flex:1 1 90px;width:0}
-.row{display:grid;grid-template-columns:1fr 1fr 74px 74px;gap:8px;width:100%}
-.err{width:100%;color:#ff8a82;font-size:14px}.err:empty{display:none}
-.tk.fin b{color:var(--mut);text-decoration:line-through}.tk.fin .dd{color:var(--line)}
-.none{padding:26px var(--pad);color:var(--mut)}
 
 /* 블록을 눌러 펼친 판 */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.72);opacity:0;pointer-events:none;transition:opacity .25s;z-index:80}
 .scrim.on{opacity:1;pointer-events:auto}
-.card{position:fixed;z-index:90;overflow:hidden;transform-origin:0 0;background:var(--pan);border:2px solid var(--line);border-top:10px solid var(--c)}
+.card{position:fixed;z-index:90;overflow:hidden;transform-origin:0 0;background:var(--hover);border-top:10px solid var(--c);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
 .card .in{padding:20px 22px 22px;opacity:0;transition:opacity .2s}.card.open .in{opacity:1;transition-delay:.12s}
 .card .sub{font-size:14px;color:var(--mut)}
 .card h3{margin:6px 0 4px;color:var(--white);font:400 30px/1.2 var(--ko);letter-spacing:-.02em}
 .card .now{font-size:17px}
 .bar{height:10px;margin:18px 0 8px;background:var(--edge)}.bar b{display:block;height:100%;width:0;background:var(--c);transition:width .7s var(--ice) .2s}.card.open .bar b{width:var(--p)}
 .pr{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
-.facts{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border-block:1px solid var(--edge)}
-.facts div{padding:12px 0}.facts div+div{padding-left:16px;border-left:1px solid var(--edge)}
-.facts small{display:block;font-size:13px;color:var(--mut)}.facts b{color:var(--white);font-size:17px}
-.src{margin-top:12px;font-size:13px;color:var(--mut)}
-.upto{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:16px}
+.upto{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-top:18px}
 .card .err{margin-top:10px}
 .acts{display:flex;gap:8px;margin-top:16px}.acts button{flex:1;padding:0 8px}
 .msg{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 18px;background:var(--white);color:#000;font-weight:700}
 .msg:empty{display:none}.msg a{color:inherit}.undo{margin-left:8px;min-height:30px;font-weight:900;text-decoration:underline;text-underline-offset:4px}
 
-/* 좁은 화면: 시간 놓기 / TASK 를 나눠 본다 */
-@media (max-width:999px){
-  .app{display:block}.v-task{border-left:0}
-  .vtabs{display:flex;border-bottom:2px solid var(--edge)}.vtabs button{flex:1}
-  .vtabs [aria-pressed=true]{color:var(--white);box-shadow:inset 0 -4px 0 var(--white)}
-  body[data-view=box] .v-task,body[data-view=task] .v-box,body[data-view=task] .bar0{display:none}
-}
 @media (max-width:640px){
   :root{--pad:18px}
-  header{height:calc(60px + env(safe-area-inset-top));gap:14px}h1{font-size:38px}.nx{display:none}.back{margin-left:auto}
-  .tape{height:58px}.tape span{font-size:23px;padding:0 24px}.tape .l{font-size:31px;padding:0 34px 0 28px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+  header{height:calc(60px + env(safe-area-inset-top));gap:14px}h1{font-size:38px}.back{margin-left:auto}
   .dtabs{flex:1}.dtabs button{flex:1;padding:0 8px}
   .day{grid-template-columns:84px minmax(0,1fr)}.t{font-size:26px;padding-top:15px}
-  .cap em{display:none}
-  .ac-h{height:82px}.ac-h h3{font-size:32px}.ac-h strong{font-size:88px}
-  .tk-r{grid-template-columns:72px minmax(0,1fr);gap:12px}.dd{font-size:33px}
-  .tk form{padding-left:var(--pad)}.row{grid-template-columns:1fr 1fr}
 }
-@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}.tape div{animation:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 </head>
-<body data-view="box">
-<header><h1 aria-label="Daily-boxing">Daily<i>-</i>Boxing</h1><span class="nx" id="nx"></span><a class="back" href="/decide/ws">WS로</a></header>
-<div class="tape" id="tape" aria-hidden="true"><div></div></div>
-<nav class="vtabs" id="vtabs" aria-label="화면"><button type="button" data-v="box" aria-pressed="true">시간 놓기</button><button type="button" data-v="task" aria-pressed="false">숙제<span class="bdg" id="bdg" hidden></span></button></nav>
+<body>
+<header><h1 aria-label="Daily-boxing">Daily<i>-</i>Boxing</h1><a class="back" href="/decide/ws">WS로</a></header>
 <div class="bar0"><nav class="dtabs" id="dtabs" aria-label="날짜"></nav></div>
 <main class="app">
   <div class="v-box">
     <h2>웨이브<small id="more"></small></h2>
     <div class="lane" id="lane"><span class="hint">웨이브에 남은 숙제가 없어요</span></div>
     <section class="day" id="day"></section>
-    <p class="note">한 문제 3분으로 잡은 길이예요. 놓은 숙제는 Confirm을 눌러야 구글 캘린더로 넘어가요.</p>
-  </div>
-  <section class="v-task" id="tasks" aria-label="학원별 숙제"></section>
+    </div>
 </main>
 <p class="msg" id="msg" role="status"></p>
 <div class="scrim" id="scrim"></div>
-<script type="module" src="/decide/box.js?v=3"></script>
+<script type="module" src="/decide/box.js?v=4"></script>
 </body>
 </html>

@@ -390,6 +390,7 @@ html.sab-pin #wsLogo{filter:none}
 }
 @media (prefers-reduced-motion:reduce){#stage *,#stage *::before,#stage *::after,.boxsheet{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="/decide/task.css" />
 </head>
 <body>
 <!-- 등록한 기기에서 열 때마다(<html data-lock="pin">) PIN 오프닝, 아니면 부팅 화면 -->
@@ -404,18 +405,23 @@ html.sab-pin #wsLogo{filter:none}
 
   <main class="sl-rail" id="rail" aria-label="WS 슬라이드">
     <section class="slide cur" id="w-brief" data-id="brief" aria-label="오늘 · 브리핑과 마감">
-      <div class="sh"><span class="si">01 / 03</span><span class="wt">오늘</span><span class="ws">브리핑 · 마감 · 일정</span></div>
+      <div class="sh"><span class="si">01 / 04</span><span class="wt">오늘</span><span class="ws">브리핑 · 마감 · 일정</span></div>
       <div class="wb" id="b-brief"></div>
     </section>
 
     <section class="slide" id="w-news" data-id="news" aria-label="Morning Brief · 오늘의 과학 뉴스">
-      <div class="sh"><span class="si">02 / 03</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
+      <div class="sh"><span class="si">02 / 04</span><span class="wt">Morning Brief</span><span class="ws">과학 뉴스</span></div>
       <div class="wb" id="b-news"></div>
     </section>
 
     <section class="slide" id="w-week" data-id="week" aria-label="이번 주 · 7일 주간 보드">
-      <div class="sh"><span class="si">03 / 03</span><span class="wt">이번 주</span><span class="ws">월요일부터 일요일</span></div>
+      <div class="sh"><span class="si">03 / 04</span><span class="wt">이번 주</span><span class="ws">월요일부터 일요일</span></div>
       <div class="wb" id="b-week"></div>
+    </section>
+
+    <section class="slide" id="w-task" data-id="task" aria-label="Task · 학원별 숙제">
+      <div class="sh"><span class="si">04 / 04</span><span class="wt">Task</span><span class="ws" id="tkSum"></span><button type="button" class="tk-box" data-tk="box">Daily-boxing</button></div>
+      <div class="wb" id="b-task"></div>
     </section>
   </main>
 
@@ -424,6 +430,6 @@ html.sab-pin #wsLogo{filter:none}
 </div>
 
 <script src="/sabathia.js"></script>
-<script type="module" src="/decide/ws.js?v=76"></script>
+<script type="module" src="/decide/ws.js?v=80"></script>
 </body>
 </html>
