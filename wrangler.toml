@@ -22,6 +22,8 @@ crons = ["* * * * *"]
 
 [vars]
 VAPID_SUBJECT = "https://github.com/oasilsu0829/sabathia"
+# Daily-boxing Confirm → 구글 캘린더: 사용자 Apps Script 웹 앱 주소(공개해도 됨, 비밀 값 없이는 거절). GCAL_SECRET 은 secret 으로 등록
+GCAL_URL = "https://script.google.com/macros/s/AKfycbxB66VIqPJzoCGYHx46-6fnLqlswj8HWf6USKup7WU-4xMkgFVcmtKHvh7DKkdAzrXV/exec"
 # VAPID_PUBLIC, VAPID_PRIVATE_JWK 는 secret 으로 등록 (README 참고)
 # WS_CODE (secret): WS 화면과 /api/* 잠금 코드. /lock 에서 넣으면 180일 쿠키. 없으면 /api/today·week 와 WS 화면은 닫힌다
 # API_TOKEN (secret, 선택): 있으면 /api/events 에 Bearer 토큰이 필요하다. OpenClaw 스킬이 이 값을 쓴다
