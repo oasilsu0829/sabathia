@@ -126,7 +126,8 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                     - **오프닝(2026-12-29 사용자 요청 'PIN 입력 지우고 터치하면 입자가 모여 돌며 로고로'): opening.js.** 4자리 PIN 판은 커밋 8ca1f38 의 pin.js. 처음 시안 https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp
                       WS를 열 때마다 나온다(2026-12-26 사용자 결정, src/lock.js asksOpening). 뒤에 켜 둔 채 1분 넘게 나갔다 와도 새로 연다(ws.js leftAt)
                       서버가 ws.html 에 <html data-lock="touch"> 를 붙여 줌(저장 금지) → 터치 → POST /lock(step=touch)로 등록한 기기인지 확인하고 하루 쿠키 → window.sabPin.ok 가 풀리면 ws.js 가 데이터를 불러옴
-                      흐름: 별 → 성운 NGC 5189 → 터치 → 휘감기며 모여 도는 공 → 두 바퀴 돌며 컨택트맵 로고로 펴짐(2.5초) → 작아지며 글자 → 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 한 번 더 누르면 건너뜀. 키보드는 Enter·Space·숫자
+                      흐름: 별 → 성운 NGC 5189 → 터치 → 사진은 제자리에서 가루로 부서지고 입자가 바깥으로 밀렸다가 끌려와 도는 공 → 힘이 빠지며 'Sabathia WS' 글자로 펴져 정면에서 멈춤(3초) → 머리줄 로고(#wsLogo) 자리에 내려앉음. 여는 도중 한 번 더 누르면 건너뜀. 키보드는 Enter·Space·숫자
+                      사용자 결정(2026-12-29): 로고에 컨택트맵 그림을 쓰지 않는다(오프닝·머리줄 모두 글자만). 사진이 통째로 도는 것처럼 보이면 안 됨('짜쳐'). 관성 느낌(무거운 입자가 뒤늦게 따라옴, uVel)
                       사용자 결정: 바운스·흔들림·튀어나옴 금지('촌스러'), 성운 색은 오프닝에서만, 마지막 로고는 원래 Sabathia 색
                       logo.js: 로고 그림 하나를 오프닝과 머리줄이 같이 씀. 비율은 logo.js 에서만 고칠 것
                       WebGL 하나에 프로그램 둘(사진 가스 + 입자 약 1만 6천). 느리면 해상도를 1.25배까지 낮춤. 실기기(A17) 속도는 아직 확인 못 함
@@ -139,7 +140,7 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       **영상 코드에는 일정이 들어 있다. 이 저장소는 공개라 절대 커밋하지 말 것.** 그 코드는 sandbox iframe(allow-scripts만) + CSP 안에서만 돌린다(쿠키·/api 못 봄). 이 격리를 풀지 말 것
                       film/lib.js(펭귄·동작)·sound.js(재즈·효과음)·piano.js(Salamander Grand Piano, Alexander Holm, CC BY 3.0)는 아티팩트와 같은 파일. 한쪽을 고치면 다른 쪽도 같게
                       실기기(A17) 속도는 아직 확인 못 함
-                    - 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
+                    - (2026-12-29 지움: 컨택트맵이 나와서. 표시가 없으면 WS가 바로 보인다. 커밋 fc26379 에 있음) 부팅 화면(2026-11-20, 사용자 시안 'Sabathia WS — Boot' 그대로): boot.js + boot.mp3. ws.html <body> 맨 앞에서 불러 덮개를 깔고, 컨택트 맵이 피어남 → 빛 → 작아지며 'Sabathia WS' 글자 → 4.3초에 WS(#stage, 첫 슬라이드 NOW)로. 열 때마다 나온다. 소리는 자동 재생을 시도하고, 막히면 부팅 중 첫 터치 때 그 위치부터 재생. #noboot 이면 건너뜀
                     - 따로 설치(2026-11-21): ws.html은 자기 매니페스트 decide/ws.webmanifest(id·start_url /decide/ws, scope /decide/, 이름 Sabathia WS). 아이콘은 리퀴드 글라스 남색 아이콘(decide/ws-icon-*.png = public/icon-*.png 사본). sw.js는 /decide/ws(리다이렉트 없는 주소)를 미리 캐시
                     - 확인(2026-12-17, Playwright 390×844·820×1180·1366×1024): 첫 화면 NOW, 넘기면 한 장 멈춤·위치 표시·주소, 비스듬한 세로 스크롤에 안 넘어감, 편집 중 잠김, 다른 탭 저장 → 배지 바로 갱신. 실기기(안드로이드·아이패드) 손맛은 확인 안 함
                     - 동기화 없음(기기마다 decide.v1)

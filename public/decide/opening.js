@@ -1,8 +1,9 @@
 // Sabathia WS 오프닝: 성운 NGC 5189 → 터치 → 로고 (2026-12-29 사용자 요청으로 PIN 입력을 없앰. 4자리 PIN 판은 커밋 8ca1f38 의 pin.js)
 // 처음 시안: 아티팩트 'Sabathia 파티클 오프닝' https://claude.ai/artifact/G44GviHhRNxHUMKY6qKwbp (사용자가 고름)
-// - 서버(src/lock.js lockedShell)가 <html data-lock="touch"> 를 붙여 ws.html 을 내준다. 표시가 없으면 이 파일은 아무것도 하지 않고 boot.js 가 돈다
-// - 흐름: 별 하나에서 성운이 태어남 → 터치 → 입자가 휘감기며 가운데로 모여 도는 공이 됨 → 돌면서 컨택트맵 로고로 펴지고 정면에서 멈춤
-//   → 작아지며 글자가 되고 성운색이 원래 Sabathia 색으로 식으며 WS 머리줄(#wsLogo) 자리에 내려앉음. 여는 도중 한 번 더 누르면 바로 WS
+// - 서버(src/lock.js lockedShell)가 <html data-lock="touch"> 를 붙여 ws.html 을 내준다. 표시가 없으면(오프라인·plain=1) 이 파일은 아무것도 하지 않고 WS가 바로 보인다
+// - 흐름: 별 하나에서 성운이 태어남 → 터치 → 사진이 제자리에서 가루로 부서지고 입자가 제각각 가운데로 모여 도는 공이 됨
+//   → 돌면서 'Sabathia WS' 글자로 펴지고 정면에서 멈춤 → 원래 Sabathia 색으로 식으며 WS 머리줄(#wsLogo) 자리에 내려앉음. 여는 도중 한 번 더 누르면 바로 WS
+// - 사용자 결정(2026-12-29): 로고에 컨택트맵 그림을 쓰지 않는다. 사진이 통째로 도는 것처럼 보이면 안 된다(회전은 공이 된 뒤에만)
 // - 사용자 결정: 튀는 움직임(바운스·흔들림·넘침) 금지, 성운 색은 오프닝에서만, 마지막 로고는 원래 색
 // - 터치하면 POST /lock(step=touch)로 등록한 기기인지 확인하고 하루 쿠키를 받는다. 데이터(/api/*)는 그 뒤에 온다. ws.js 는 window.sabPin.ok 를 기다린다
 // - 그림: 캔버스 하나에 프로그램 둘(사진 가스 한 장 + 입자 약 1만 6천 개). 위치 계산은 전부 정점 셰이더가 하고 CPU는 숫자 몇 개만 넘긴다. 느리면 해상도부터 낮춘다
@@ -73,7 +74,6 @@ async function check(){
 }
 
 /* ── 배치 + 완성된 로고 그림(입자가 도착하면 이 선명한 그림으로 바뀐다) ── */
-const {n,cells}=L;
 let W,H,G,dpr=1,IW=520,IH=555;
 function measure(){
   W=innerWidth;H=innerHeight;
@@ -86,12 +86,12 @@ function measure(){
 const GL={
 vs:`precision highp float;
 attribute vec4 aG;            // 성운: 사진 속 자리 x,y · 난수 둘
-attribute vec4 aN;            // 성운: 사진 속 색 · 로고에서 들어갈 칸 번호(0~783)
-attribute vec4 aM;            // 도착점 x,y · 묶음(0 지도, 4 글자, 5 가스, 6 별, 7 별밭) · 출발 순서
-attribute vec4 aC;            // 도착 색 · 도착 크기(지도 칸 기준)
-uniform float uT,uDpr,uIn,uW,uBurst,uFade,uSweep,uWpx,uG,uF,uSpin;
+attribute vec4 aN;            // 성운: 사진 속 색 · 예비
+attribute vec4 aM;            // 글자 속 자리 x,y(글자 가운데에서 px) · 묶음(4 글자, 5 가스, 6 별, 7 별밭) · 펴지는 순서
+attribute vec4 aC;            // 도착 색 · 예비
+uniform float uT,uDpr,uIn,uBurst,uFade,uSweep,uWpx,uWw,uG,uF,uSpin,uVel;
 uniform float uStar,uPush;
-uniform vec2 uRes,uWord; uniform vec4 uGal; uniform float uE; uniform vec3 uMap;
+uniform vec2 uRes; uniform vec4 uGal; uniform float uE; uniform vec3 uMap;
 varying vec4 vC; varying float vK,vS;
 void main(){
   float s=aG.w,s2=aG.z,s3=fract(s*131.7);
@@ -102,42 +102,39 @@ void main(){
   float b=clamp((uIn*2.35-rr*1.1-pow(s,1.6)*.62)/1.,0.,1.);b=1.-(1.-b)*(1.-b)*(1.-b);
   vec2 g=(c0+v0*flow*b)*uGal.zw;
   g+=vec2(sin(uT*.31+aG.y*21.+s*2.),cos(uT*.27+aG.x*19.+s2*2.))*uGal.z*.005;
-  float word=step(3.5,aM.z)*step(aM.z,4.5),gas=step(4.5,aM.z),dp=s3*s3;
+  float gas=step(4.5,aM.z);
   vec2 ce=uGal.xy+c0*uGal.zw,v=g-c0*uGal.zw;
-  // 1) 터치: 휘감기며 가운데로 모여 공이 된다. 안쪽부터 떠난다
-  float q=clamp(uG*1.35-min(rr,.7)*.36-s*.10,0.,1.);q=q*q*(3.-2.*q);
+  // 1) 터치: 저마다 다른 때에 떠나 흐트러지며 가운데로 모인다. 사진 모양이 남은 채 돌거나 줄어들지 않게 가는 자리는 뒤섞는다
+  float q=clamp(uG*1.5-s*.34-fract(s2*7.3)*.16,0.,1.);q=pow(q,1.7);q=q*q*(3.-2.*q);      // 천천히 끌리기 시작해 점점 빨라진다
   float z3=2.*fract(s*57.31+s2*3.)-1.,rad=uMap.z*.56*mix(.62,1.,pow(s3,.35)),rho=sqrt(max(0.,1.-z3*z3))*rad;
-  float an=atan(v.y,v.x+1e-4)+2.6*q,len=mix(length(v),rho,q);
-  vec3 P=vec3(cos(an)*len,sin(an)*len,z3*rad*q);
-  // 2) 도는 채로 로고 칸으로 펴진다
-  float f=clamp(uF*1.4-mix(aM.w,s2,max(word,gas))*.4,0.,1.);f=f*f*(3.-2.*f);
-  float ci=floor(aN.w/28.),cj=aN.w-ci*28.;
-  vec2 cellp=(vec2(cj,ci)+vec2(s,s3))/28.-.5;
-  P=mix(P,vec3(mix(aM.xy,cellp,max(word,gas))*uMap.z,0.),f);
-  float a=uSpin*q,ca=cos(a),sa=sin(a);P=vec3(P.x*ca+P.z*sa,P.y,P.z*ca-P.x*sa);
-  float tl=.38*q*(1.-uF),ct=cos(tl),st=sin(tl);P=vec3(P.x,P.y*ct-P.z*st,P.y*st+P.z*ct);
-  float dz=P.z/max(rad,1.),per=1./(1.-P.z/(uMap.z*3.4));
+  float an=atan(v.y,v.x+1e-4)+(fract(s3*17.)-.5)*3.4,
+    lag=uSpin-uVel*(.02+.13*s3*s3),ca=cos(lag),sa=sin(lag);      // 관성: 무거운 입자는 뒤늦게 따라오고, 느려지면 제자리를 따라잡는다
+  rho*=1.+min(abs(uVel),14.)*.016;
+  vec3 B=vec3(cos(an)*rho,sin(an)*rho,z3*rad);B=vec3(B.x*ca+B.z*sa,B.y,B.z*ca-B.x*sa);                 // 도는 공
+  float ct=cos(.38),st=sin(.38);B=vec3(B.x,B.y*ct-B.z*st,B.y*st+B.z*ct);
+  float dz=B.z/max(rad,1.),am=sin(3.14159*q)*uGal.z;
+  vec3 P=mix(vec3(v,0.),B,q);
+  P.xy+=v/max(rr*uGal.z,1.)*uGal.z*(.03+.10*s2)*sin(3.14159*min(uE*1.25,1.))*(1.-q)*step(.0001,uG);      // 누른 순간 바깥으로 밀렸다가 끌려온다
+  P.xy+=am*(.055*vec2(sin(aG.y*13.+uT*.9+s*3.),cos(aG.x*15.-uT*.8+s2*3.))+.05*vec2(cos(s3*6.2832),sin(s3*6.2832))*s2);
+  // 2) 도는 채로 글자로 펴진다
+  float f=clamp(uF*1.4-mix(aM.w,s2,.35)*.4,0.,1.);f=f*f*(3.-2.*f);
+  P=mix(P,vec3(aM.x*ca,aM.y,-aM.x*sa),f);
+  float per=1./(1.-P.z/(uMap.z*3.4));
   vec2 p=mix(ce,uMap.xy,q)+P.xy*per;
-  // 3) 글자
-  float k=clamp((uW-aM.w*.5)/.5,0.,1.)*word;k=k*k*(3.-2.*k);
-  vec2 d=uWord+aM.xy-p;p+=d*k+vec2(-d.y,d.x)*sin(3.14159*k)*(.05+.10*s2);
   // 끝: 입자가 조용히 풀려 나간다
   float bn=s3*6.2832;
   p+=vec2(cos(bn),sin(bn))*uBurst*(6.+uRes.y*.17*s*s2);
-  float cell=uMap.z/28.,big=pow(s2,9.),bal=q*(1.-f);
+  float big=pow(s2,9.);
   float gs=uGal.z*(.0030+.0034*s2*s2+.008*big)*1.7,ss=uMap.z*(.0105+.012*s2*s2);
-  float sz=mix(mix(gs,ss,q)*mix(1.,per,q),mix(aC.w*cell*per,uMap.z*.006,max(word,gas)),f);
-  gl_PointSize=max(1.,mix(sz,uWpx,k)*uDpr);
+  gl_PointSize=max(1.,mix(mix(gs,ss,q)*mix(1.,per,q),uWpx*per,f)*uDpr);
   gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,0.,1.);
   vec3 gc=aN.rgb*(.80+.20*sin(uT*1.1+s*70.))*mix(1.,1.3,big)*mix(fl,1.,q);
   float wv=(rr-uE*1.05)*9.;gc*=1.+1.6*exp(-wv*wv)*(1.-uE)*smoothstep(0.,.06,uE);      // 터치한 순간 빛이 한 번 퍼진다
-  gc*=mix(.66,mix(3.,.8,clamp(.5-.5*dz,0.,1.)),q);                                 // 공: 앞쪽이 밝고 뒤쪽이 어둡다
-  float sw=exp(-pow((aM.x+aM.y-uSweep)*5.5,2.))*(1.-word);
-  vec3 mc=aC.rgb*(1.+.9*sw)+sw*.35*step(.5,aC.w*3.);
-  vec3 c=mix(gc,mix(mc,gc*.5,max(word,gas)),f);
-  c*=mix(1.,1.-smoothstep(.45,1.,f),gas)*mix(1.,1.-f,word);c=mix(c,aC.rgb,k);
+  gc*=mix(mix(.66,1.5,smoothstep(0.,.3,uG)),mix(3.,.8,clamp(.5-.5*dz,0.,1.)),q);                                 // 공: 앞쪽이 밝고 뒤쪽이 어둡다
+  float sw=exp(-pow((aM.x/uWw*2.-uSweep)*4.,2.));
+  vec3 c=mix(gc,aC.rgb*(1.+.6*sw),f)*(1.-.55*sin(3.14159*f))*mix(1.,1.-smoothstep(.45,1.,f),gas);
   float out_=1.-uBurst;
-  vC=vec4(c*uFade*max(b*b*smoothstep(0.,.7,b),q)*out_*mix(1.,out_,max(f,k)),1.);vK=max(f*(1.-gas)*(1.-word),k)*out_;vS=.3*(1.-gas)*(1.-word);
+  vC=vec4(c*uFade*max(b*b*smoothstep(0.,.7,b),q)*out_*mix(1.,out_,f),1.);vK=f*(1.-gas)*out_;vS=0.;
   if(aM.z>6.5){              // 먼 별밭: 화면 전체에 깔린다
     vec2 o=aG.xy*uRes,q0=uGal.xy+c0*uGal.zw;o=q0+(o-q0)*(1.+uPush*uPush*(.12+.5*s2));
     gl_Position=vec4(o.x/uRes.x*2.-1.,1.-o.y/uRes.y*2.,0.,1.);gl_PointSize=(1.3+2.6*pow(s2,6.))*uDpr;
@@ -157,15 +154,16 @@ const vec2 C=vec2(.52,.45);
 vec3 tx(vec2 p){return texture2D(uTex,clamp(p,.002,.998)).rgb;}
 void main(){
   float b=clamp(uIn*1.7-.12,0.,1.);b=1.-(1.-b)*(1.-b)*(1.-b);if(b<.01||uBase<.004)discard;
-  // 터치하면 사진도 입자와 같이 휘감기며 줄어들고 사라진다
-  vec2 d=uv-C;float an=-2.4*uG*(1.3-length(d)),ca=cos(an),sa=sin(an);d=vec2(d.x*ca-d.y*sa,d.x*sa+d.y*ca);d/=max(b,.03)*(1.-.72*uG);float r=length(d);vec2 p=C+d;float ed=min(min(p.x,1.-p.x),min(p.y,1.-p.y));if(ed<0.)discard;
+  vec2 d=uv-C;d/=max(b,.03);float r=length(d);vec2 p=C+d;float ed=min(min(p.x,1.-p.x),min(p.y,1.-p.y));if(ed<0.)discard;
   // 흐름: 바깥으로 밀리면서 결을 따라 휘감긴다. 두 장을 엇갈려 섞어 이음매가 없다
   vec2 f=d*.085+.011*vec2(sin(p.y*19.+uT*.21+2.*sin(p.x*8.)),cos(p.x*17.-uT*.18+2.*sin(p.y*9.)));
   float a1=fract(uT*.052),a2=fract(a1+.5),w=abs(a1*2.-1.);
   vec3 c=mix(tx(p-f*(a1-.5)),tx(p-f*(a2-.5)),w);
   c=max(c-.035,0.)*1.04;c*=.62+.52*dot(c,vec3(.33));
   float x=(r-uE*1.05)*7.;c*=1.+.75*exp(-x*x)*(1.-uE)*smoothstep(0.,.06,uE);
-  c*=uBase*smoothstep(0.,.085,ed)*(1.-smoothstep(.56,.70,r))*smoothstep(.45,.98,b)*(1.-smoothstep(.12,.72,uG))*uFade;
+  c*=uBase*smoothstep(0.,.085,ed)*(1.-smoothstep(.56,.70,r))*smoothstep(.45,.98,b)*uFade;
+  // 터치하면 사진은 제자리에서 알알이 부서져 사라지고 입자가 이어받는다
+  if(uG>0.){float n=fract(sin(dot(floor(p*230.),vec2(12.9898,78.233)))*43758.5453);c*=1.-smoothstep(n*.65,n*.65+.35,uG*3.4);}
   gl_FragColor=vec4(1.-exp(-c*1.75),0.);                         // 밝은 곳도 색이 남게 눌러 준다
 }`,
 fs:`precision mediump float;varying vec4 vC;varying float vK,vS;
@@ -174,18 +172,17 @@ void main(){vec2 v=gl_PointCoord*2.-1.;float r=dot(v,v);
     l=exp(-r*650.)*1.6+exp(-r*90.)*.32+exp(-r*12.)*.09+(exp(-a*a*9000.-b*8.)+exp(-b*b*9000.-a*8.))*.34;
     gl_FragColor=vec4(vC.rgb*l*(1.-smoothstep(.5,1.,r)),0.);return;}
   float soft=exp(-r*3.2)*(1.-smoothstep(.7,1.,r)),hard=1.-smoothstep(.72,1.,r);
-  if(vS>.2)hard=mix(hard,1.-smoothstep(.86,1.,max(abs(v.x),abs(v.y))),vK);
   gl_FragColor=vec4(vC.rgb*mix(soft*1.25,hard,vK),0.);}       // 알파 0 = 아래 화면에 빛을 더하기만 한다`};
 /* 글자를 점으로 */
 function wordPoints(cnt,rnd){
-  const d=bn.getContext('2d').getImageData(0,0,bn.width,bn.height).data,P=[];const from=Math.floor((G.pd+G.m*1.16)*G.S);
-  for(let y=0;y<bn.height;y++)for(let x=from;x<bn.width;x++)if(d[(y*bn.width+x)*4+3]>130)P.push(x/G.S-G.pd,y/G.S-G.pd);
+  const d=bn.getContext('2d').getImageData(0,0,bn.width,bn.height).data,P=[];
+  for(let y=0;y<bn.height;y++)for(let x=0;x<bn.width;x++)if(d[(y*bn.width+x)*4+3]>130)P.push(x/G.S-G.pd,y/G.S-G.pd);
   const o=[];for(let i=0;i<cnt;i++){const k=Math.floor((i+rnd())/cnt*P.length/2)*2;o.push([P[k]??0,P[k+1]??0])}return o;
 }
 
 /* ── WebGL: 위치 계산은 전부 GPU가 한다. CPU는 숫자 스무 개만 넘긴다 ── */
-let gl,U={},V={},N=0,bufs,pr,gas,quad,loc=[];const NW=2600,NG=7500,NS=280;
-const uni=['uT','uDpr','uIn','uW','uBurst','uFade','uSweep','uWpx','uRes','uWord','uGal','uMap','uE','uStar','uPush','uG','uF','uSpin'];
+let gl,U={},V={},N=0,bufs,pr,gas,quad,loc=[];const NW=9000,NG=6500,NS=280;
+const uni=['uT','uDpr','uIn','uBurst','uFade','uSweep','uWpx','uWw','uRes','uGal','uMap','uE','uStar','uPush','uG','uF','uSpin','uVel'];
 function initGL(){
   gl=cv.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'high-performance'});if(!gl)return false;
   const sh=(t,i)=>{const o=gl.createShader(t);gl.shaderSource(o,GL[i]);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},p=gl.createProgram();
@@ -211,31 +208,25 @@ function readPhoto(){            // 사진을 한 번 읽어 밝기 누적표를
 }
 function seed(){
   let z=20261225;const rnd=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},nor=()=>(rnd()+rnd()+rnd()-1.5)*1.15;
-  const M=[],C=[],GA=[],SUB=5;
-  for(const c of cells){const k=c.on?SUB:1;
-    for(let a=0;a<k;a++)for(let b=0;b<k;b++){
-      M.push((c.j+.5+(c.on?((b+.5)/k-.5)*.86:0))/n-.5,(c.i+.5+(c.on?((a+.5)/k-.5)*.86:0))/n-.5,0,rnd());
-      C.push(...c.c.map(v=>v/255*(c.on?.92:1.6)),c.on?.184:.22)}}
-  for(const [x,y] of wordPoints(NW,rnd)){M.push(x,y,4,Math.min(1,Math.max(0,(x-G.m)/(G.bw-G.m)*.75+rnd()*.25)));C.push(...(x>G.wsX?[.96,.70,.34]:[.97,.93,.86]),0)}
-  for(let i=0;i<NG;i++){M.push(0,0,5,0);C.push(0,0,0,0)}
+  const M=[],C=[],GA=[],put=(x,y,k)=>{M.push(x-G.bw/2,y-G.m/2,k,Math.min(1,Math.max(0,x/G.bw*.75+rnd()*.25)));C.push(...(x>G.wsX?[.96,.70,.34]:[.97,.93,.86]),0)};
+  for(const [x,y] of wordPoints(NW,rnd))put(x,y,4);
+  for(const [x,y] of wordPoints(NG,rnd))put(x,y,5);
   M.push(0,0,6,0);C.push(0,0,0,0);            // 별
   for(let i=0;i<NS;i++){M.push(0,0,7,0);C.push(0,0,0,0)}
   N=M.length/4;
-  // 사진에서 N개를 뽑고, 지도는 왼쪽 위 → 오른쪽 아래 순서로 가까운 입자를 데려간다
+  // 사진에서 밝은 곳일수록 많이 뽑는다. 어느 글자로 갈지는 뒤섞여 있다
   const {d,cum,t}=photo,P=[];
   for(let i=0;i<N;i++){const v=rnd()*t;let a=0,b=cum.length-1;while(a<b){const m=a+b>>1;cum[m]<v?a=m+1:b=m}
     const px=a%IW,py=a/IW|0,r=d[a*4]/255,g=d[a*4+1]/255,bl=d[a*4+2]/255,mx=Math.max(r,g,bl,.01),br=.09+.27*mx,sat=1.45,l=(r+g+bl)/3;
     P.push([(px+rnd())/IW-.5,(py+rnd())/IH-.5,...[r,g,bl].map(c=>Math.max(0,l+(c-l)*sat)/mx*br)])}
-  const mapN=N-NW-NG-1-NS,ord=[...Array(mapN).keys()].sort((a,b)=>M[a*4]+M[a*4+1]-M[b*4]-M[b*4+1]),near=P.splice(0,mapN).sort((a,b)=>a[0]+a[1]-b[0]-b[1]),src=Array(N);
-  ord.forEach((o,i)=>src[o]=near[i]);for(let i=mapN;i<N;i++)src[i]=P[i-mapN];
-  const NN=[],on=cells.filter(c=>c.on);src.forEach(s=>{const c=on[Math.floor(rnd()*on.length)];GA.push(s[0],s[1],rnd(),rnd());NN.push(s[2],s[3],s[4],c.i*n+c.j)});
+  const NN=[];P.forEach(s=>{GA.push(s[0],s[1],rnd(),rnd());NN.push(s[2],s[3],s[4],0)});
   for(let i=N-NS;i<N;i++){GA[i*4]=rnd();GA[i*4+1]=rnd()}
   [GA,M,C,NN].forEach((d,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW)});
 }
 function size(){dpr=Math.min(dpr,devicePixelRatio||1);cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr);gl.viewport(0,0,cv.width,cv.height)}
 
 /* ── 상태 ── */
-const S={in:0,g:0,f:0,spin:0,e:0,w:0,base:0,star:0,push:0,burst:0,fade:1,sweep:-1.6,mx:0,my:0,ms:0};
+const S={in:0,g:0,f:0,spin:0,vel:0,e:0,base:0,star:0,push:0,burst:0,fade:1,sweep:-1.6,mx:0,my:0,ms:0};
 let T=0;
 function draw(){
   if(!gl)return;gl.clear(gl.COLOR_BUFFER_BIT);if(S.burst>=1||S.fade<=0)return;
@@ -249,13 +240,13 @@ function draw(){
   gl.useProgram(pr);loc.forEach((l,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,bufs[i]);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0)});
   gl.uniform1f(U.uT,T);gl.uniform1f(U.uDpr,dpr);gl.uniform2f(U.uRes,W,H);
   gl.uniform4f(U.uGal,G.gx,G.gy,G.nw,G.nh);
-  gl.uniform3f(U.uMap,S.mx,S.my,S.ms);gl.uniform2f(U.uWord,G.bx,G.by);gl.uniform1f(U.uWpx,Math.max(1.5,G.fs*.042));
-  for(const [u,k] of [['uIn','in'],['uW','w'],['uBurst','burst'],['uFade','fade'],['uSweep','sweep'],['uStar','star'],['uPush','push'],['uG','g'],['uF','f'],['uSpin','spin'],['uE','e']])gl.uniform1f(U[u],S[k]);
+  gl.uniform3f(U.uMap,S.mx,S.my,S.ms);gl.uniform1f(U.uWpx,Math.max(1.6,G.fs*.036));gl.uniform1f(U.uWw,G.bw);
+  for(const [u,k] of [['uIn','in'],['uBurst','burst'],['uFade','fade'],['uSweep','sweep'],['uStar','star'],['uPush','push'],['uG','g'],['uF','f'],['uSpin','spin'],['uVel','vel'],['uE','e']])gl.uniform1f(U[u],S[k]);
   gl.drawArrays(gl.POINTS,0,N);
 }
 const bz=(a,b,c,d)=>t=>{if(t<=0)return 0;if(t>=1)return 1;let l=0,h=1,u=t;for(let i=0;i<14;i++){const x=3*(1-u)*(1-u)*u*a+3*(1-u)*u*u*c+u*u*u;x<t?l=u:h=u;u=(l+h)/2}return 3*(1-u)*(1-u)*u*b+3*(1-u)*u*u*d+u*u*u};
 const ICE=bz(.16,.84,.24,1),SNAP=bz(.7,0,.16,1),SOFT=bz(.4,0,.3,1),FLOW=bz(.5,0,.12,1),LIN=t=>t;
-let tw=[],raf=0,last=0,slow=0;
+let tw=[],raf=0,last=0,slow=0,spin0=0;
 const to=(k,v,ms,e=ICE,dl=0)=>{tw=tw.filter(t=>t.k!==k);tw.push({k,v,ms:still?1:ms,e,at:performance.now()+(still?0:dl),a:null})};
 function tick(t){
   raf=requestAnimationFrame(tick);
@@ -263,6 +254,7 @@ function tick(t){
   slow=dt>21&&dt<200?slow+1:Math.max(0,slow-.5);          // 느려지면 해상도부터 낮춘다
   if(slow>5&&dpr>1.25&&gl){dpr=Math.max(1.25,dpr*.82);size();slow=0}
   tw=tw.filter(w=>{if(t<w.at)return true;if(w.a===null)w.a=S[w.k];const u=Math.min(1,(t-w.at)/w.ms);S[w.k]=w.a+(w.v-w.a)*w.e(u);return u<1});
+  const dv=dt>0?(S.spin-spin0)/dt*1000:0;spin0=S.spin;S.vel+=(dv-S.vel)*Math.min(1,dt/60);      // 도는 빠르기(rad/s)
   draw();
 }
 const run=()=>{if(!raf&&!over){last=0;raf=requestAnimationFrame(tick)}},stop=()=>{cancelAnimationFrame(raf);raf=0};
@@ -279,26 +271,26 @@ function intro(){
   setTimeout(()=>me===id&&lock.classList.add('in'),still?0:700);
 }
 
-/* ── 2막: 입자가 가운데로 모여 돌다가 로고로 펴진다 ── */
-const TURN=Math.PI*4;                                // 두 바퀴. 마지막 반 바퀴에서 로고가 다 펴지고 정면에서 멈춘다
+/* ── 2막: 입자가 가운데로 모여 돌다가 글자로 펴진다 ── */
+const TURN=Math.PI*6;                                // 세 바퀴. 모이는 순간 가장 빠르고 서서히 힘이 빠지며, 글자가 정면에서 멈춘다
 async function touch(){
   if(busy||over||!started)return;
-  busy=true;const me=++id,t0=performance.now();tw=[];let end=false,waited=false;
+  busy=true;const me=++id,t0=performance.now();tw=[];let end=false;
   try{navigator.vibrate&&navigator.vibrate(8)}catch{}
   if(sound&&au.src){try{au.currentTime=0}catch{}au.play().catch(()=>{})}
   lock.classList.remove('in');
   const skipped=new Promise(r=>{skip=()=>{if(performance.now()-t0>350){skip.done=true;r()}}});    // 두 번 톡톡 누른 것은 건너뛰기로 치지 않는다
   const ask=check().then(v=>{end=true;return v});
   to('in',1,500);to('base',BASE,200);S.e=0;to('e',1,1300,bz(.2,.3,.5,1));
-  to('g',1,1500,bz(.5,0,.35,1));to('spin',TURN,2750,bz(.42,0,.18,1));
+  to('g',1,1500,bz(.4,0,.6,1));to('spin',TURN,3000,bz(.36,0,.14,1),250);
   to('star',.8,700,SOFT);setTimeout(()=>me===id&&to('star',0,900,SOFT),still?0:750);
-  to('f',1,1350,SOFT,1200);
-  await Promise.race([wait(2480),Promise.all([skipped,ask])]);
+  to('f',1,1500,SOFT,1350);
+  await Promise.race([wait(2950),Promise.all([skipped,ask])]);
   if(!end)await Promise.race([ask,real(250)]);
-  while(!end&&me===id){                            // 답이 늦으면 다 모인 로고 위로 빛이 천천히 지나간다
-    waited=true;msg.textContent='확인하는 중';lock.classList.add('in');S.sweep=-1.6;to('sweep',1.6,1400,LIN);await Promise.race([ask,real(1700)])}
+  while(!end&&me===id){                            // 답이 늦으면 다 모인 글자 위로 빛이 천천히 지나간다
+    msg.textContent='확인하는 중';lock.classList.add('in');S.sweep=-1.6;to('sweep',1.6,1400,LIN);await Promise.race([ask,real(1700)])}
   const v=await ask;if(me!==id)return;
-  if(v.ok)return open(waited);
+  if(v.ok)return open();
   if(v.gone){location.replace('/lock?next='+encodeURIComponent(here()));return}
   // 연결이 안 되면 다시 성운으로 풀린다
   msg.textContent='연결을 확인해 주세요';lock.classList.add('in');
@@ -306,28 +298,23 @@ async function touch(){
   await wait(1950);if(me===id)busy=false;
 }
 
-/* ── 3막: 빛 → 작아지며 글자 → 원래 색으로 식으며 머리줄로 ── */
+/* ── 3막: 글자가 또렷해지고 → 원래 색으로 식으며 머리줄로 ── */
 let fin=null;
 const cool=(ms,dl=0)=>{bf.animate([{maskPosition:'100% 0',webkitMaskPosition:'100% 0'},{maskPosition:'0% 0',webkitMaskPosition:'0% 0'}],{duration:ms,delay:dl,easing:'cubic-bezier(.4,0,.4,1)',fill:'both'});
   bn.animate([{opacity:1},{opacity:0}],{duration:1,delay:dl+ms,fill:'both'})};
-async function open(waited){
+async function open(){
   const me=id;opening=true;lock.classList.add('out');lock.classList.remove('in');
   fin=()=>{fin=null;id++;tw=[];lock.style.pointerEvents='none';lock.animate([{opacity:1},{opacity:0}],{duration:200,easing:'linear',fill:'forwards'}).finished.then(done,done)};
   if(!gl||still)return fin();
   const at=(x,y,s)=>`translate(${x-G.pd*s}px,${y-G.pd*s}px) scale(${s})`,A=at(G.bx,G.by,1);
   if(skip.done)return fin();
-  if(!waited){S.sweep=-1.6;to('sweep',1.6,900,LIN)}
-  await wait(260);if(me!==id)return;
   to('push',1,1900,bz(.45,0,.75,.8));
-  to('mx',G.bx+G.m/2,1150,FLOW);to('ms',G.m,1150,FLOW);   // 높이는 그대로, 왼쪽으로 한 번에
-  to('w',1,1550,bz(.4,0,.25,1),260);
-  await wait(1640);if(me!==id)return;
   br.animate([{opacity:0,transform:A},{opacity:1,transform:A}],{duration:320,easing:'linear',fill:'forwards'});
   to('burst',1,1150,bz(.35,0,.35,1),120);            // 글자가 선명해진 자리에서 입자가 먼저 풀리고
   cool(1150,260);
-  await wait(520);if(me!==id)return;                 // 그다음 로고가 떠난다
+  await wait(620);if(me!==id)return;                 // 그다음 로고가 떠난다
   const slot=document.getElementById('wsLogo'),r=slot&&slot.getBoundingClientRect(),k=L.HEAD/G.m,B=r&&r.width?at(r.left+G.pd,r.top+G.pd,k):A;
-  br.animate(B===A?[{opacity:1,transform:A},{opacity:0,transform:A}]:[{opacity:1,transform:A},{opacity:1,transform:B}],{duration:1050,easing:'cubic-bezier(.5,0,.12,1)',fill:'forwards'});
+  br.animate(B===A?[{opacity:1,transform:A},{opacity:0,transform:A}]:[{opacity:1,transform:A},{opacity:1,transform:B}],{duration:1050,easing:'cubic-bezier(.62,0,.1,1)',fill:'forwards'});
   // 가운데는 밝은 카드라 흰 로고가 묻힌다: 로고가 머리줄에 거의 닿은 뒤에 밤하늘을 걷는다
   sky.animate([{opacity:1},{opacity:0}],{duration:800,delay:480,easing:'cubic-bezier(.4,0,.4,1)',fill:'both'});
   await wait(1330);if(me!==id)return;fin=null;done();
