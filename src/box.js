@@ -48,11 +48,11 @@ export async function boxApi(req, env) {
       // 빈 시간을 계산할 그날 일정(gcal_events, 매일 아침 채워짐). 읽기만 한다
       env.DB.prepare('SELECT start, "end" AS "end", title, location, kind FROM gcal_events WHERE date = ? ORDER BY start').bind(date),
     ]);
-    return json({ date, items: placed.results || [], events: ev.results || [], ready: !!(env.GCAL_URL && env.GCAL_SECRET) });
+    return json({ date, items: placed.results || [], events: ev.results || [], ready: !!((env.GCAL_URL || env.GCAL_SCRIPT_URL) && env.GCAL_SECRET) });
   }
   if (req.method !== 'POST') return json({ error: 'GET 또는 POST' }, 405);
 
-  const url2 = (env.GCAL_URL || '').trim(), secret = (env.GCAL_SECRET || '').trim();
+  const url2 = (env.GCAL_URL || env.GCAL_SCRIPT_URL || '').trim(), secret = (env.GCAL_SECRET || '').trim();
   if (!url2 || !secret) return json({ error: '캘린더 연결(GCAL_URL·GCAL_SECRET)이 아직 없습니다' }, 503);
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url2)) return json({ error: 'GCAL_URL은 Apps Script 웹 앱 주소(…/exec)여야 합니다' }, 500);
 
