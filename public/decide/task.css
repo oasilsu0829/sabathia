@@ -12,48 +12,55 @@
 #w-task .lk{min-height:44px;padding:0 8px;color:var(--mut);font-weight:700}
 #w-task .up{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mut)}#w-task .up input::placeholder{color:var(--edge)}#w-task .up span{margin-right:8px}#w-task .up input{width:64px;text-align:center;font:italic 900 26px/1 var(--shout)}
 @media (hover:hover){#w-task .b.q:hover,#w-task .tk-box:hover{background:var(--line)}}
-/* 흐르는 라벨: 다른 화면을 보는 동안은 멈춘다 */
-#w-task .tape{height:74px;overflow:hidden;border-bottom:2px solid var(--edge);background:var(--black)}
+/* 흐르는 라벨: 장식이라 색 없이 얇게. 다른 화면을 보는 동안은 멈춘다 */
+#w-task .tape{height:44px;overflow:hidden;border-bottom:2px solid var(--edge)}
 #w-task .tape div{display:flex;width:max-content;height:100%;animation:tape var(--d,40s) linear infinite}
 #w-task .tape p{display:flex;height:100%;flex:none}
-#w-task .tape span{display:flex;align-items:center;gap:.4em;padding:0 34px;color:var(--mut);font:400 30px/1 var(--ko);letter-spacing:-.01em;white-space:nowrap}
-#w-task .tape .l{padding:0 44px 0 36px;background:var(--c);color:#000;font-size:40px;clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+#w-task .tape span{display:flex;align-items:center;gap:.5em;padding:0 22px;color:var(--line);font:400 19px/1 var(--ko);white-space:nowrap}
+#w-task .tape .l{color:var(--mut)}
 #w-task .tape em{font:italic 900 1.15em/1 var(--shout)}
 @keyframes tape{to{transform:translateX(-50%)}}
 #w-task:not(.cur) .tape div{animation-play-state:paused}
-/* 학원별 숙제: 넓은 화면은 두 줄로 */
-#w-task .ac{border-bottom:2px solid var(--edge)}
-#w-task .ac-h{display:flex;align-items:flex-end;gap:14px;height:96px;padding:0 var(--pad) 14px;overflow:hidden}
-#w-task .ac-h h3{display:flex;align-items:center;gap:12px;color:var(--white);font:400 38px/1 var(--ko);letter-spacing:-.02em;white-space:nowrap}
-#w-task .ac-h h3 .k{color:var(--c);width:26px;height:26px}
-#w-task .ac-h strong{margin:0 0 -14px auto;color:var(--c);font:italic 900 104px/.78 var(--shout);letter-spacing:-.04em}
+
+/* 1. 지금 할 것 하나. 화면에서 가장 크고, 빨강은 급할 때 여기에만 채운다 */
+#w-task .now{display:grid;grid-template-columns:300px minmax(0,1fr);border-bottom:2px solid var(--edge)}
+#w-task .now>strong{display:flex;align-items:center;padding:0 34px 0 var(--pad);background:var(--pan);color:var(--white);font:italic 900 132px/1 var(--shout);letter-spacing:-.045em;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 34px) 100%,0 100%)}
+#w-task .now.hot>strong{background:var(--red);color:#000}
+#w-task .now>div{padding:28px var(--pad) 26px 22px}
+#w-task .now p{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--mut)}#w-task .now p .k{color:var(--c)}
+#w-task .now h2{margin:8px 0 10px;color:var(--white);font:400 46px/1.12 var(--ko);letter-spacing:-.02em}
+#w-task .now form{margin-top:20px}
+/* 2. 학원, 3. 숙제 줄. 칸 너비와 줄 높이가 모두 같아 옆 칸과 줄이 맞는다 */
+#w-task .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0}
+#w-task .ac{padding:0 var(--pad) 22px;border-right:2px solid var(--edge)}#w-task .ac:last-child{border-right:0}
+#w-task .ac h3{display:flex;align-items:center;gap:9px;height:66px;padding-top:12px;color:var(--white);font:400 23px/1 var(--ko);letter-spacing:-.01em}#w-task .ac h3 .k{color:var(--c)}
 #w-task .tk{border-top:1px solid var(--rule)}
-#w-task .tk-r{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;min-height:72px;padding:10px var(--pad);list-style:none}
-#w-task summary.tk-r{cursor:pointer}#w-task summary::-webkit-details-marker{display:none}
-@media (hover:hover){#w-task summary.tk-r:hover{background:var(--pan)}}
-#w-task .dd{color:var(--white);font:italic 900 38px/1 var(--shout);letter-spacing:-.02em;white-space:nowrap}
-#w-task .tk.hot .dd{align-self:stretch;display:flex;align-items:center;margin:-10px 0 -10px calc(var(--pad)*-1);padding-left:var(--pad);background:var(--red);color:#000;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-#w-task .tk b{display:block;color:var(--white);font-size:18px;line-height:1.35;letter-spacing:-.02em}
-#w-task .nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}#w-task .nm b{flex:1;min-width:0}#w-task .nm em{font-style:normal;font-size:15px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-#w-task .pg{flex-basis:100%;display:block;height:4px;margin-top:8px;background:var(--edge)}#w-task .pg i{display:block;height:100%;background:var(--c)}
-#w-task .tk form,#w-task .tk .ab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#w-task .tk[open]{background:var(--pan)}
-#w-task .tk form{padding:10px var(--pad) 16px calc(var(--pad) + 98px)}
-#w-task .ab{width:100%}
-#w-task .row{display:grid;grid-template-columns:1fr 1fr 74px 74px;gap:14px;width:100%;margin-bottom:8px}
-#w-task .err{width:100%;color:#ff8a82;font-size:14px}#w-task .err:empty{display:none}
-#w-task .tk.fin b{color:var(--mut);text-decoration:line-through}#w-task .tk.fin .dd{color:var(--line)}
-#w-task .old>summary{list-style:none;padding:20px var(--pad);color:var(--mut);cursor:pointer}
+#w-task .tk-r{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;gap:12px;align-items:center;height:56px;list-style:none;cursor:pointer}
+#w-task summary::-webkit-details-marker{display:none}
+#w-task .tk b{color:var(--txt);font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#w-task .tk[open] b{color:var(--white);white-space:normal}#w-task .tk[open] .tk-r{height:auto;min-height:56px}
+#w-task .tk em{font-style:normal;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+#w-task .dd{text-align:right;color:var(--mut);font:italic 900 24px/1 var(--shout);letter-spacing:-.01em;white-space:nowrap}
+#w-task .dd.hot{color:var(--red)}
+@media (hover:hover){#w-task .tk-r:hover b{color:var(--white)}}
+#w-task form,#w-task .ab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#w-task .tk form{padding:6px 0 18px}#w-task .ab{width:100%}
+#w-task .row{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;width:100%;margin-bottom:8px}
+#w-task .tk .up{margin:4px 0 0;flex-basis:100%}#w-task .now .up{margin-left:14px}
+#w-task .err{order:9;width:100%;color:#ff8a82;font-size:14px}#w-task .err:empty{display:none}
+#w-task .tk.fin b{color:var(--mut);text-decoration:line-through}
+#w-task .old{padding:0 var(--pad);border-top:2px solid var(--edge)}#w-task .old>summary{list-style:none;padding:18px 0;color:var(--mut);cursor:pointer}
 #w-task .none{padding:26px var(--pad);color:var(--mut)}
-#w-task .cols{display:flex}#w-task .col{flex:1;min-width:0}#w-task .col+.col{border-left:2px solid var(--edge)}
+#w-task .now,#w-task .tk{transition:opacity .3s}
+#w-task .did form{visibility:hidden}#w-task .did h2,#w-task .did b{color:var(--mut);text-decoration:line-through}
+#w-task .now.did>strong{background:var(--pan);color:var(--white);font:400 72px/1 var(--ko)}#w-task .did .dd{color:var(--mut);font:400 17px/1 var(--ko)}
 .tk-msg{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 18px;background:var(--white);color:#000;font-weight:700;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);padding-inline:28px}
 .tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:900;text-decoration:underline;text-underline-offset:4px}
-@media (max-width:999px){#w-task .cols{display:block}#w-task .col+.col{border-left:0}}
+@media (max-width:999px){#w-task .cols{display:block}#w-task .ac{padding-bottom:8px;border-right:0;border-bottom:2px solid var(--edge)}}
 @media (max-width:640px){
-#w-task .tape{height:58px}#w-task .tape span{font-size:23px;padding:0 24px}#w-task .tape .l{font-size:31px;padding:0 34px 0 28px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-#w-task .ac-h{height:82px}#w-task .ac-h h3{font-size:32px}#w-task .ac-h strong{font-size:88px}
-#w-task .tk-r{grid-template-columns:72px minmax(0,1fr);gap:12px}#w-task .dd{font-size:33px}
-#w-task .tk form{padding-left:var(--pad)}#w-task .row{grid-template-columns:1fr 1fr}#w-task .up{margin:4px 0 0;flex-basis:100%}
+#w-task .tape{height:36px}#w-task .tape span{font-size:16px;padding:0 16px}
+#w-task .now{display:block}#w-task .now>strong{width:max-content;height:92px;padding-right:44px;font-size:88px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+#w-task .now>div{padding:18px var(--pad) 22px}#w-task .now h2{font-size:33px}#w-task .now.did>strong{font-size:46px}
+#w-task .now .up{margin:4px 0 0;flex-basis:100%}
 }
-#w-task .err{order:9}
 #pips .bd{padding:0 9px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}

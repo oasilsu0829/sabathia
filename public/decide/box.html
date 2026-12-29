@@ -46,7 +46,8 @@ h2 small{margin-left:auto;font:500 14px/1 var(--text);letter-spacing:0;color:var
 .v-box{-webkit-user-select:none;user-select:none;min-height:calc(100vh - 128px)}
 
 /* 웨이브 */
-.lane{position:relative;height:104px;border-block:2px solid var(--edge);overflow:hidden}
+.lane{position:relative;height:104px;border-bottom:2px solid var(--edge);overflow:hidden}
+#more{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);font:italic 900 22px/1 var(--shout);color:var(--mut)}
 .lane .hint{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);color:var(--mut);opacity:0;transition:opacity .3s}
 .lane.empty .hint{opacity:1}
 .ice{position:absolute;left:0;top:16px;height:68px;padding:10px 24px 10px 22px;touch-action:none;display:flex;flex-direction:column;justify-content:space-between;cursor:grab;will-change:transform;z-index:2;background:var(--c);color:#000;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
@@ -61,13 +62,13 @@ h2 small{margin-left:auto;font:500 14px/1 var(--text);letter-spacing:0;color:var
 body.dragging{cursor:grabbing}
 
 /* 하루 */
-.day{display:grid;grid-template-columns:108px minmax(0,1fr);padding-bottom:24px}
-.day h2,.empty-day{grid-column:1/-1}
+.day{padding-top:8px;display:grid;grid-template-columns:108px minmax(0,1fr);padding-bottom:24px}
+.empty-day{grid-column:1/-1}
 .empty-day{padding:16px var(--pad);color:var(--mut)}
 .t{padding:13px 0 0 var(--pad);color:var(--txt);font:italic 900 30px/1 var(--shout);letter-spacing:-.01em;border-top:1px solid var(--rule)}
-.ev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:58px;padding:12px var(--pad) 12px 0;border-top:1px solid var(--rule)}
+.ev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:58px;padding:12px var(--pad) 12px 16px;border-top:1px solid var(--rule)}
 .ev b{color:var(--white);font-size:17px;line-height:1.35}.ev>span{margin-left:auto;font-size:14px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.day h2+.t,.day h2+.t+*,.t:has(+.slot){border-top:0}
+.day>.t:first-child,.day>.t:first-child+*,.t:has(+.slot){border-top:0}
 .slot{position:relative;display:flex;flex-direction:column;gap:8px;min-height:var(--h);margin:5px var(--pad) 5px 0;padding:14px 16px;background:var(--pan);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));transition:background .2s}
 .slot.hot{background:var(--edge)}
 .slot.grow{overflow:hidden;transition:height .45s var(--ice)}
@@ -116,13 +117,12 @@ body.dragging{cursor:grabbing}
 <div class="bar0"><nav class="dtabs" id="dtabs" aria-label="날짜"></nav></div>
 <main class="app">
   <div class="v-box">
-    <h2>웨이브<small id="more"></small></h2>
-    <div class="lane" id="lane"><span class="hint">웨이브에 남은 숙제가 없어요</span></div>
+    <div class="lane" id="lane"><span class="hint">놓을 숙제가 없어요</span><small id="more"></small></div>
     <section class="day" id="day"></section>
     </div>
 </main>
 <p class="msg" id="msg" role="status"></p>
 <div class="scrim" id="scrim"></div>
-<script type="module" src="/decide/box.js?v=4"></script>
+<script type="module" src="/decide/box.js?v=5"></script>
 </body>
 </html>

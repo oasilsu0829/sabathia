@@ -4,7 +4,7 @@
 // 블록을 눌러 적는 완료 표시는 /api/tasks 로 바로 저장한다. 학원별 숙제 목록과 범위 답은 WS의 Task 화면(task.js)에 따로 있다(2026-12-29 사용자 결정).
 // 모션(스프링·끌기·펼치기)은 승인된 시안(ws-glass/ice-wave-mock.html) 그대로.
 import { freeSlots, placedTimes, diff, hm, toMin, cutPoints, isStudy } from './boxing.js?v=2';
-import { toBlock, isLate, lecturesOf, dueLabel, subj } from './tasks.js?v=2';
+import { portion, toBlock, isLate, lecturesOf, dueLabel, subj } from './tasks.js?v=2';
 
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* 웨이브에 뜨는 것: 열린 숙제의 오늘 분량(/api/tasks → tasks.js). 날짜를 바꿀 때마다 새로 만든다 */
@@ -18,7 +18,9 @@ const short=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>22?t.
 const mins=(a,b)=>{const[h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);return h2*60+m2-h1*60-m1};
 const dur=m=>m>=60?`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`:`${m}분`;
 const KEY=d=>'ws-box-place:'+d,CKEY=d=>'ws-box-cuts:'+d;let place={};
-const save=()=>{try{localStorage.setItem(KEY(DATE),JSON.stringify(place))}catch{}};
+// 이 기기 저장. localStorage가 막힌 곳에서도 창이 열려 있는 동안은 기억한다
+const mem={},put=(k,v)=>{mem[k]=JSON.stringify(v);try{localStorage.setItem(k,mem[k])}catch{}},get=k=>{let s=mem[k];try{s=localStorage.getItem(k)??s}catch{}try{return JSON.parse(s||'null')}catch{return null}};
+const save=()=>put(KEY(DATE),place);
 let sent={};   // 캘린더에 이미 넘어간 것(서버 box_place): id -> {start,end}
 
 /* ── 스프링: 임계 감쇠에 가깝게(튕기지 않고 미끄러지며 멈춤) ── */
@@ -30,13 +32,13 @@ function step(s,dt){const c=2*Math.sqrt(s.k)*s.z,n=Math.max(1,Math.ceil(dt/.004)
 const lane=$('#lane'),day=$('#day');
 function blockEl(b,small){const d=document.createElement('div');d.className='ice '+subj(b.sub);d.dataset.id=b.id;
   d.innerHTML=`<div class="nm">${esc(small?b.sh:b.name)}</div><div class="mt">${dur(b.est)}${b.fin||b.left==null?'':` <b class="${b.hot?'hot':''}">${b.left<=0?'오늘 마감':'D-'+b.left}</b>`}</div>`;d.classList.toggle('fin',!!b.fin);return d}
-const W=b=>Math.round(Math.max(124,Math.min(230,80+b.est*1.35)));
+const W=()=>innerWidth<=640?150:190;   // 모두 같은 너비
 let cutOpen='';   // '나누기'를 눌러 시각을 고르는 중인 칸
 function slotHtml(s,m,ins,used){const p=cutPoints([toMin(s.t),toMin(s.e)]),j=CUTS.includes(s.t)&&SLOTS.some(([,b])=>hm(b)===s.t),on=cutOpen===s.t;
   return `<div class="cap"><span>${used>m?dur(used-m)+' 넘침':used===m?'꽉 참':dur(m-used)}</span>${j?`<button type="button" class="cutb" data-join="${s.t}">위와 합치기</button>`:''}${p.length?`<button type="button" class="cutb" data-co="${s.t}" aria-expanded="${on}">나누기</button>`:''}</div>${on?`<div class="cuts">${p.map(t=>`<button type="button" data-cut="${t}" aria-label="${t}에서 나누기">${t}</button>`).join('')}</div>`:''}`}
 let built=false;
 function renderDay(jel){
-  if(!built){built=true;day.innerHTML=`<h2>${lab(DATE)}</h2>`+(SLOTS.length?'':'<p class="empty-day">비는 시간이 없어요.</p>');
+  if(!built){built=true;day.innerHTML=(SLOTS.length?'':'<p class="empty-day">비는 시간이 없어요.</p>');
     for(const s of DAY){const t=document.createElement('div');t.className='t';t.textContent=s.t;day.appendChild(t);
       if(s.k==='ev'){const e=document.createElement('div');e.className='ev lgl';e.innerHTML=`<b>${esc(s.lec.length?'인강':s.n)}</b><span>~${s.e}</span>${s.lec.length?`<div class="lecs">${s.lec.map(n=>`<button type="button" data-lec="${esc(n)}" aria-pressed="${HEARD.has(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;day.appendChild(e);continue}
       const m=mins(s.t,s.e),el=document.createElement('div');el.className='slot';el.dataset.slot=s.t;el.style.setProperty('--h',Math.max(76,m*.62)+'px');day.appendChild(el)}
@@ -83,13 +85,15 @@ async function confirmAll(){const cf=document.getElementById('cf'),items=pending
 const L=new Map();          // id -> {el, sx:spring, sc:spring(stretch)}
 let raf=0;
 function layoutLane(enter){
-  const ids=BOOKS.filter(b=>!place[b.id]&&!b.fin);let x=14;const gap=10;
+  const ids=BOOKS.filter(b=>!place[b.id]&&!b.fin);const pad=innerWidth<=640?18:26;let x=pad;const gap=10;
   for(const b of ids){let o=L.get(b.id);
     if(!o){const el=blockEl(b,true);el.style.width=W(b)+'px';lane.appendChild(el);o={el,b,sx:spring({x:lane.clientWidth+40+x*.6,k:240,z:1}),st:spring({x:0,k:300,z:.9})};el.style.transform=`translate3d(${o.sx.x}px,0,0)`;L.set(b.id,o)}
+    if(o.b!==b){o.b=b;const n=blockEl(b,true);o.el.innerHTML=n.innerHTML}   // 날짜가 바뀌면 분량·남은 날도 바뀐다
     o.sx.to=x;o.el.classList.toggle('wait',x+W(b)>lane.clientWidth-12);x+=W(b)+gap}   // 줄에 다 들어가지 않는 얼음은 안 보이게 기다린다(가장자리에 잘려 겹쳐 보이지 않게)
-  for(const [id,o] of L)if(place[id]){o.el.remove();L.delete(id)}
+  // 웨이브에 없는 것은 모두 치운다. 놓은 것은 바로, 끝낸 것·이날 분량이 없는 것은 흐려지며. 남겨 두면 다음 블록과 겹친다(2026-12-29 버그)
+  const live=new Set(ids.map(b=>b.id));for(const [id,o] of L)if(!live.has(id)){L.delete(id);if(place[id])o.el.remove();else{o.el.style.pointerEvents='none';o.el.style.opacity=0;setTimeout(()=>o.el.remove(),still?0:300)}}
   lane.classList.toggle('empty',!ids.length);
-  const out=[...L.values()].filter(o=>o.sx.to+W(o.b)>lane.clientWidth-12).length,mo=document.getElementById('more');mo.textContent=out?`${out}개 더 기다리는 중`:'';mo.classList.toggle('on',!!out);
+  const out=[...L.values()].filter(o=>o.sx.to+W(o.b)>lane.clientWidth-12).length,mo=document.getElementById('more');mo.textContent=out?'+'+out:'';mo.classList.toggle('on',!!out);
   if(enter){let i=0;for(const o of L.values()){o.delay=i++*90}}
   run();
 }
@@ -186,7 +190,7 @@ day.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b|
   if(b.dataset.cut){cutOpen='';CUTS=[...new Set([...CUTS,b.dataset.cut])].sort();return recut()}
   if(b.dataset.join){const at=b.dataset.join,i=SLOTS.findIndex(([a])=>hm(a)===at);if(i>0)for(const id in place)if(place[id]===at)place[id]=hm(SLOTS[i-1][0]);CUTS=CUTS.filter(c=>c!==at);save();return recut()}
   if(b.dataset.lec!=null){const n=b.dataset.lec,on=!HEARD.has(n);b.setAttribute('aria-pressed',String(on));const j=await send({op:'lecture',date:DATE,title:n,on});if(j.ok)on?HEARD.add(n):HEARD.delete(n);else{b.setAttribute('aria-pressed',String(!on));msg(j.error)}}});
-function recut(){try{localStorage.setItem(CKEY(DATE),JSON.stringify(CUTS))}catch{}plan();built=false;day.innerHTML='';renderDay();layoutLane()}
+function recut(){put(CKEY(DATE),CUTS);plan();built=false;day.innerHTML='';renderDay();layoutLane()}
 
 const msgEl=$('#msg');
 function msg(t,href){msgEl.textContent='';if(!t)return;msgEl.append(t);if(href){const a=document.createElement('a');a.href=href;a.textContent=' WS 열기';msgEl.append(a)}}
@@ -198,6 +202,11 @@ let first=true,seq=0,EVS=[],NOWM=null;
 function plan(){SLOTS=freeSlots(EVS,{now:NOWM,cuts:CUTS});
   DAY=[...EVS.filter(e=>toMin(e.start)!=null&&!isStudy(e.title)).map(e=>({t:e.start,e:e.end||e.start,k:'ev',n:short(e.title),lec:lecturesOf(e.title)})),...SLOTS.map(([a,b])=>({t:hm(a),e:hm(b),k:'slot'}))]
     .sort((a,b)=>a.t.localeCompare(b.t)||(a.k==='ev'?-1:1))}
+// 다른 날에 놓아 두고 아직 Confirm하지 않은 숙제도 서버(plan_n·planned)와 같게 센다: 같은 숙제가 이틀에 또 나오지 않게
+function elsewhere(t,date){const now=KHM.format(new Date());
+  for(const d of DATES){if(d===date)continue;const at=(get(KEY(d))||{})[t.id];if(!at||(d===TODAY&&at<now))continue;
+    if(t.from_n==null)t={...t,planned:true};else if(d<date){const p=portion(t,d);if(p&&p.to)t={...t,plan_n:Math.max(t.plan_n||0,p.to)}}}
+  return t}
 async function loadDay(date){const my=++seq;
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.d===date));
   let j,k;
@@ -207,19 +216,20 @@ async function loadDay(date){const my=++seq;
   if(my!==seq)return;
   msg('');DATE=date;ready=!!j.ready;
   sent={};const its=j.items||[];for(const it of its)sent[it.book]={start:it.start,end:it.end};
-  TASKS=k.items||[];HEARD=new Set(k.lectures||[]);
+  TASKS=(k.items||[]).map(t=>elsewhere(t,date));HEARD=new Set(k.lectures||[]);
   // 캘린더에 이미 넘어간 블록은 넘어간 이름과 길이 그대로 둔다(분량이 바뀌어도 다시 보내지 않게)
   BOOKS=TASKS.filter(t=>t.status==='open'&&!isLate(t,TODAY)&&!sent[t.id]).map(t=>toBlock(t,date)).filter(Boolean);
   for(const it of its){const t=TASKS.find(x=>x.id===it.book),b=t&&toBlock(t,date),est=toMin(it.end)-toMin(it.start);
     BOOKS.push({...(b||{id:it.book,sub:'',now:it.title,num:false,done:0,total:1,unit:'개',due:'',src:'',task:t||null,sh:it.title}),name:it.title,est,fin:!!t&&t.status==='done'})}
+  BOOKS.sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.id.localeCompare(b.id));   // 마감 순서
   // WS가 넣은 일정이 캘린더에서 다시 읽혀 오면 빈 시간을 막지 않게 뺀다
   const mine=new Set(its.map(it=>it.start+'|'+it.title));EVS=(j.events||[]).filter(e=>!mine.has(e.start+'|'+e.title));
-  CUTS=null;try{const c=JSON.parse(localStorage.getItem(CKEY(date))||'null');if(Array.isArray(c))CUTS=c}catch{}
+  const c0=get(CKEY(date));CUTS=Array.isArray(c0)?c0:null;
   // 이 기기에서 나눈 적이 없으면 캘린더에 넘어간 시작 시각에서 나눈다(다른 기기에서 나눠 넣은 블록이 옮겨진 것으로 보이지 않게)
   if(!CUTS){const ends=new Set(its.map(it=>it.end));CUTS=its.map(it=>it.start).filter(t=>!ends.has(t))}
   NOWM=date===TODAY?toMin(KHM.format(new Date())):null;plan();
   const keys=new Set(SLOTS.map(([a])=>hm(a)));
-  let local=null;try{local=JSON.parse(localStorage.getItem(KEY(date))||'null')}catch{}
+  const local=get(KEY(date));
   place={};
   if(local)for(const [id,t] of Object.entries(local)){if(keys.has(t)&&BOOKS.some(b=>b.id===id))place[id]=t}
   for(const [id,v] of Object.entries(sent)){if(place[id]||(local&&id in local))continue;const m=toMin(v.start),sl=SLOTS.find(([a,b])=>m>=a&&m<b);if(sl)place[id]=hm(sl[0])}

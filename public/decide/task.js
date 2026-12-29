@@ -11,7 +11,6 @@ const ERR = '<p class="err" role="alert"></p>';
 
 export function mountTask({ el, nowMs, onNeed }) {
   let TASKS = [], today = KST.format(nowMs()), seq = 0, tapeKey = '', undoT;
-  const wide = matchMedia('(min-width:1000px)');
   el.innerHTML = '<div class="tape" aria-hidden="true"><div></div></div><div class="list"><p class="none">숙제를 불러오는 중</p></div>';
   const tapeEl = el.querySelector('.tape div'), list = el.querySelector('.list'), sum = document.getElementById('tkSum');
   const msgEl = document.createElement('p'); msgEl.className = 'tk-msg'; msgEl.setAttribute('role', 'status'); document.getElementById('stage').append(msgEl);
@@ -26,18 +25,22 @@ export function mountTask({ el, nowMs, onNeed }) {
     } catch { return { ok: false, error: '인터넷 연결을 확인해 주세요' }; }
   }
 
-  // 한 줄 = 남은 날 + 이름 + 범위. 나머지(입력·버튼)는 누르면 열린다(2026-12-29 사용자 의견: 정보가 너무 많다)
-  function taskHtml(t) {
-    const id = esc(t.id), num = t.from_n != null, ask = t.status === 'ask', late = isLate(t, today), fin = t.status === 'done';
-    const done = num ? Math.max(0, (t.done_n || 0) - t.from_n + 1) : 0, tot = num ? t.to_n - t.from_n + 1 : 0;
-    const name = ask ? dueLabel(t.assigned) + ' 수업' : nameOf(t), side = fin ? '' : ask ? '<em>숙제 있었나요?</em>' : late ? '<em>끝냈나요?</em>' : num ? `<em>${t.from_n}–${t.to_n}</em>` : '';
-    const upto = num && !fin ? '<div class="up"><input name="n" inputmode="numeric" placeholder="00" aria-label="몇 번까지 했는지" autocomplete="off"><span>번까지</span><button class="b q">저장</button></div>' : '';
-    const acts = ask ? `${rowHtml()}<div class="ab"><button class="b">저장</button><button type="button" class="b q" data-k="none">없었다</button><button type="button" class="lk" data-k="more">한 줄 더</button></div>`
-      : fin ? '<div class="ab"><button type="button" class="b q" data-k="reopen">되돌리기</button></div>'
-        : `<div class="ab"><button type="button" class="b" data-k="done">끝냈다</button>${late ? '<button type="button" class="b q" data-k="zero">아직</button>' : ''}${upto}</div>`;
-    return `<details class="tk${fin ? ' fin' : !ask && daysTo(today, t.due) <= 1 ? ' hot' : ''}" data-t="${id}"><summary class="tk-r"><span class="dd">${fin ? '' : dday(t)}</span><span class="nm"><b>${esc(name)}</b>${side}${done && !fin ? `<span class="pg"><i style="width:${Math.round(done / tot * 100)}%"></i></span>` : ''}</span></summary><form data-id="${id}">${acts}${ERR}</form></details>`;
+  // 위계 셋(2026-12-29 사용자 의견 '어디에 시선을 둬야 할지 모르겠다'): 지금 할 것 하나(크게) → 학원 이름 → 숙제 줄.
+  // 줄은 모두 같은 틀(이름 | 범위 | 남은 날)이고 마감 순서. 입력과 버튼은 누르면 열린다
+  function actsHtml(t) {
+    const num = t.from_n != null, late = isLate(t, today);
+    if (t.status === 'ask') return `${rowHtml()}<div class="ab"><button class="b">저장</button><button type="button" class="b q" data-k="none">없었다</button><button type="button" class="lk" data-k="more">한 줄 더</button></div>`;
+    if (t.status === 'done') return '<div class="ab"><button type="button" class="b q" data-k="reopen">되돌리기</button></div>';
+    return `<div class="ab"><button type="button" class="b" data-k="done">끝냈다</button>${late ? '<button type="button" class="b q" data-k="zero">아직</button>' : ''}${num ? '<div class="up"><input name="n" inputmode="numeric" placeholder="00" aria-label="몇 번까지 했는지" autocomplete="off"><span>번까지</span><button class="b q">저장</button></div>' : ''}</div>`;
   }
-  const acHtml = (g) => `<section class="ac ${subj(g.subject)}"><div class="ac-h"><h3><i class="k"></i>${esc(g.name)}</h3><strong aria-label="남은 숙제 ${g.left}개">${g.left}</strong></div>${g.items.map(taskHtml).join('')}</section>`;
+  const rangeOf = (t) => (t.from_n == null || t.status === 'ask' ? '' : `${Math.min(t.to_n, Math.max(t.from_n, (t.done_n || 0) + 1))}–${t.to_n}번`);   // 남은 번호만
+  const formHtml = (t) => `<form data-id="${esc(t.id)}">${actsHtml(t)}${ERR}</form>`;
+  function taskHtml(t) {
+    const ask = t.status === 'ask', fin = t.status === 'done';
+    return `<details class="tk${fin ? ' fin' : ''}" data-t="${esc(t.id)}"><summary class="tk-r"><b>${esc(ask ? `${t.academy} ${dueLabel(t.assigned)}` : nameOf(t))}</b><em>${fin ? '' : rangeOf(t)}</em><span class="dd${!ask && !fin && daysTo(today, t.due) <= 1 ? ' hot' : ''}">${ask ? '?' : fin ? '' : dday(t)}</span></summary>${formHtml(t)}</details>`;
+  }
+  const headHtml = (t) => `<section class="now ${subj(t.subject)}${daysTo(today, t.due) <= 1 ? ' hot' : ''}"><strong>${dday(t)}</strong><div><p><i class="k"></i>${esc(t.academy)}</p><h2>${esc(nameOf(t))}</h2><p>${[rangeOf(t), isLate(t, today) ? '마감이 지났어요' : dueLabel(t.due) + '까지'].filter(Boolean).join(' · ')}</p>${formHtml(t)}</div></section>`;
+  const acHtml = (name, cls, items) => `<section class="ac ${cls}"><h3>${cls ? '<i class="k"></i>' : ''}${esc(name)}</h3>${items.map(taskHtml).join('')}</section>`;
 
   function draw() {
     const need = TASKS.filter((t) => t.status === 'ask' || isLate(t, today)).length, left = TASKS.filter((t) => t.status !== 'done').length;
@@ -45,11 +48,14 @@ export function mountTask({ el, nowMs, onNeed }) {
     const keep = new Map([...list.querySelectorAll('form')].map((f) => [f.dataset.id, [...f.querySelectorAll('input')].map((i) => i.value)]));
     const open = new Set([...list.querySelectorAll('details[open]')].map((d) => d.dataset.t));
     const act = document.activeElement, af = list.contains(act) && act.closest('form'), ai = af && act.tagName === 'INPUT' ? [af.dataset.id, [...af.querySelectorAll('input')].indexOf(act)] : null;
-    // 넓은 화면은 두 줄: 짧은 쪽에 다음 학원을 놓는다
-    const cols = wide.matches ? [[], []] : [[]], h = cols.map(() => 0), all = byAcademy(TASKS, today), fin = TASKS.filter((t) => t.status === 'done');
-    const gs = all.map((g) => ({ ...g, items: g.items.filter((t) => t.status !== 'done') })).filter((g) => g.items.length);
-    for (const g of gs) { const i = h.indexOf(Math.min(...h)); cols[i].push(acHtml(g)); h[i] += 1.3 + g.items.length; }
-    list.innerHTML = `<datalist id="bks">${[...new Set(TASKS.map((t) => t.book).filter(Boolean))].map((b) => `<option value="${esc(b)}">`).join('')}</datalist>` + (gs.length ? `<div class="cols">${cols.map((c) => `<div class="col">${c.join('')}</div>`).join('')}</div>` : '<p class="none">남은 숙제가 없어요.</p>') + (fin.length ? `<details class="old" data-t="old"><summary>끝낸 숙제 ${fin.length}</summary>${fin.map(taskHtml).join('')}</details>` : '');
+    const byDue = (a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id);
+    const live = TASKS.filter((t) => t.status === 'open').sort(byDue), asks = TASKS.filter((t) => t.status === 'ask').sort(byDue), fin = TASKS.filter((t) => t.status === 'done');
+    const first = live[0], rest = new Map();
+    for (const t of live.slice(1)) rest.set(t.academy, [...(rest.get(t.academy) || []), t]);   // 마감 순서라 학원도 가까운 마감 순으로 놓인다
+    list.innerHTML = `<datalist id="bks">${[...new Set(TASKS.map((t) => t.book).filter(Boolean))].map((b) => `<option value="${esc(b)}">`).join('')}</datalist>`
+      + (first ? headHtml(first) : asks.length ? '' : '<p class="none">남은 숙제가 없어요.</p>')
+      + `<div class="cols">${[...rest].map(([n, l]) => acHtml(n, subj(l[0].subject), l)).join('')}${asks.length ? acHtml('숙제 있었나요?', '', asks) : ''}</div>`
+      + (fin.length ? `<details class="old" data-t="old"><summary>끝낸 숙제 ${fin.length}</summary>${fin.map(taskHtml).join('')}</details>` : '');
     for (const f of list.querySelectorAll('form')) {
       const v = keep.get(f.dataset.id); if (!v) continue;
       while (f.querySelector('.row') && f.querySelectorAll('input').length < v.length) f.querySelector('.ab').insertAdjacentHTML('beforebegin', rowHtml());
@@ -57,7 +63,7 @@ export function mountTask({ el, nowMs, onNeed }) {
     }
     for (const d of list.querySelectorAll('details')) if (open.has(d.dataset.t)) d.open = true;
     sum.textContent = left ? `${left}개 남음` : '';
-    onNeed(need); tape(gs);
+    onNeed(need); tape(byAcademy(TASKS.filter((t) => t.status === 'open'), today));
   }
   // 한 벌이 화면보다 짧으면 되풀이해 채우고, 똑같은 두 벌을 이어 끊김 없이 돈다. 초당 50px
   function tape(g) {
@@ -87,13 +93,16 @@ export function mountTask({ el, nowMs, onNeed }) {
     undoT = setTimeout(() => msg(''), 8000);
   }
   async function answer(f, body) {
-    if (f.dataset.busy) return; f.dataset.busy = 1;
+    if (f.dataset.busy) return; f.dataset.busy = 1; const id = f.dataset.id;
     const er = f.querySelector('.err'); er.textContent = '';
     const j = await send({ id: f.dataset.id, ...body }); delete f.dataset.busy;
     if (!j.ok) { er.textContent = j.error; return; }
     f.querySelectorAll('input').forEach((i) => { i.value = ''; });
+    // 끝낸 것이 줄이 그어진 채 잠깐 보인 뒤 다음 숙제로 바뀐다(바로 바뀌면 안 눌린 것처럼 보이고, 두 번 누르면 다음 숙제까지 끝난다)
+    const box = f.closest('.now,.tk');
+    if (body.op === 'done' && box) { box.classList.add('did'); const n = box.querySelector('strong,.dd'); if (n) n.textContent = '완료'; await new Promise((ok) => setTimeout(ok, 900)); }
     await load();
-    if (body.op === 'none' || body.op === 'done') msg(body.op === 'none' ? '숙제 없음으로 저장했어요.' : '끝낸 숙제로 저장했어요.', f.dataset.id);
+    if (body.op === 'none' || body.op === 'done') msg(body.op === 'none' ? '숙제 없음으로 저장했어요.' : '끝낸 숙제로 저장했어요.', id);
   }
   list.addEventListener('submit', (e) => {
     e.preventDefault(); const f = e.target;
