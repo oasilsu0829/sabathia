@@ -1,19 +1,14 @@
 // Daily-boxing(2026-12-29): 문제집을 얼음 블록으로, 그날 빈 시간에 끌어다 놓고 Confirm하면 구글 캘린더(Daily-boxing)로 넘긴다.
 // 빈 시간은 /api/box?date= 의 그날 일정(gcal_events)으로 계산한다(boxing.js). 놓기만 한 것은 이 기기에만(localStorage),
 // Confirm하면 /api/box 로 보내고, 넘어간 것은 서버(box_place)에 남아 다른 기기에서도 보인다.
+// 숙제 답(숙제 확인 카드)과 완료 표시는 /api/tasks 로 바로 저장한다.
 // 모션(스프링·끌기·펼치기)은 승인된 시안(ws-glass/ice-wave-mock.html) 그대로.
-import { freeSlots, placedTimes, diff, hm, toMin } from './boxing.js?v=1';
+import { freeSlots, placedTimes, diff, hm, toMin, cutPoints, isStudy } from './boxing.js?v=2';
+import { toBlock, isLate, lecturesOf, dueLabel } from './tasks.js?v=1';
 
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-/* 문제집(구체적 할 일 대신 책 단위). est = 오늘 분량에 드는 시간(분) */
-const BOOKS=[
- {id:'gamja',f:'#121316',name:'대수 감자 베이직',sh:'감자 베이직',sub:'수학',c:'--math',now:'지수함수 1~60, 로그함수 1~48',done:42,total:108,unit:'문항',est:90,due:'1/4(월) 본수업 전',src:'백인대장 숙제 (12/27 브리핑)'},
- {id:'suryeok',f:'#121316',name:'대수 수력충전',sh:'수력충전',sub:'수학',c:'--math',now:'지수·로그 단원 복습',done:3,total:12,unit:'단원',est:60,due:'방학 중 1회독',src:'겨울방학 공부계획서'},
- {id:'core',f:'#121316',name:'미적분Ⅰ Core',sh:'미적Ⅰ Core',sub:'수학',c:'--math',now:'1/4 특강 전 예습',done:0,total:12,unit:'회',est:45,due:'1/4(월) 특강',src:'캘린더: 백인대장 수학 특강'},
- {id:'vall',f:'#121316',name:'V올인원 베이직',sh:'V올인원',sub:'영어',c:'--eng',now:'오늘 강의 복습 문제',done:4,total:20,unit:'강',est:60,due:'1/10(토) 완강',src:'캘린더: 인강'},
- {id:'chem',f:'#121316',name:'화학 개념 예습',sh:'화학 개념',sub:'화학',c:'--chem',now:'1/5 개념반 전 1회독',done:1,total:4,unit:'단원',est:45,due:'1/5(화) 개념반',src:'캘린더: 인강 설명'},
- {id:'gang',f:'#121316',name:'강기분 독서',sh:'강기분 독서',sub:'국어',c:'--kor',now:'하루 1지문 (1/11부터)',done:0,total:21,unit:'지문',est:30,due:'1/11 시작',src:'겨울방학 공부계획서'}];
-/* 12/30(수) 일정 → 빈 시간 */
+/* 웨이브에 뜨는 것: 열린 숙제의 오늘 분량(/api/tasks → tasks.js). 날짜를 바꿀 때마다 새로 만든다 */
+let BOOKS=[],TASKS=[],HEARD=new Set(),CUTS=[];
 let DAY=[],SLOTS=[],DATE='',ready=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KSTD=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}),kd=ms=>KSTD.format(new Date(ms));
@@ -22,7 +17,7 @@ const WD='일월화수목금토',lab=d=>{const x=new Date(d+'T00:00:00Z');return
 const short=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>22?t.slice(0,21)+'…':t};
 const mins=(a,b)=>{const[h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);return h2*60+m2-h1*60-m1};
 const dur=m=>m>=60?`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`:`${m}분`;
-const KEY=d=>'ws-box-place:'+d;let place={};
+const KEY=d=>'ws-box-place:'+d,CKEY=d=>'ws-box-cuts:'+d;let place={};
 const save=()=>{try{localStorage.setItem(KEY(DATE),JSON.stringify(place))}catch{}};
 let sent={};   // 캘린더에 이미 넘어간 것(서버 box_place): id -> {start,end}
 
@@ -34,14 +29,17 @@ function step(s,dt){const c=2*Math.sqrt(s.k)*s.z,n=Math.max(1,Math.ceil(dt/.004)
 /* ── 그리기 ── */
 const lane=$('#lane'),day=$('#day');
 function blockEl(b,small){const d=document.createElement('div');d.className='ice';d.dataset.id=b.id;d.style.setProperty('--c',`var(${b.c})`);d.style.setProperty('--f',b.f);
-  d.innerHTML=`<div class="nm">${small?b.sh:b.name}</div><div class="mt">${b.sub} · ${dur(b.est)}</div>${small?'':'<span class="tag">캘린더</span>'}`;return d}
+  d.innerHTML=`<div class="nm">${esc(small?b.sh:b.name)}</div><div class="mt">${esc(b.sub)} · ${dur(b.est)}${b.fin?' · 끝냄':b.left==null?'':` · <b class="${b.hot?'hot':''}">${b.left<=0?'오늘 마감':b.left+'일 남음'}</b>`}</div>${small?'':'<span class="tag">캘린더</span>'}`;d.classList.toggle('fin',!!b.fin);return d}
 const W=b=>Math.round(Math.max(124,Math.min(230,80+b.est*1.35)));
-function slotHtml(s,m,ins,used){return `<div class="cap"><span>${s.t}~${s.e}<em> · ${dur(m)}</em></span><span class="left">${used?(m-used>=0?`${dur(m-used)} 남음`:`${dur(used-m)} 넘침`):'비어 있음'}</span></div>`}
+function slotHtml(s,m,ins,used){return `<div class="cap"><span>${s.t}~${s.e}<em> · ${dur(m)}</em></span><span class="left">${used?(m-used>=0?`${dur(m-used)} 남음`:`${dur(used-m)} 넘침`):'비어 있음'}</span></div>${cutHtml(s)}`}
+/* 이어진 시간은 승찬이 고른 자리에서만 나눈다 */
+function cutHtml(s){const p=cutPoints([toMin(s.t),toMin(s.e)]),j=CUTS.includes(s.t);if(!p.length&&!j)return '';
+  return `<div class="cuts">${p.length?'<span>나누기</span>':''}${p.map(t=>`<button type="button" data-cut="${t}" aria-label="${t}에서 나누기">${t}</button>`).join('')}${j?`<button type="button" class="j" data-join="${s.t}">위와 합치기</button>`:''}</div>`}
 let built=false;
 function renderDay(jel){
-  if(!built){built=true;day.innerHTML=`<h2>${lab(DATE)} · 빈 시간에 끌어다 놓기</h2>`+(SLOTS.length?'':'<p class="empty-day">이날은 30분 넘게 비는 시간이 없어요.</p>');
+  if(!built){built=true;day.innerHTML=`<h2>${lab(DATE)} · 빈 시간에 끌어다 놓기</h2>`+(SLOTS.length?'':'<p class="empty-day">이날은 1시간 넘게 비는 시간이 없어요.</p>');
     for(const s of DAY){const t=document.createElement('div');t.className='t';t.textContent=s.t;day.appendChild(t);
-      if(s.k==='ev'){const e=document.createElement('div');e.className='ev lgl';e.innerHTML=`<b>${esc(s.n)}</b><span>${s.t}~${s.e}</span>`;day.appendChild(e);continue}
+      if(s.k==='ev'){const e=document.createElement('div');e.className='ev lgl';e.innerHTML=`<b>${esc(s.lec.length?'인강':s.n)}</b><span>${s.t}~${s.e}</span>${s.lec.length?`<div class="lecs">${s.lec.map(n=>`<button type="button" data-lec="${esc(n)}" aria-pressed="${HEARD.has(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;day.appendChild(e);continue}
       const m=mins(s.t,s.e),el=document.createElement('div');el.className='slot';el.dataset.slot=s.t;el.style.setProperty('--h',Math.max(76,m*.62)+'px');day.appendChild(el)}
     const cf=document.createElement('div');cf.className='cf idle';cf.id='cf';cf.innerHTML='<span class="st"></span><button type="button"><i></i><span>Confirm</span></button>';day.appendChild(cf);
     cf.querySelector('button').addEventListener('click',confirmAll)}
@@ -66,7 +64,7 @@ function syncSent(){const t=times();for(const el of day.querySelectorAll('.slot 
   const cf=document.getElementById('cf');if(!cf)return;const p=pending(),btn=cf.querySelector('button'),st=cf.querySelector('.st');
   if(cf.dataset.busy)return;
   const add=p.filter(x=>x.op==='put').length,out=p.length-add;
-  st.textContent=p.length?[add&&`${add}권 캘린더에 넣기`,out&&`${out}권 캘린더에서 빼기`].filter(Boolean).join(' · ')+(ready?'':' (캘린더 연결 전)'):(Object.keys(sent).length?'캘린더와 같아요':'');
+  st.textContent=p.length?[add&&`${add}개 캘린더에 넣기`,out&&`${out}개 캘린더에서 빼기`].filter(Boolean).join(' · ')+(ready?'':' (캘린더 연결 전)'):(Object.keys(sent).length?'캘린더와 같아요':'');
   btn.disabled=false;btn.lastChild.textContent='Confirm';cf.classList.toggle('idle',!p.length)}
 async function confirmAll(){const cf=document.getElementById('cf'),items=pending();if(!items.length||cf.dataset.busy)return;
   cf.dataset.busy=1;const btn=cf.querySelector('button'),st=cf.querySelector('.st');btn.disabled=true;btn.lastChild.textContent='보내는 중';msg('');
@@ -78,21 +76,21 @@ async function confirmAll(){const cf=document.getElementById('cf'),items=pending
   if(ok){for(const id of j.done||[]){if(t[id])sent[id]=t[id];else delete sent[id]}
     const fresh=[...day.querySelectorAll('.slot .ice')].filter(el=>same(sent[el.dataset.id],t[el.dataset.id])&&!el.classList.contains('sent'));
     fresh.forEach((el,i)=>setTimeout(()=>el.classList.add('sent'),still?0:i*80));
-    btn.lastChild.textContent='보냄';st.textContent=`${(j.done||[]).length}권 캘린더에 반영`;
-    if((j.skipped||[]).length)msg(`${j.skipped.length}권은 캘린더가 받지 않았어요. 다시 눌러 주세요`);}
+    btn.lastChild.textContent='보냄';st.textContent=`${(j.done||[]).length}개 캘린더에 반영`;
+    if((j.skipped||[]).length)msg(`${j.skipped.length}개는 캘린더가 받지 않았어요. 다시 눌러 주세요`);}
   else{btn.disabled=false;btn.lastChild.textContent='다시';st.textContent='넘기지 못했어요';msg(j.error||'캘린더에 넣지 못했어요')}
   setTimeout(()=>{delete cf.dataset.busy;syncSent()},ok?1400:2600)}
 /* 웨이브 줄의 자리(x) */
 const L=new Map();          // id -> {el, sx:spring, sc:spring(stretch)}
 let raf=0;
 function layoutLane(enter){
-  const ids=BOOKS.filter(b=>!place[b.id]);let x=14;const gap=10;
+  const ids=BOOKS.filter(b=>!place[b.id]&&!b.fin);let x=14;const gap=10;
   for(const b of ids){let o=L.get(b.id);
     if(!o){const el=blockEl(b,true);el.style.width=W(b)+'px';lane.appendChild(el);o={el,b,sx:spring({x:lane.clientWidth+40+x*.6,k:240,z:1}),st:spring({x:0,k:300,z:.9})};el.style.transform=`translate3d(${o.sx.x}px,0,0)`;L.set(b.id,o)}
     o.sx.to=x;o.el.classList.toggle('wait',x+W(b)>lane.clientWidth-12);x+=W(b)+gap}   // 줄에 다 들어가지 않는 얼음은 안 보이게 기다린다(가장자리에 잘려 겹쳐 보이지 않게)
   for(const [id,o] of L)if(place[id]){o.el.remove();L.delete(id)}
   lane.classList.toggle('empty',!ids.length);
-  const out=[...L.values()].filter(o=>o.sx.to+W(o.b)>lane.clientWidth-12).length,mo=document.getElementById('more');mo.textContent=out?`${out}권 더 기다리는 중`:'';mo.classList.toggle('on',!!out);
+  const out=[...L.values()].filter(o=>o.sx.to+W(o.b)>lane.clientWidth-12).length,mo=document.getElementById('more');mo.textContent=out?`${out}개 더 기다리는 중`:'';mo.classList.toggle('on',!!out);
   if(enter){let i=0;for(const o of L.values()){o.delay=i++*90}}
   run();
 }
@@ -157,11 +155,14 @@ let openId=null;const scrim=$('#scrim');
 function expand(src,b){openId=b.id;const r=src.getBoundingClientRect();
   const c=document.createElement('div');c.className='card';c.style.setProperty('--c',`var(${b.c})`);c.style.setProperty('--f',b.f);c.style.setProperty('--p',Math.round(b.done/b.total*100)+'%');
   const w=Math.min(innerWidth-28,440);const left=(innerWidth-w)/2;
-  c.innerHTML=`<div class="in"><div class="sub">${b.sub} · 문제집</div><h3>${b.name}</h3><p class="now">오늘: ${b.now}</p>
-    <div class="bar"><b></b></div><div class="pr"><span>${b.done} / ${b.total}${b.unit}</span><span>${Math.round(b.done/b.total*100)}%</span></div>
-    <div class="facts"><div><small>오늘 분량</small><b>${dur(b.est)}</b></div><div><small>언제까지</small><b>${b.due}</b></div></div>
-    <p class="src">출처: ${b.src}</p>
-    <div class="acts">${place[b.id]?'<button class="q" data-a="back">웨이브로 돌려놓기</button>':''}<button data-a="close">닫기</button></div></div>`;
+  const pc=Math.round(b.done/b.total*100),live=b.task&&b.task.status==='open';
+  c.innerHTML=`<div class="in"><div class="sub">${esc(b.sub)} · 숙제</div><h3>${esc(b.sh)}</h3><p class="now">${b.fin?'끝냈어요':'오늘: '+esc(b.now)}</p>
+    ${b.num?`<div class="bar"><b></b></div><div class="pr"><span>${b.done} / ${b.total}${b.unit}</span><span>${pc}%</span></div>`:''}
+    <div class="facts"><div><small>블록 길이</small><b>${dur(b.est)}</b></div><div><small>언제까지</small><b>${b.due?dueLabel(b.due):'없음'}</b></div></div>
+    ${b.src?`<p class="src">출처: ${esc(b.src)}</p>`:''}
+    ${live&&b.num?`<form class="upto"><label for="uptoN">여기까지 했다</label><input id="uptoN" inputmode="numeric" pattern="[0-9]*" placeholder="${b.task.from_n}~${b.task.to_n}" autocomplete="off"><button>저장</button></form>`:''}
+    <p class="err" role="alert"></p>
+    <div class="acts">${live?'<button data-a="done">끝냈다</button>':''}${b.fin&&b.task?'<button class="q" data-a="reopen">되돌리기</button>':''}${place[b.id]&&!b.fin?'<button class="q" data-a="back">웨이브로</button>':''}<button class="q" data-a="close">닫기</button></div></div>`;
   c.style.left=left+'px';c.style.width=w+'px';document.body.appendChild(c);
   const h=c.offsetHeight,top=Math.max(18,(innerHeight-h)/2);c.style.top=top+'px';
   // 처음 자리(얼음)에서 시작
@@ -173,8 +174,36 @@ function expand(src,b){openId=b.id;const r=src.getBoundingClientRect();
   const close=()=>{if(c._closing)return;c._closing=true;c.classList.remove('open');scrim.classList.remove('on');
     const r2=src.isConnected?src.getBoundingClientRect():r;S.x.to=r2.left-left;S.y.to=r2.top-top;S.sx.to=r2.width/w;S.sy.to=r2.height/h;S.x.k=S.y.k=420;
     c._close=()=>{src.classList.remove('ghost');c.remove();openId=null};cancelAnimationFrame(c._raf);lt=0;c._raf=requestAnimationFrame(go)};
-  c.addEventListener('click',e=>{const a=e.target.closest('button');if(!a)return;if(a.dataset.a==='back'){delete place[b.id];save();close();setTimeout(()=>{renderDay();layoutLane()},420)}else close()});
+  const act=async body=>{if(c._busy)return;c._busy=1;const er=c.querySelector('.err');er.textContent='';const j=await send(body);c._busy=0;if(!j.ok){er.textContent=j.error;return}close();setTimeout(()=>loadDay(DATE),440)};
+  const uf=c.querySelector('.upto');if(uf)uf.addEventListener('submit',e=>{e.preventDefault();const v=uf.querySelector('input').value.trim();if(!v){c.querySelector('.err').textContent='몇 번까지 했는지 넣어 주세요';return}act({op:'upto',id:b.id,n:v})});
+  c.addEventListener('click',e=>{const a=e.target.closest('button');if(!a||a.closest('form'))return;if(a.dataset.a==='done'||a.dataset.a==='reopen')return act({op:a.dataset.a,id:b.id});if(a.dataset.a==='back'){delete place[b.id];save();close();setTimeout(()=>{renderDay();layoutLane()},420)}else close()});
   scrim.onclick=close;addEventListener('keydown',function k(e){if(e.key==='Escape'){close();removeEventListener('keydown',k)}})}
+
+/* ── 숙제 확인: 범위를 모르는 수업과, 마감이 지났는데 끝냈는지 모르는 숙제. 물을 것이 없으면 안 보인다 ── */
+async function send(body){try{const r=await fetch('/api/tasks',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)return j;return{ok:false,error:r.status===401?'잠겨 있어요. WS를 다시 연 뒤 눌러 주세요':j.error||'저장하지 못했어요'}}
+  catch{return{ok:false,error:'인터넷 연결을 확인해 주세요'}}}
+const asks=$('#asks');
+const rowHtml=()=>`<div class="row"><input name="book" placeholder="교재" aria-label="교재" list="bks" autocomplete="off"><input name="title" placeholder="단원·내용" aria-label="단원이나 내용" autocomplete="off"><input name="from" placeholder="시작" aria-label="시작 번호" inputmode="numeric" autocomplete="off"><input name="to" placeholder="끝" aria-label="끝 번호" inputmode="numeric" autocomplete="off"></div>`;
+function renderAsks(){const list=TASKS.filter(t=>t.status==='ask'||isLate(t,TODAY));asks.hidden=!list.length;if(!list.length){asks.innerHTML='';return}
+  const books=[...new Set(TASKS.map(t=>t.book).filter(Boolean))];
+  asks.innerHTML=`<h2>숙제 확인 · ${list.length}</h2><datalist id="bks">${books.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>`+list.map(t=>t.status==='ask'
+    ?`<form class="ask" data-id="${esc(t.id)}"><p><b>${dueLabel(t.assigned)} ${esc(t.academy)}</b>${esc(t.note||'숙제가 있었나요?')}</p>${rowHtml()}<div class="ab"><button type="button" class="q" data-k="more">한 줄 더</button><button type="button" class="q" data-k="none">숙제 없음</button><button>저장</button></div><p class="err" role="alert"></p></form>`
+    :`<form class="ask late" data-id="${esc(t.id)}"><p><b>${esc([t.book,t.title].filter(Boolean).join(' '))}${t.from_n!=null?` ${t.from_n}~${t.to_n}번`:''}</b>${dueLabel(t.due)} 마감이 지났어요. 끝냈나요?</p><div class="ab">${t.from_n!=null?`<input name="n" inputmode="numeric" placeholder="몇 번까지" aria-label="몇 번까지 했는지" autocomplete="off"><button>여기까지</button>`:''}<button type="button" class="q" data-k="zero">아직</button><button type="button" data-k="done">끝냈다</button></div><p class="err" role="alert"></p></form>`).join('')}
+async function answer(f,body){if(f.dataset.busy)return;f.dataset.busy=1;const er=f.querySelector('.err');er.textContent='';const j=await send({id:f.dataset.id,...body});delete f.dataset.busy;if(!j.ok){er.textContent=j.error;return}
+  await loadDay(DATE);if(body.op==='none'||body.op==='done')undo(f.dataset.id,body.op==='none'?'숙제 없음으로 저장했어요.':'끝낸 숙제로 저장했어요.')}
+function undo(id,t){msg(t);const b=document.createElement('button');b.type='button';b.className='undo';b.textContent='되돌리기';b.onclick=async()=>{const j=await send({op:'reopen',id});if(j.ok)loadDay(DATE);else msg(j.error)};msgEl.append(' ',b)}
+asks.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.classList.contains('late')){const n=f.elements.n.value.trim();if(!n){f.querySelector('.err').textContent='몇 번까지 했는지 넣어 주세요';return}return answer(f,{op:'upto',n})}
+  answer(f,{op:'fill',items:[...f.querySelectorAll('.row')].map(r=>Object.fromEntries([...r.querySelectorAll('input')].map(i=>[i.name,i.value.trim()])))})});
+asks.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const f=b.closest('form'),k=b.dataset.k;
+  if(k==='more'){f.querySelector('.ab').insertAdjacentHTML('beforebegin',rowHtml());return}
+  answer(f,k==='zero'?{op:'upto',n:0}:{op:k})});
+/* 빈 시간 나누기·합치기, 인강 들음 */
+day.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||drag||openId)return;
+  if(b.dataset.cut){CUTS=[...new Set([...CUTS,b.dataset.cut])].sort();return recut()}
+  if(b.dataset.join){const at=b.dataset.join,i=SLOTS.findIndex(([a])=>hm(a)===at);if(i>0)for(const id in place)if(place[id]===at)place[id]=hm(SLOTS[i-1][0]);CUTS=CUTS.filter(c=>c!==at);save();return recut()}
+  if(b.dataset.lec!=null){const n=b.dataset.lec,on=!HEARD.has(n);b.setAttribute('aria-pressed',String(on));const j=await send({op:'lecture',date:DATE,title:n,on});if(j.ok)on?HEARD.add(n):HEARD.delete(n);else{b.setAttribute('aria-pressed',String(!on));msg(j.error)}}});
+function recut(){try{localStorage.setItem(CKEY(DATE),JSON.stringify(CUTS))}catch{}plan();built=false;day.innerHTML='';renderDay();layoutLane();window.boxGlass&&window.boxGlass()}
 
 /* 다음 웨이브(내일 문제집)까지 */
 const nx=$('#nx');const tickNx=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.round((m-n)/60000);nx.textContent=`다음 웨이브 ${Math.floor(s/60)}시간 ${s%60}분 뒤`};tickNx();setInterval(tickNx,30000);
@@ -184,22 +213,30 @@ const TODAY=kd(Date.now()),DATES=[0,1,2].map(i=>kd(Date.parse(TODAY+'T12:00:00+0
 const tabs=$('#dtabs');
 tabs.innerHTML=DATES.map((d,i)=>`<button type="button" data-d="${d}">${['오늘','내일','모레'][i]} <span>${lab(d)}</span></button>`).join('');
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.d!==DATE&&!drag&&!openId)loadDay(b.dataset.d)});
-let first=true,seq=0;
+let first=true,seq=0,EVS=[],NOWM=null;
+function plan(){SLOTS=freeSlots(EVS,{now:NOWM,cuts:CUTS});
+  DAY=[...EVS.filter(e=>toMin(e.start)!=null&&!isStudy(e.title)).map(e=>({t:e.start,e:e.end||e.start,k:'ev',n:short(e.title),lec:lecturesOf(e.title)})),...SLOTS.map(([a,b])=>({t:hm(a),e:hm(b),k:'slot'}))]
+    .sort((a,b)=>a.t.localeCompare(b.t)||(a.k==='ev'?-1:1))}
 async function loadDay(date){const my=++seq;
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.d===date));
-  let j;
-  try{const r=await fetch('/api/box?date='+date,{cache:'no-store',credentials:'same-origin'});
+  let j,k;
+  try{const[r,q]=await Promise.all(['/api/box','/api/tasks'].map(p=>fetch(p+'?date='+date,{cache:'no-store',credentials:'same-origin'})));
     if(r.status===401||r.status===503){msg('잠겨 있어요. WS를 PIN으로 연 뒤 다시 열어 주세요.','/decide/ws');return}
-    if(!r.ok)throw 0;j=await r.json()}catch{if(my===seq)msg('일정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');return}
+    if(!r.ok||!q.ok)throw 0;j=await r.json();k=await q.json()}catch{if(my===seq)msg('일정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');return}
   if(my!==seq)return;
   msg('');DATE=date;ready=!!j.ready;
-  // WS가 넣은 문제집 일정이 다시 읽혀 오면 빈 시간을 막지 않게 뺀다
-  const names=new Set(BOOKS.map(b=>b.name)),evs=(j.events||[]).filter(e=>!names.has(e.title));
-  const nowM=date===TODAY?toMin(KHM.format(new Date())):null;
-  SLOTS=freeSlots(evs,{now:nowM});
-  DAY=[...evs.filter(e=>toMin(e.start)!=null).map(e=>({t:e.start,e:e.end||e.start,k:'ev',n:short(e.title)})),...SLOTS.map(([a,b])=>({t:hm(a),e:hm(b),k:'slot'}))]
-    .sort((a,b)=>a.t.localeCompare(b.t)||(a.k==='ev'?-1:1));
-  sent={};for(const it of j.items||[])sent[it.book]={start:it.start,end:it.end};
+  sent={};const its=j.items||[];for(const it of its)sent[it.book]={start:it.start,end:it.end};
+  TASKS=k.items||[];HEARD=new Set(k.lectures||[]);
+  // 캘린더에 이미 넘어간 블록은 넘어간 이름과 길이 그대로 둔다(분량이 바뀌어도 다시 보내지 않게)
+  BOOKS=TASKS.filter(t=>t.status==='open'&&!isLate(t,TODAY)&&!sent[t.id]).map(t=>toBlock(t,date)).filter(Boolean);
+  for(const it of its){const t=TASKS.find(x=>x.id===it.book),b=t&&toBlock(t,date),est=toMin(it.end)-toMin(it.start);
+    BOOKS.push({...(b||{id:it.book,f:'#121316',c:'--math',sub:'',now:it.title,num:false,done:0,total:1,unit:'개',due:'',src:'',task:t||null,sh:it.title}),name:it.title,est,fin:!!t&&t.status==='done'})}
+  // WS가 넣은 일정이 캘린더에서 다시 읽혀 오면 빈 시간을 막지 않게 뺀다
+  const mine=new Set(its.map(it=>it.start+'|'+it.title));EVS=(j.events||[]).filter(e=>!mine.has(e.start+'|'+e.title));
+  CUTS=null;try{const c=JSON.parse(localStorage.getItem(CKEY(date))||'null');if(Array.isArray(c))CUTS=c}catch{}
+  // 이 기기에서 나눈 적이 없으면 캘린더에 넘어간 시작 시각에서 나눈다(다른 기기에서 나눠 넣은 블록이 옮겨진 것으로 보이지 않게)
+  if(!CUTS){const ends=new Set(its.map(it=>it.end));CUTS=its.map(it=>it.start).filter(t=>!ends.has(t))}
+  NOWM=date===TODAY?toMin(KHM.format(new Date())):null;plan();renderAsks();
   const keys=new Set(SLOTS.map(([a])=>hm(a)));
   let local=null;try{local=JSON.parse(localStorage.getItem(KEY(date))||'null')}catch{}
   place={};
@@ -211,4 +248,4 @@ const QP=new URLSearchParams(location.search);
 if(QP.get('embed')){document.body.classList.add('embed')}
 loadDay(DATES.includes(QP.get('date'))?QP.get('date'):TODAY);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>layoutLane(),120)});
-window.__ice={get place(){return place},get sent(){return sent},get SLOTS(){return SLOTS},BOOKS,st:()=>({drag:!!drag,raf,d:drag&&{px:[drag.px.x,drag.px.to,drag.px.v],py:[drag.py.x,drag.py.to,drag.py.v],sw:drag.sw,sh:drag.sh,land:drag.land}})};
+window.__ice={get place(){return place},get sent(){return sent},get SLOTS(){return SLOTS},get BOOKS(){return BOOKS},st:()=>({drag:!!drag,raf,d:drag&&{px:[drag.px.x,drag.px.to,drag.px.v],py:[drag.py.x,drag.py.to,drag.py.v],sw:drag.sw,sh:drag.sh,land:drag.land}})};

@@ -1,0 +1,4 @@
+-- 숙제 task(2026-12-29). src/tasks.js 도 없으면 만든다. status: ask(물어볼 것) open done none(숙제 없음) filled(답해서 채움)
+CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'homework', academy TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '', book TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', from_n INTEGER, to_n INTEGER, done_n INTEGER NOT NULL DEFAULT 0, assigned TEXT NOT NULL, due TEXT NOT NULL, min_per REAL NOT NULL DEFAULT 3, status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', src_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);
+-- 학원: 캘린더 제목과 카톡 보낸 사람으로 짝짓는다(아침 예약 작업이 읽는다)
+CREATE TABLE IF NOT EXISTS academies (name TEXT PRIMARY KEY, match_title TEXT NOT NULL, senders TEXT NOT NULL, subject TEXT NOT NULL, starts TEXT NOT NULL DEFAULT '');

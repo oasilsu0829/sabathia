@@ -157,6 +157,10 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       기사 카드 길게 누르기(2026-12-18, 0.5초, 10px 넘게 움직이면 취소): 진동 30ms + 강조색 글로우 + 코드 복사 + 토스트 '복사됨 · 코드'. 질문 카드에는 없음
                       코드 = MB-YYYYMMDD-N (news.js cardCode): D1 news_briefs 의 그 날짜 행, cards 의 N번째(1부터). Claude가 이 코드를 받으면 그 행을 읽어 기사를 찾는다
                       클립보드가 사용자 동작 없이 막히면 손을 뗄 때 다시 복사. 카드 글자는 길게 눌러 선택되지 않게 user-select:none
+                    - **숙제 task(2026-12-29, 사용자 요청 'task시스템').** Daily-boxing 웨이브 = 진짜 숙제. src/tasks.js(/api/tasks) + tasks.js(분량 나누기, 화면·검사 공용) + D1 tasks·academies(migrations/0005). 답·완료 입력은 Daily-boxing 안에만(사용자 결정)
+                      숙제 확인 카드: status ask(범위 모름) 또는 마감 지난 open. 채우면 <id>-1… 로 새 줄, 원래 줄은 filled. 하루 분량 = 남은 번호 ÷ 남은 날(마감 날 빼고), 한 문제 3분, 1시간 단위로 올려 번호를 더 채움
+                      빈 시간 규칙(사용자 결정, boxing.js): 10~22시, 1시간 이상만, 이어진 시간은 자동으로 안 나누고 '나누기'로 직접(localStorage ws-box-cuts:<날짜>), '과제·복습'·'학원 숙제' 일정은 빈 시간. 인강은 블록이 아니라 인강 일정 줄의 체크
+                      숙제를 모으는 것은 예약 작업이 카톡 시트를 읽어 D1에 넣는다. 카톡 내용은 이 공개 저장소에 적지 말 것
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
 src/brief.js        /api/today(오늘 브리프 + 일정 + deadlines, 2026-12-21)·/api/week(7일, 날짜별, WS는 더 안 씀). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul

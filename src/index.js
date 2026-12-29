@@ -6,6 +6,7 @@ import { briefApi } from './brief.js';
 import { newsApi } from './news.js';
 import { filmApi } from './film.js';
 import { boxApi } from './box.js';
+import { tasksApi } from './tasks.js';
 import { lockRoute, lockedResponse, lockedShell, knownDevice, unlocked, lockReady, publicDecide, asksPin, clearOnce } from './lock.js';
 import { json, authorized, ensureTables, CORS, withCors } from './util.js';
 
@@ -65,7 +66,7 @@ async function api(req, env, path) {
 
   // 그 밖의 /api/* 는 잠겨 있다: Bearer API_TOKEN(OpenClaw 등) 또는 잠금 쿠키(/lock 에서 코드 입력, 같은 주소의 화면들).
   // WS_CODE·API_TOKEN 둘 다 없으면 예전처럼 열려 있다. 단 브리프(/api/today·week·news·film)는 항상 잠근다
-  const brief = path === '/api/today' || path === '/api/week' || path === '/api/news' || path === '/api/film' || path === '/api/box';
+  const brief = path === '/api/today' || path === '/api/week' || path === '/api/news' || path === '/api/film' || path === '/api/box' || path === '/api/tasks';
   const tokenOn = !!(env.API_TOKEN || '').trim();
   if (tokenOn || lockReady(env) || brief) {
     const ok = (tokenOn && authorized(req, env)) || (await unlocked(req, env));
@@ -83,6 +84,7 @@ async function api(req, env, path) {
   if (path === '/api/news') return newsApi(req, env);
   if (path === '/api/film') return filmApi(req, env);
   if (path === '/api/box') return boxApi(req, env);
+  if (path === '/api/tasks') return tasksApi(req, env);
   if (brief) return briefApi(req, env, path);
   if (path === '/api/events' || path.startsWith('/api/events/')) return eventsApi(req, env, path);
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsApi(req, env, path);

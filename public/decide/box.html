@@ -53,7 +53,7 @@ header .nx{text-align:right;font-size:12.5px;color:var(--on2);font-variant-numer
 body.dragging{cursor:grabbing}
 
 /* 하루 */
-.day{display:grid;grid-template-columns:52px 1fr;gap:8px 12px}
+.day{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px 12px}
 .day h2{grid-column:1/-1;font:600 11px/1 var(--sans);letter-spacing:.16em;color:var(--on2);text-transform:uppercase;margin:0 2px 6px}
 .t{font:500 12.5px/1 var(--sans);color:var(--on2);padding-top:15px;text-align:right;font-variant-numeric:tabular-nums}
 .ev{border-radius:20px;padding:13px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -207,7 +207,7 @@ body.v4{background:#F7FBFA}
   .app{padding-top:30px}
   header h1{font-size:48px}
   .lane{height:112px}.lane .ice{top:20px;height:72px}
-  .day{grid-template-columns:64px 1fr;max-width:760px}
+  .day{grid-template-columns:64px minmax(0,1fr);max-width:760px}
   .bd .mark{font-size:340px}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
@@ -233,6 +233,29 @@ body.v4{background:#F7FBFA}
 /* WS 이번 주에서 판으로 열 때: WS 닫기 버튼이 오른쪽 위에 있어 그 자리 글씨를 숨긴다 */
 body.embed .back,body.embed .nx{display:none}
 .empty-day{grid-column:1/-1;font:500 13px/1.4 var(--sans);color:#3b3b3b;margin:4px}
+/* 숙제 확인 · 나누기 · 인강 · 완료(2026-12-29) */
+.asks{margin:0 0 16px;user-select:text;-webkit-user-select:text}.asks[hidden]{display:none}
+.asks h2{font:600 13px/1 var(--sans);margin:2px 4px 10px}
+.ask{padding:12px 4px;border-top:1px solid rgba(22,24,29,.14)}
+.ask p{font:500 13.5px/1.45 var(--sans);color:#3b3b3b}.ask p b{display:block;color:#16181D;font-size:15px}
+.ask .row{display:grid;grid-template-columns:1fr 1fr 64px 64px;gap:6px;margin-top:8px}
+.ask input,.upto input{min-width:0;width:100%;height:44px;border:1px solid rgba(22,24,29,.28);border-radius:8px;background:#fff;color:#16181D;padding:0 10px;font:500 16px/1 var(--sans);user-select:text;-webkit-user-select:text}
+.ask input::placeholder,.upto input::placeholder{color:#6b6963}
+.ab{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.ab input{flex:1;width:0}
+.ab button,.upto button{height:44px;padding:0 14px;border-radius:8px;background:#121316;color:#fff;font:600 14px/1 var(--sans);white-space:nowrap}
+.ab button.q{background:rgba(22,24,29,.09);color:#16181D}
+.ask .err,.card .err{color:#C4161C;margin-top:6px}.err:empty{display:none}
+.card .err{color:#FF9B92;font-size:13.5px;margin-top:10px}
+.upto{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:16px;font-size:14px}.upto button{background:rgba(255,255,255,.16)}
+.cuts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 4px}.cuts span{font:500 12.5px/1 var(--sans);color:#3b3b3b}
+.cuts button,.lecs button{height:36px;padding:0 12px;border-radius:8px;background:rgba(22,24,29,.08);color:#16181D;font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums}
+.ev:has(.lecs){flex-wrap:wrap}.lecs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.lecs button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1.5px currentColor;margin-right:7px}
+.lecs button[aria-pressed="true"]{background:#121316;color:#fff}.lecs button[aria-pressed="true"]::before{background:#EC5A15;box-shadow:none}
+.v4 .ice .mt b{font-weight:600}.v4 .ice .mt b.hot{color:#FF7A70}.v4 .ice.fin{background:#6B6E74}.v4 .ice.fin .mt{color:#fff}
+.undo{font-weight:700;text-decoration:underline;padding:4px}
+:is(.asks,.day,.card) :is(button,input):focus-visible{outline:2px solid #EC5A15;outline-offset:2px}
+@media (max-width:520px){.ask .row{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body class="v4">
@@ -240,10 +263,11 @@ body.embed .back,body.embed .nx{display:none}
 <div class="app">
   <header><span class="nx" id="nx"></span><h1 class="dbx" aria-label="Daily-boxing"><span class="d1">Daily</span><i class="bar2"></i><span class="d1">Boxing</span></h1></header>
   <nav class="dtabs" id="dtabs" aria-label="날짜"></nav>
-  <div class="lane sg2" id="lane"><span class="hint">오늘 문제집을 다 놓았어요</span></div><p class="more" id="more"></p>
+  <section class="asks sg" id="asks" aria-label="숙제 확인" hidden></section>
+  <div class="lane sg2" id="lane"><span class="hint">웨이브에 남은 숙제가 없어요</span></div><p class="more" id="more"></p>
   <section class="day sg" id="day"></section>
   <p class="msg" id="msg" role="status"></p>
-  <p class="note">문제집 목록은 아직 짐작한 거예요. 놓은 문제집은 Confirm을 눌러야 구글 캘린더(Daily-boxing)로 넘어가요. <a class="back" href="/decide/ws">WS로</a></p>
+  <p class="note">한 문제 3분으로 잡은 길이예요. 놓은 숙제는 Confirm을 눌러야 구글 캘린더(Daily-boxing)로 넘어가요. <a class="back" href="/decide/ws">WS로</a></p>
 </div>
 <div class="scrim" id="scrim"></div>
 <script src="/decide/glass.js"></script>
@@ -251,6 +275,6 @@ body.embed .back,body.embed .nx{display:none}
 /* 굴절은 빈 시간 칸과 일정 줄에만(Chromium). 날짜를 바꾸면 box.js가 다시 부른다 */
 window.boxGlass=()=>{if(!(window.Sabathia&&Sabathia.refract))return;document.querySelectorAll(".slot,.ev").forEach(el=>{if(el._rf)return;el._rf=1;Sabathia.refract(el,{bezel:22,scale:46})})};
 </script>
-<script type="module" src="/decide/box.js?v=1"></script>
+<script type="module" src="/decide/box.js?v=2"></script>
 </body>
 </html>
