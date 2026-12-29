@@ -6,6 +6,8 @@
 // 데이터는 외부(Claude)가 매일 아침 D1 news_briefs 에 채운다. 서버가 카드 모양을 맞추고 링크·이미지를 http(s)만 남긴다.
 // 여기서도 모든 글자를 이스케이프하고 http(s)가 아닌 주소, #색이 아닌 색은 버린다. renderNews()는 순수 함수라 test/news.mjs 가 확인한다.
 
+import { artFor } from './mbart.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const web = (u) => (/^https?:\/\/\S+$/i.test(String(u || '')) ? String(u) : '');
 const hex = (v) => (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v || '')) ? String(v) : '');
@@ -60,8 +62,8 @@ function card(c, i, date) {
   const creditUrl = web(c.image && c.image.link);
   const cap = credit ? `<figcaption>${creditUrl ? `<a href="${esc(creditUrl)}" target="_blank" rel="noopener noreferrer">${esc(credit)}</a>` : `<span>${esc(credit)}</span>`}</figcaption>` : '';
   const media = img
-    ? `<figure class="mb-ph"><img src="${esc(img)}" alt="${esc((c.image && c.image.alt) || '')}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer">${cap}</figure>`
-    : '';
+    ? `<figure class="mb-ph"><img src="${esc(img)}" alt="${esc((c.image && c.image.alt) || '')}" loading="${i ? 'lazy' : 'eager'}" decoding="async" referrerpolicy="no-referrer" data-i="${i}">${cap}</figure>`
+    : `<figure class="mb-ph art">${artFor(i)}</figure>`;
   const body = (Array.isArray(c.body) && c.body.length ? c.body : c.summary ? [c.summary] : []).map((p) => `<p>${esc(p)}</p>`).join('');
   const source = url
     ? `<a class="mb-src" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Source · ${esc(name || url)} ↗</a>`
@@ -163,7 +165,7 @@ export function mountNews({ el, nowMs = Date.now, onDone = () => {} }) {
     slides = deck ? [...deck.children] : [];
     io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && Date.now() > quietUntil) set(slides.indexOf(e.target)); }), { root: deck, threshold: 0.6 });
     slides.forEach((s) => io.observe(s));
-    el.querySelectorAll('.mb-ph img').forEach((im) => im.addEventListener('error', () => im.closest('.mb-ph').remove(), { once: true }));
+    el.querySelectorAll('.mb-ph img').forEach((im) => im.addEventListener('error', () => { const f = im.closest('.mb-ph'); f.classList.add('art'); f.innerHTML = artFor(+im.dataset.i); }, { once: true }));
     const keep = Math.min(cur, slides.length - 1);
     set(Math.max(0, keep));
     if (keep > 0) requestAnimationFrame(() => to(keep, true));

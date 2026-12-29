@@ -9,7 +9,7 @@
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
-import { mountNews } from './news.js';
+import { mountNews } from './news.js?v=78';
 import { mountWeek } from './week.js?v=76';
 import { mountFilm } from './film.js';
 
