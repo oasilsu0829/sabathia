@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily-boxing · Sabathia WS</title>
+<meta name="theme-color" content="#F7FBFA">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Inter+Tight:ital,wght@0,800;0,900;1,900&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400&display=swap">
+<style>
+/* Sabathia 커브드 글라스(WS와 같은 토큰). 색 없는 얼음: 맑은 유리 + 두꺼운 가장자리 굴절(glass.js) */
+:root{--ground:#026395;--ground-deep:#0A1A2B;--accent:#F26B3A;--sun:#FFD166;--on:#fff;--on2:rgba(255,255,255,.78);--on3:rgba(255,255,255,.56);
+  --glass-tint:rgba(8,22,40,.22);--glass-edge:rgba(255,255,255,.34);--glass-sunk:rgba(0,0,0,.16);
+  --glass-filter:blur(10px) saturate(170%);--glass-refraction:70;--glass-bezel:30px;--glass-soften:1.2;--glass-saturate:1.6;
+  --shadow-glass:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.2);
+  --disp:"Instrument Serif","Noto Serif KR",serif;--sans:"Inter","Noto Sans KR",system-ui,sans-serif;--ice:cubic-bezier(.13,.86,.18,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.45 var(--sans);color:var(--on);background:var(--ground);overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+/* 바탕 장식(WS와 같은 한 벌): 유리가 휘어 보일 거리 */
+.bd{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bd .mark{position:absolute;left:8%;top:-40px;font:italic 260px/1 var(--disp);letter-spacing:-8px;color:rgba(255,255,255,.16);white-space:nowrap}
+.bd .band{position:absolute;left:0;right:0;top:0;height:8px;background:var(--ground-deep)}
+.bd .disc{position:absolute;left:-220px;bottom:-260px;width:560px;height:560px;border-radius:50%;background:var(--accent)}
+.bd .ring{position:absolute;right:-120px;top:-110px;width:220px;height:220px;border-radius:50%;border:12px solid var(--accent)}
+.bd .sun{position:absolute;right:-24px;bottom:24%;width:90px;height:90px;border-radius:50%;background:var(--sun)}
+.app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 40px;-webkit-user-select:none;user-select:none}
+header{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline;margin:4px 2px 16px}
+header h1{grid-column:1/-1;font:400 38px/1.1 var(--disp);letter-spacing:-.02em}
+header .wv{font:600 11px/1 var(--sans);letter-spacing:.16em;color:var(--on2);text-transform:uppercase}
+header .nx{text-align:right;font-size:12.5px;color:var(--on2);font-variant-numeric:tabular-nums}
+.sb-glass{-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);background:var(--glass-tint);border:1px solid var(--glass-edge);box-shadow:var(--shadow-glass);color:var(--on)}
+
+/* 웨이브 줄: 가라앉은 유리 홈 */
+.lane{position:relative;height:100px;border-radius:26px;background:var(--glass-sunk);box-shadow:inset 0 2px 8px rgba(0,0,0,.22),inset 0 -1px 0 rgba(255,255,255,.14);overflow:hidden;margin-bottom:22px}
+.lane .hint{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--on3);font-size:14px;opacity:0;transition:opacity .4s}
+.lane.empty .hint{opacity:1}
+.more{margin:-14px 6px 18px;text-align:right;font:500 12.5px/1 var(--sans);color:var(--on3);height:13px;opacity:0;transition:opacity .4s}
+.more.on{opacity:1}
+
+/* 얼음: 색 없는 맑은 유리 */
+.ice{position:absolute;left:0;top:16px;height:68px;border-radius:20px;padding:11px 14px 11px 16px;touch-action:none;
+  display:flex;flex-direction:column;justify-content:space-between;cursor:grab;will-change:transform;z-index:2;
+  background:linear-gradient(170deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 48%,rgba(255,255,255,.12));
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border:1px solid rgba(255,255,255,.42);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 18px rgba(255,255,255,.08),0 10px 24px -10px rgba(0,10,25,.45)}
+.ice .nm{font:600 15px/1.15 var(--sans);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,20,40,.35)}
+.ice .mt{font:500 12px/1 var(--sans);color:var(--on2);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.01em}
+.ice.lift{cursor:grabbing;z-index:50;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.22),0 28px 44px -18px rgba(0,10,25,.6)}
+.ice.ghost{opacity:0;pointer-events:none}
+.lane .ice{transition:opacity .45s var(--ice)}.ice.landing>*{opacity:0;transition:opacity .1s}.lane .ice.wait{opacity:0;pointer-events:none}
+body.dragging{cursor:grabbing}
+
+/* 하루 */
+.day{display:grid;grid-template-columns:52px 1fr;gap:8px 12px}
+.day h2{grid-column:1/-1;font:600 11px/1 var(--sans);letter-spacing:.16em;color:var(--on2);text-transform:uppercase;margin:0 2px 6px}
+.t{font:500 12.5px/1 var(--sans);color:var(--on2);padding-top:15px;text-align:right;font-variant-numeric:tabular-nums}
+.ev{border-radius:20px;padding:13px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ev b{font-weight:600}.ev span{font-size:12.5px;color:var(--on2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.slot{position:relative;border-radius:22px;min-height:var(--h);padding:10px;background:var(--glass-sunk);box-shadow:inset 0 2px 8px rgba(0,0,0,.2),inset 0 -1px 0 rgba(255,255,255,.16);
+  display:flex;flex-direction:column;gap:8px;transition:background .35s var(--ice),box-shadow .35s var(--ice),transform .45s var(--ice)}
+.slot .cap{display:flex;justify-content:space-between;font:500 12.5px/1 var(--sans);color:var(--on2);padding:3px 6px 0;font-variant-numeric:tabular-nums}
+.slot.hot{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7);transform:scale(1.01)}
+.slot.full .cap .left{color:var(--sun)}
+.slot .ice{position:relative;left:auto;top:auto;height:58px;width:100%;z-index:1}
+
+/* 펼친 카드: 같은 유리, 글 읽게 조금 더 어둡게 */
+.scrim{position:fixed;inset:0;background:rgba(4,20,36,.3);opacity:0;pointer-events:none;transition:opacity .45s var(--ice);z-index:80}
+.scrim.on{opacity:1;pointer-events:auto}
+.card{position:fixed;z-index:90;border-radius:30px;overflow:hidden;transform-origin:0 0;will-change:transform;--glass-soften:3;
+  background:linear-gradient(170deg,rgba(255,255,255,.2),rgba(8,22,40,.34) 55%,rgba(8,22,40,.42));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.16),0 40px 70px -30px rgba(0,8,20,.7)}
+.card .in{padding:24px 24px 22px;opacity:0;transform:translateY(8px);transition:opacity .35s var(--ice),transform .5s var(--ice)}
+.card.open .in{opacity:1;transform:none;transition-delay:.12s}
+.card .sub{font:600 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--on2)}
+.card h3{font:400 32px/1.15 var(--disp);letter-spacing:-.01em;margin:10px 0 6px}
+.card .now{font-size:15px;color:var(--on2)}
+.bar{height:8px;border-radius:8px;background:rgba(0,0,0,.22);margin:20px 0 8px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.bar b{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.7),#fff);width:0;transition:width .9s var(--ice) .2s}
+.card.open .bar b{width:var(--p)}
+.pr{display:flex;justify-content:space-between;font-size:12.5px;color:var(--on2);font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.facts div{background:var(--glass-sunk);border-radius:16px;padding:11px 13px;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.facts small{display:block;font-size:11.5px;color:var(--on3);margin-bottom:4px}
+.facts b{font-weight:600;font-size:14.5px}
+.src{margin-top:14px;font-size:12.5px;color:var(--on3)}
+.acts{display:flex;gap:8px;margin-top:18px}
+.acts button{flex:1;height:46px;border-radius:23px;font-weight:600;background:#fff;color:var(--ground-deep)}
+.acts button.q{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.note{margin:22px 4px 0;font-size:12.5px;color:var(--on3)}
+
+/* ===== 덜어낸 세 안(2026-12-28). body.v1 · v2 · v3 ===== */
+.ev{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:14px 4px;border-top:1px solid rgba(255,255,255,.16)}
+.vsw{display:inline-flex;gap:2px;padding:3px;border-radius:22px;background:rgba(8,22,40,.72);margin:0 0 14px}
+.vsw button{height:36px;padding:0 14px;border-radius:18px;font:500 13.5px/1 var(--sans);color:#fff;white-space:nowrap}
+.vsw button[aria-pressed="true"]{background:#fff;color:#0A1A2B;font-weight:600}
+
+
+/* 1 · 바다: 바하마 블루 한 판, 유리는 얼음에만 */
+body.v1{background:var(--ground)}
+.v1 .lane,.v1 .slot{background:rgba(0,30,55,.22);box-shadow:none}
+.v1 .slot.hot{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.v1 .ice{background:linear-gradient(175deg,rgba(255,255,255,.3),rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 8px 18px -10px rgba(0,10,25,.5)}
+.v1 .card{background:#0A3a5c;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.2);box-shadow:0 40px 70px -30px rgba(0,8,20,.7)}
+
+/* 2 · 종이: WS 종이 카드처럼 밝게, 얼음은 흰 덩어리 */
+body.v2{background:#ECEBE5;color:#16181D}
+.v2{--on:#16181D;--on2:#5b5a56;--on3:#8a8882}
+.v2 .lane,.v2 .slot{background:#E2E0D9;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.v2 .slot.hot{background:#D9D6CE;box-shadow:inset 0 0 0 1.5px #16181D}
+.v2 .slot.full .cap .left{color:#D7263D}
+.v2 .ev{border-top-color:#DAD7CF}
+.v2 .ice{color:#16181D;background:linear-gradient(175deg,#fff,#F6F5F1);border:1px solid #fff;-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 -2px 0 rgba(22,24,29,.05),0 1px 0 rgba(22,24,29,.06),0 8px 18px -10px rgba(22,24,29,.28)}
+.v2 .ice .nm{text-shadow:none}.v2 .ice .mt{color:#6f6d68}
+.v2 .ice.lift{box-shadow:0 26px 40px -18px rgba(22,24,29,.35)}
+.v2 .card{color:#16181D;background:#FBFAF7;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #fff;box-shadow:0 40px 70px -30px rgba(22,24,29,.4)}
+.v2 .card .sub,.v2 .card .now,.v2 .pr{color:#5b5a56}.v2 .src,.v2 .facts small{color:#8a8882}
+.v2 .facts div{background:#F1EEE8;box-shadow:none}.v2 .bar{background:#E4E1DA;box-shadow:none}.v2 .bar b{background:#16181D}
+.v2 .acts button{background:#16181D;color:#fff}.v2 .acts button.q{background:#F1EEE8;color:#16181D;box-shadow:none}
+.v2 .scrim{background:rgba(22,24,29,.18)}
+.v2 .vsw{background:rgba(22,24,29,.85)}
+
+/* 3 · 선: 깊은 남색에 얇은 선만, 얼음은 모서리 빛 하나 */
+body.v3{background:#0A1A2B}
+.v3 .lane,.v3 .slot{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.v3 .slot.hot{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.v3 .ev{border-top-color:rgba(255,255,255,.1)}
+.v3 .ice{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.v3 .ice::before{content:"";position:absolute;left:14px;top:-1px;width:28px;height:1px;background:#fff}
+.v3 .ice.lift{background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 24px 40px -20px rgba(0,0,0,.8)}
+.v3 .card{background:#0A1A2B;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.4);box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
+.v3 .facts div{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.v3 .bar{background:rgba(255,255,255,.1);box-shadow:none;height:3px}
+.v3 .acts button.q{background:none}
+
+/* 4 · 플랫: 밝은 바탕에 문제집마다 다른 색의 납작한 사각형(그림자·유리·그라데이션 없음) */
+body.v4{background:#F4F3EF;color:#16181D}
+.v4{--on:#16181D;--on2:#5b5a56;--on3:#8a8882}
+.v4 .lane,.v4 .slot{background:#E9E7E1;box-shadow:none;border-radius:12px}
+.v4 .slot.hot{background:#DEDBD3;box-shadow:inset 0 0 0 2px #16181D}
+.v4 .slot.full .cap .left{color:#EC5A15}
+.v4 .ev{border-top-color:#E2DFD8}
+.v4 .ice{background:var(--f);color:#fff;border:0;border-radius:8px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.v4 .ice .nm{text-shadow:none}.v4 .ice .mt{color:#A9ADB3}
+.v4 .ice.lift{box-shadow:0 14px 24px -14px rgba(22,24,29,.45)}
+.v4 .card{color:#fff;background:var(--f);border:0;border-radius:14px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 30px 60px -30px rgba(22,24,29,.5)}
+.v4 .card .sub,.v4 .card .now,.v4 .pr{color:rgba(255,255,255,.85)}.v4 .src,.v4 .facts small{color:rgba(255,255,255,.72)}
+.v4 .facts div{background:rgba(255,255,255,.08);box-shadow:none;border-radius:8px}
+.v4 .bar{background:rgba(255,255,255,.16);box-shadow:none;border-radius:4px}.v4 .bar b{background:#EC5A15;border-radius:4px}
+.v4 .acts button{border-radius:8px;background:#fff;color:#16181D}.v4 .acts button.q{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+.v4 .scrim{background:rgba(22,24,29,.2)}
+.v4 .vsw{background:rgba(22,24,29,.85)}
+/* ===== Daily-boxing (2026-12-28): 사각형만 플랫, 나머지는 리퀴드 글라스 ===== */
+.dc{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.dc i{position:absolute;display:block;border-radius:50%}
+.dc .o1{left:-230px;bottom:-250px;width:500px;height:500px;background:#F26B3A}
+.dc .o2{right:-150px;top:46%;width:280px;height:280px;background:#026395}
+.dc .o3{right:12%;bottom:18%;width:120px;height:120px;background:#FFD166}
+.dc .o4{left:0;right:0;top:58%;height:14px;border-radius:0;background:#16181D}
+header{position:relative;margin:2px 0 18px}
+header .wv{font:800 11px/1 "Inter Tight",var(--sans);letter-spacing:.22em;color:#026395}
+header .nx{grid-column:2;font:500 12px/1 var(--sans);color:#5b5a56}
+h1.dbx{grid-column:1/-1;justify-self:start;padding-right:.5em;position:relative;display:flex;align-items:flex-end;flex-wrap:nowrap;margin-top:12px;padding-bottom:.06em;line-height:.82;color:#16181D;white-space:nowrap;font-size:clamp(34px,10vw,76px)}
+.dbx .d1{font:900 1em/.8 "Inter Tight",sans-serif;letter-spacing:-.01em;text-transform:uppercase}
+.dbx .bar2{display:block;flex:none;width:.36em;height:.12em;margin:0 .07em .3em .05em;background:#EC5A15}
+.dbx .d2{font:italic 400 .92em/.8 "Instrument Serif",serif;letter-spacing:-.04em;transform:translateY(.16em)}
+.dbx .no{position:absolute;right:0;bottom:.2em;font:900 11px/1 "Inter Tight",sans-serif;letter-spacing:.18em;color:#F26B3A;writing-mode:vertical-rl}
+.v4 .sg{position:relative;border-radius:30px;padding:16px 14px 14px;background:linear-gradient(170deg,rgba(255,255,255,.6),rgba(255,255,255,.4));-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(30px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.5),0 30px 60px -36px rgba(22,24,29,.35)}
+.v4 .sg2{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.5);border-radius:26px;
+  border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 24px 50px -32px rgba(22,24,29,.35)}
+.v4 .day h2{margin:2px 4px 8px;color:#16181D}
+.v4 .lgl,.v4 .slot{background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(2px) saturate(1.6);backdrop-filter:blur(2px) saturate(1.6);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.45),inset 0 0 22px rgba(255,255,255,.18),0 10px 24px -16px rgba(22,24,29,.35)}
+.v4 .slot{border-radius:24px;transition:transform .55s var(--ice),border-radius .55s var(--ice),box-shadow .35s var(--ice)}
+.v4 .slot.hot{background:rgba(255,255,255,.3);transform:scale(1.025,1.04);border-radius:30px;
+  box-shadow:inset 0 1.5px 0 #fff,inset 0 0 0 1.5px rgba(22,24,29,.75),0 16px 30px -16px rgba(22,24,29,.4)}
+.v4 .slot.jel{animation:jel .7s var(--ice)}
+@keyframes jel{0%{transform:scale(1.035,.965)}100%{transform:none}}
+.v4 .slot.grow{overflow:hidden;transition:height .6s var(--ice),transform .55s var(--ice),border-radius .55s var(--ice)}
+.v4 .ev{border:1px solid rgba(255,255,255,.85);border-radius:22px;padding:13px 16px}
+.v4 .slot .cap{color:#16181D;white-space:nowrap;gap:8px}.v4 .slot .cap em{font-style:normal}
+@media (max-width:380px){.v4 .slot .cap em{display:none}}.v4 .slot .cap .left{color:#3b3b3b}
+.v4 .t{color:#16181D;font-weight:600}
+.v4 .note{color:#3b3b3b}
+.v4 .more{color:#3b3b3b}
+
+/* 배경: 승찬님이 고른 사진(검정 911, 흰 스튜디오, 시계 방향 90도로 돌림). 색도 이 사진에서: 바탕 #F2F2F0, 차체 검정, 깜빡이 주황 #EC5A15, 휠 회색 */
+body.v4{background:#F7FBFA}
+/* iPad·Mac 사파리는 fixed 배경을 페이지 전체 높이에 맞춰 키워 차가 잘리고 비율이 틀어져 보였다: 고정된 판에 담고 contain으로 원본 비율 그대로 */
+#bgp{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(247,251,250,.28),rgba(247,251,250,.28)) 0 0/100% 100%,url(/decide/box-911.jpg) center bottom/contain no-repeat}
+
+/* 판 밖 글자는 사진 위에서도 읽히게 흐린 바탕을 깐다 */
+.v4 header .nx,.v4 .more,.v4 .note{background:rgba(240,240,240,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:8px;padding:5px 8px}
+.v4 .more{width:max-content;margin-left:auto;height:auto;line-height:1.2}
+.v4 .note{width:fit-content}
+.v4 header .nx{justify-self:end}
+/* 사진을 돌려 바퀴가 아래로. 세로 화면은 너비에 맞춰 바닥에, 가로 화면은 꽉 채움 */
+
+@media (min-width:860px){.v4 .sg{padding:22px 24px 20px}.dc .o2{width:420px;height:420px;right:6%;top:40%}.dc .o1{left:4%}}
+@media (min-width:860px){
+  .app{padding-top:30px}
+  header h1{font-size:48px}
+  .lane{height:112px}.lane .ice{top:20px;height:72px}
+  .day{grid-template-columns:64px 1fr;max-width:760px}
+  .bd .mark{font-size:340px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+/* Confirm: 놓은 문제집을 구글 캘린더로 넘긴다 */
+.cf{grid-column:2;display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:44px;margin-top:4px}
+.cf .st{font:500 12.5px/1.2 var(--sans);color:#3b3b3b;font-variant-numeric:tabular-nums}
+.cf button{appearance:none;border:0;border-radius:8px;background:#121316;color:#fff;height:44px;padding:0 20px;font:900 15px/1 "Inter Tight",var(--sans);letter-spacing:.02em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:10px;transition:transform .5s var(--ice),opacity .4s var(--ice),background .4s var(--ice)}
+.cf button i{width:8px;height:8px;border-radius:2px;background:#EC5A15}
+.cf button:active{transform:scale(.97)}
+.cf button[disabled]{background:#A9ADB3;cursor:default}
+.cf button[disabled] i{background:#fff}
+.cf.idle button{opacity:0;pointer-events:none;transform:translateX(8px)}
+.ice .tag{position:absolute;right:12px;top:12px;font:700 10.5px/1 var(--sans);letter-spacing:.06em;color:#EC5A15;opacity:0;transform:translateY(3px);transition:opacity .45s var(--ice),transform .45s var(--ice)}
+.ice.sent .tag{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.cf button,.ice .tag{transition:none}}
+/* 날짜 고르기·알림 */
+.dtabs{display:flex;gap:6px;margin:0 2px 14px}
+.dtabs button{appearance:none;border:0;border-radius:8px;height:34px;padding:0 14px;background:rgba(240,240,240,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#121316;font:600 13px/1 var(--sans);cursor:pointer;transition:background .35s var(--ice),color .35s var(--ice)}
+.dtabs button[aria-pressed="true"]{background:#121316;color:#fff}
+.msg{margin:10px 4px 0;font:500 13px/1.4 var(--sans);color:#121316;width:fit-content;background:rgba(240,240,240,.82);border-radius:8px;padding:6px 10px}
+.msg:empty{display:none}.msg a{color:#EC5A15;font-weight:700}
+.back{font:600 12.5px/1 var(--sans);color:#3b3b3b;text-decoration:none;background:rgba(240,240,240,.72);border-radius:8px;padding:6px 9px}
+.empty-day{grid-column:1/-1;font:500 13px/1.4 var(--sans);color:#3b3b3b;margin:4px}
+</style>
+</head>
+<body class="v4">
+<div id="bgp" aria-hidden="true"></div>
+<div class="app">
+  <header><span class="nx" id="nx"></span><h1 class="dbx" aria-label="Daily-boxing"><span class="d1">Daily</span><i class="bar2"></i><span class="d1">Boxing</span></h1></header>
+  <nav class="dtabs" id="dtabs" aria-label="날짜"></nav>
+  <div class="lane sg2" id="lane"><span class="hint">오늘 문제집을 다 놓았어요</span></div><p class="more" id="more"></p>
+  <section class="day sg" id="day"></section>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="note">문제집 목록은 아직 짐작한 거예요. 놓은 문제집은 Confirm을 눌러야 구글 캘린더(Daily-boxing)로 넘어가요. <a class="back" href="/decide/ws">WS로</a></p>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="/decide/glass.js"></script>
+<script>
+/* 굴절은 빈 시간 칸과 일정 줄에만(Chromium). 날짜를 바꾸면 box.js가 다시 부른다 */
+window.boxGlass=()=>{if(!(window.Sabathia&&Sabathia.refract))return;document.querySelectorAll(".slot,.ev").forEach(el=>{if(el._rf)return;el._rf=1;Sabathia.refract(el,{bezel:22,scale:46})})};
+</script>
+<script type="module" src="/decide/box.js?v=1"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Daily-boxing 배치 → 구글 캘린더 (2026-12-29)
-//   GET  /api/box?date=YYYY-MM-DD   그날 캘린더로 넘긴 배치 [{ book, start, end, title }]
+//   GET  /api/box?date=YYYY-MM-DD   그날 캘린더로 넘긴 배치 items [{ book, start, end, title }] + 그날 일정 events
 //   POST /api/box  { date, items: [{ op: 'put'|'del', book, title?, start?: 'HH:MM', end?: 'HH:MM', note? }] }
 // WS에서 놓기만 하면 화면 안에만 있고, Confirm을 눌러야 여기로 온다.
 // 여기서 사용자 구글 계정의 Apps Script 웹 앱(GCAL_URL)을 비밀 값(GCAL_SECRET)과 함께 부르고,
@@ -43,8 +43,12 @@ export async function boxApi(req, env) {
   if (req.method === 'GET') {
     const date = url.searchParams.get('date');
     if (!isDate(date)) return json({ error: 'date=YYYY-MM-DD' }, 400);
-    const { results } = await env.DB.prepare('SELECT book, start, "end" AS "end", title FROM box_place WHERE date = ? ORDER BY start').bind(date).all();
-    return json({ date, items: results || [], ready: !!(env.GCAL_URL && env.GCAL_SECRET) });
+    const [placed, ev] = await env.DB.batch([
+      env.DB.prepare('SELECT book, start, "end" AS "end", title FROM box_place WHERE date = ? ORDER BY start').bind(date),
+      // 빈 시간을 계산할 그날 일정(gcal_events, 매일 아침 채워짐). 읽기만 한다
+      env.DB.prepare('SELECT start, "end" AS "end", title, location, kind FROM gcal_events WHERE date = ? ORDER BY start').bind(date),
+    ]);
+    return json({ date, items: placed.results || [], events: ev.results || [], ready: !!(env.GCAL_URL && env.GCAL_SECRET) });
   }
   if (req.method !== 'POST') return json({ error: 'GET 또는 POST' }, 405);
 

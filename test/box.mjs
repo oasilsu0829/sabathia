@@ -20,9 +20,11 @@ assert.deepEqual(toScript(D, c), [
 
 // D1 흉내
 const sq = new DatabaseSync(':memory:');
-const st = (sql) => { const p = { args: [], bind: (...a) => (p.args = a, p), run: async () => sq.prepare(sql).run(...p.args), all: async () => ({ results: sq.prepare(sql).all(...p.args) }) }; return p; };
-const DB = { prepare: st, batch: async (list) => { for (const s of list) await s.run(); } };
+const st = (sql) => { const p = { sql, args: [], bind: (...a) => (p.args = a, p), run: async () => sq.prepare(sql).run(...p.args), all: async () => ({ results: sq.prepare(sql).all(...p.args) }) }; return p; };
+const DB = { prepare: st, batch: async (list) => { const out = []; for (const s of list) out.push(/^\s*SELECT/i.test(s.sql) ? await s.all() : await s.run()); return out; } };
 sq.exec(`CREATE TABLE box_place (date TEXT NOT NULL, book TEXT NOT NULL, start TEXT NOT NULL, "end" TEXT NOT NULL, title TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (date, book))`);
+sq.exec(`CREATE TABLE gcal_events (date TEXT, start TEXT, "end" TEXT, title TEXT, location TEXT, kind TEXT)`);
+sq.exec(`INSERT INTO gcal_events VALUES ('${D}','10:00','12:30','인강',NULL,'study')`);
 sq.exec(`INSERT INTO box_place VALUES ('${D}','suryeok','16:00','17:00','대수 수력충전',1)`);
 
 const URL1 = 'https://script.google.com/macros/s/AKfyc_test-1/exec';
@@ -42,6 +44,7 @@ assert.equal(sent.body.secret, 'sek');
 const g = await (await boxApi(new Request(`https://x/api/box?date=${D}`), env)).json();
 assert.deepEqual(g.items, [{ book: 'gamja', start: '13:30', end: '15:00', title: '대수 감자 베이직' }]);
 assert.equal(g.ready, true);
+assert.equal(g.events[0].title, '인강');
 
 // 스크립트가 거절하면 표는 그대로
 globalThis.fetch = async () => ({ json: async () => ({ ok: false, error: 'denied' }) });
