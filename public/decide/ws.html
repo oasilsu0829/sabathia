@@ -202,7 +202,21 @@ html[data-film] .bf-film{display:block}
 .wk-top{display:flex;align-items:flex-end;justify-content:space-between;height:104px;padding:0 var(--pad) 0 calc(var(--pad) - 6px);overflow:hidden}
 .bf-kick{white-space:nowrap}
 .wk-top>div:first-child{display:flex;flex-direction:row-reverse;align-items:flex-end;gap:20px}
-.wk-top .bf-kick{padding-bottom:16px}
+.wk-side{display:flex;align-items:center;gap:14px;padding-bottom:12px}
+.wk-back{min-height:36px;padding:0 13px;border:2px solid var(--line);color:var(--white);font:700 14px/1 var(--text);white-space:nowrap}
+.wk-h button{display:block;color:inherit;font:inherit;letter-spacing:inherit;white-space:nowrap;cursor:pointer}
+.wk-h button:focus-visible{outline-offset:-4px}
+.wk-caret{display:inline-block;margin:0 0 .1em .16em;border:solid transparent;border-width:13px 10px 0;border-top-color:var(--mut)}
+[aria-expanded=true]>.wk-caret{transform:rotate(180deg)}
+.wk-note{margin:0;padding:12px var(--pad);background:var(--pan);border-top:2px solid var(--edge);color:var(--mut);font-size:14px;line-height:1.45}
+.wk-pick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--pan);border-top:2px solid var(--edge)}
+.wk-pick button{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px;padding:0 14px;border-left:1px solid var(--edge);color:var(--mut);font:500 13px/1 var(--text);text-align:left;white-space:nowrap;cursor:pointer}
+.wk-pick button:first-child{border-left:0}
+.wk-pick b{font:italic 800 21px/1 var(--shout);color:var(--txt)}
+.wk-pick [aria-current]{box-shadow:inset 0 -4px 0 var(--white)}.wk-pick [aria-current] b{color:var(--white)}
+.wk-pick button:focus-visible{outline-offset:-4px}
+@media (hover:hover){.wk-pick button:hover,.wk-back:hover{background:var(--hover)}.wk-h button:hover .wk-caret{border-top-color:var(--white)}}
+@media (max-width:1100px){.wk-pick{grid-template-columns:repeat(4,minmax(0,1fr))}.wk-pick button:nth-child(4n+1){border-left:0}.wk-pick button:nth-child(n+5){border-top:1px solid var(--edge)}}
 .wk-h{font:italic 900 128px/.72 var(--shout);letter-spacing:-.035em;white-space:nowrap;margin-bottom:-3px}
 .wk-h span{color:var(--line);-webkit-text-stroke:0}
 .wk-cnt{font:italic 900 46px/1 var(--shout);padding-bottom:9px;white-space:nowrap}
@@ -340,9 +354,13 @@ html.sab-pin #wsLogo{filter:none}
   .bf-ev.st-now .bf-time .t1{font-size:35px}
   .mb-ph{height:252px}
   .wk-top{height:84px}
-  .wk-top .bf-kick{display:none}
+  .wk-side .bf-kick{display:none}
+  .wk-top>div:first-child{gap:10px}.wk-side:not(:has(.wk-back)){display:none}
   .wk-h{font-size:76px}
+  .wk-caret{border-width:10px 8px 0;margin-left:.1em}
+  .wk-top:has(.wk-back) .wk-cnt{display:none}
   .wk-cnt{font-size:34px;padding-bottom:6px}
+  .wk-pick{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-pick button{min-height:60px;padding:0 var(--pad)}.wk-pick button:nth-child(odd){border-left:0}.wk-pick button:nth-child(n+3){border-top:1px solid var(--edge)}
   .wk-board{display:none}
   .wk-list{display:block}
   .wl-day{border-top:2px solid var(--edge);padding-bottom:10px}
@@ -406,6 +424,6 @@ html.sab-pin #wsLogo{filter:none}
 </div>
 
 <script src="/sabathia.js"></script>
-<script type="module" src="/decide/ws.js?v=75"></script>
+<script type="module" src="/decide/ws.js?v=76"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 // 색(사용자 구글 캘린더 색에 맞춤): 회색 = 학교·야자(칸 전체에 깔리는 띠), 파랑 = 수학, 주황(탠저린) = 국어, 보라(그레이프) = 화학,
 // 초록 = 약속, 빨강 = 마감·급한 일. 학원(kind academy)은 채운 블록, 자습(kind study)은 테두리만, 계획(kind plan)은 점선.
 // gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다(cat). 겹치는 일정은 옆으로 나눠 놓는다(lanes).
+// 주 바꾸기(2026-12-29 사용자 요청): 큰 날짜(12.28 – 1.3)를 누르면 여덟 주(보는 주 앞 두 주~뒤 다섯 주)가 펼쳐진다. 고르면 /api/week?date=그 주 월요일. 다시 열면 이번 주부터.
 // 지금 시각 = 오늘 칸에 가로선. 끝난 일정은 흐리게.
 import { toMin, kstHM, dayLabel, span, CATS, cat, breakdown } from './brief.js';
 
@@ -77,6 +78,15 @@ export function label(t) {
 }
 const shortHM = (s) => (s ? s.replace(/^0/, '').replace(/:00$/, '') : '');
 
+const addDays = (date, n) => { const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const monday = (date) => addDays(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7));
+// 이번 주에서 몇 주 떨어졌는지 → 이름
+export function weekName(mon, thisMon) {
+  const n = Math.round((new Date(mon + 'T00:00:00Z') - new Date(thisMon + 'T00:00:00Z')) / (7 * 864e5));
+  return n === 0 ? '이번 주' : n === 1 ? '다음 주' : n === -1 ? '지난주' : n > 0 ? `${n}주 뒤` : `${-n}주 전`;
+}
+const mdRange = (mon) => { const f = dayLabel(mon), t = dayLabel(addDays(mon, 6)); return `${f.m}.${f.d} – ${t.m}.${t.d}`; };
+
 function block(it, a, past, ki) {
   const { e, s, en, l, n, w = 1 } = it, c = cat(e), k = e.kind || '';
   const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--w:${w};--i:${ki}`;
@@ -92,7 +102,7 @@ function band(e, a, past, others) {
   return `<div class="wk-band${past ? ' past' : ''}${hid ? ' nolab' : ''}" style="--t:${(s - a) / 60};--d:${(Math.min(en, 1440) - s) / 60}"><span>${esc(e.title)}</span><span class="num">${esc(shortHM(e.start))}–${esc(shortHM(e.end))}</span></div>`;
 }
 
-export function renderWeek(el, data, nowMs) {
+export function renderWeek(el, data, nowMs, open = false) {
   if (!data) { el.innerHTML = '<div class="bf-empty"><p class="bf-big">불러오는 중</p></div>'; return; }
   if (data.locked) { el.innerHTML = `<div class="bf-empty"><p class="bf-big">잠겨 있어요</p><p>이 기기에서 코드를 다시 넣어 주세요.</p><a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=week')}">코드 입력</a></div>`; return; }
   if (data.error) { el.innerHTML = '<div class="bf-empty"><p class="bf-big">불러오지 못했어요</p><p>인터넷 연결을 확인하세요.</p><button class="bf-btn" type="button" data-act="week-retry">다시</button></div>'; return; }
@@ -155,8 +165,14 @@ export function renderWeek(el, data, nowMs) {
     return `<section class="wl-day${isT ? ' today' : ''}${gone ? ' gone' : ''}"><header${bx}><b class="num">${L.d}</b><span>${isT ? '오늘' : L.w + '요일'}</span>${isT ? '<span class="wl-box">Daily-boxing</span>' : ''}${bar}</header><ol>${rowsHtml}</ol></section>`;
   }).join('')}</div>`;
 
+  const from = data.from || days[0]?.date, thisMon = monday(today), name = weekName(from, thisMon);
+  const pick = open ? `<div class="wk-pick" id="wkPick" role="group" aria-label="주 고르기">${Array.from({ length: 8 }, (_, i) => addDays(from, (i - 2) * 7)).map((m) =>
+    `<button type="button" data-act="week-set" data-w="${m}"${m === from ? ' aria-current="true"' : ''}><span>${weekName(m, thisMon)}</span><b class="num">${mdRange(m)}</b></button>`).join('')}</div>` : '';
+
   el.innerHTML = `<div class="wk" style="--rows:${rows}">
-    <div class="wk-top"><div><div class="bf-kick">THIS WEEK · ${isoWeek(data.from || days[0]?.date)}주차</div><h2 class="wk-h">${f.m}.${f.d} <span>– ${t.m}.${t.d}</span></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
+    <div class="wk-top"><div><div class="wk-side"><div class="bf-kick">${name} · ${isoWeek(from)}주차</div>${from === thisMon ? '' : `<button type="button" class="wk-back" data-act="week-set" data-w="${thisMon}">이번 주로</button>`}</div><h2 class="wk-h"><button type="button" data-act="week-pick" aria-expanded="${open}"${open ? ' aria-controls="wkPick"' : ''} aria-label="${name} ${mdRange(from)}, 주 바꾸기">${f.m}.${f.d} <span>– ${t.m}.${t.d}</span><i class="wk-caret" aria-hidden="true"></i></button></h2></div><div class="wk-cnt num">${n}<span>개 일정</span></div></div>
+    ${pick}
+    ${from > thisMon ? '<p class="wk-note">일정은 아침마다 가까운 며칠만 채워져요. 먼 날짜는 비어 보일 수 있어요.</p>' : ''}
     <div class="wk-board">
       <div class="wk-sticky"><div class="wk-row"><div class="wk-gut"></div>${heads}</div>${hasAllday ? `<div class="wk-row wk-adrow"><div class="wk-gut"><span>종일</span></div>${allday}</div>` : ''}</div>
       <div class="wk-row wk-body"><div class="wk-gut wk-hours">${hours.join('')}</div>${cols}</div>
@@ -170,6 +186,7 @@ export function renderWeek(el, data, nowMs) {
 // 한 시간 높이(--hh)는 슬라이드 높이에 맞춰 한 화면에 들어오게 하되 너무 작아지지 않게 한다(폰 34px, 넓은 화면 40px 아래로는 굴림)
 export function mountWeek({ el, nowMs }) {
   let data = null, busy = false, last = 0, prev = '', intro = false;
+  let view = null, open = false, seq = 0; // view = 고른 주의 월요일(null = 이번 주)
   const fit = () => {
     const wk = el.querySelector('.wk'); if (!wk) return;
     const body = el.querySelector('.wk-body'), rows = +getComputedStyle(wk).getPropertyValue('--rows') || 14;
@@ -181,34 +198,47 @@ export function mountWeek({ el, nowMs }) {
   };
   const draw = () => {
     const box = { innerHTML: '' };
-    renderWeek(box, data, nowMs());
+    renderWeek(box, data, nowMs(), open);
     if (box.innerHTML === prev) return;
+    const had = el.contains(document.activeElement) && document.activeElement !== el;
     prev = box.innerHTML; el.innerHTML = prev; fit();
+    if (had) el.querySelector('[data-act="week-pick"]')?.focus({ preventScroll: true });
     // 폰 목록: 처음 그릴 때 오늘 칸이 맨 위에 오게 굴린다
     const td = el.querySelector('.wk-list .wl-day.today');
     if (td && td.offsetParent && !el.dataset.rolled) { el.dataset.rolled = '1'; el.scrollTop = td.offsetTop; }
     if (!intro && data && data.days) { intro = true; el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400); }
   };
-  async function load() {
-    if (busy) return;
+  // 고른 주가 늦게 온 앞 답에 덮이지 않게 번호를 매긴다
+  async function load(turn = false) {
+    if (busy && !turn) return;
+    const my = ++seq;
     busy = true; last = Date.now();
-    const q = new URLSearchParams(location.search).get('date');
-    try { data = await get('/api/week' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
-    catch { data = data && !data.error ? data : { error: true }; }
-    busy = false;
+    const q = view || new URLSearchParams(location.search).get('date');
+    let d;
+    try { d = await get('/api/week' + (q ? `?date=${encodeURIComponent(q)}` : '')); }
+    catch { d = !turn && data && !data.error ? data : { error: true }; }
+    if (my !== seq) return;
+    busy = false; data = d;
+    if (turn) { el.scrollTop = 0; delete el.dataset.rolled; }
     draw();
   }
+  const show = (mon) => { view = mon === monday(kstDate(nowMs())) ? null : mon; open = false; draw(); load(true); };
   draw();
   load();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 10 * 60e3);
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-act="week-retry"]')) { data = null; prev = ''; draw(); load(); return; }
+    if (e.target.closest('[data-act="week-retry"]')) { data = null; prev = ''; draw(); load(true); return; }
+    if (e.target.closest('[data-act="week-pick"]')) { open = !open; draw(); return; }
+    const wb = e.target.closest('[data-act="week-set"]');
+    if (wb) { show(wb.dataset.w); return; }
     const bx = e.target.closest('[data-act="box"]');
-    if (bx) openBox(bx.dataset.d, load);
+    if (bx) openBox(bx.dataset.d, () => load());
   });
-  el.addEventListener('keydown', (e) => { const bx = e.target.closest && e.target.closest('[data-act="box"]'); if (bx && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBox(bx.dataset.d, load); } });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open) { open = false; draw(); return; }
+    const bx = e.target.closest && e.target.closest('[data-act="box"]'); if (bx && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBox(bx.dataset.d, () => load()); } });
   return { draw, load };
 }
 

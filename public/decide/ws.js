@@ -10,7 +10,7 @@
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
-import { mountWeek } from './week.js?v=74';
+import { mountWeek } from './week.js?v=76';
 import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week'];
@@ -70,13 +70,14 @@ export function glide(scroller, els, dx, ms = 480) {
   if (!dx || still() || !els[0] || !els[0].animate) return;
   const left = scroller.scrollLeft;
   scroller.style.scrollSnapType = 'none';
+  scroller._gliding = true;
   clearTimeout(scroller._snapT);
   let last = null;
   for (const el of els) {
     if (el._glide) el._glide.cancel();
     try { last = el._glide = el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: ms, easing: EASE }); } catch {}
   }
-  const done = () => { scroller.style.scrollSnapType = ''; scroller.scrollLeft = left; };
+  const done = () => { scroller._gliding = false; scroller.style.scrollSnapType = ''; scroller.scrollLeft = left; };
   if (last) last.finished.then(done, () => {}); else done();
   scroller._snapT = setTimeout(done, ms + 200);
 }
@@ -92,6 +93,7 @@ function go(i, { push = false, instant = false } = {}) {
 }
 let settleT;
 rail.addEventListener('scroll', () => {
+  if (rail._gliding) return; // 미끄러지는 동안 크롬이 scrollLeft를 잠깐 줄여서 옆 장으로 잘못 읽었다(그사이 누른 것이 먹힘, 2026-12-29)
   const i = readIdx();
   if (target != null) { if (i !== target) return; target = null; }
   setCur(i);
@@ -159,14 +161,6 @@ rail.addEventListener('touchmove', (e) => {
 const touchEnd = () => { axis = null; rail.classList.remove('ylock'); };
 rail.addEventListener('touchend', touchEnd);
 rail.addEventListener('touchcancel', touchEnd);
-
-// 옆에 흐리게 보이는 슬라이드를 누르면 그 슬라이드로
-rail.addEventListener('click', (e) => {
-  const s = e.target.closest('.slide');
-  if (!s || s.classList.contains('cur')) return;
-  e.preventDefault(); e.stopPropagation();
-  go(slides.indexOf(s));
-}, true);
 
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
