@@ -51,3 +51,10 @@ globalThis.fetch = async () => ({ json: async () => ({ ok: false, error: 'denied
 assert.equal((await post(env, { date: D, items: [{ op: 'del', book: 'gamja' }] })).status, 502);
 assert.equal((await (await boxApi(new Request(`https://x/api/box?date=${D}`), env)).json()).items.length, 1);
 console.log('box ok');
+
+// 주간 보드에 Confirm한 배치 합치기
+import { mergeBox } from '../src/brief.js';
+const mb = mergeBox([{ date: D, start: '13:30', title: '대수 감자 베이직' }], [{ date: D, book: 'gamja', start: '13:30', end: '15:00', title: '대수 감자 베이직' }, { date: D, book: 'core', start: '16:00', end: '16:45', title: '미적분Ⅰ Core' }]);
+assert.deepEqual(mb.map((x) => x.id), ['box:2026-12-30:core']);
+assert.equal(mb[0].kind, 'box');
+console.log('mergeBox ok');

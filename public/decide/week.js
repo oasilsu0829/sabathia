@@ -81,7 +81,7 @@ function block(it, a, past, ki) {
   const { e, s, en, l, n, w = 1 } = it, c = cat(e), k = e.kind || '';
   const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--w:${w};--i:${ki}`;
   const narrow = n / w >= 3;
-  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', past ? 'past' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
+  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', k === 'box' ? 'box' : '', past ? 'past' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
   const time = `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}`;
   return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b>${esc(label(e.title))}</b><span class="num">${esc(time)}</span></div>`;
 }
@@ -109,7 +109,8 @@ export function renderWeek(el, data, nowMs) {
     const mix = breakdown(d.events, 6 * 60, 24 * 60).filter((x) => x.k !== 'free');
     const tot = mix.reduce((a2, x) => a2 + x.min, 0);
     const bar = tot ? `<span class="wk-mix">${mix.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}<i class="c-free" style="flex:${1080 - tot}"></i></span>` : '<span class="wk-mix"><i class="c-free" style="flex:1"></i></span>';
-    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"><span class="w">${isT ? '오늘' : L.w}</span><span class="d num">${L.d}</span>${bar}</div>`;
+    const bx = isT ? ` role="button" tabindex="0" data-act="box" data-d="${d.date}" aria-label="오늘 문제집 배치(Daily-boxing) 열기"` : '';
+    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"${bx}><span class="w">${isT ? '오늘' : L.w}${isT ? '<i class="wk-boxdot" aria-hidden="true"></i>' : ''}</span><span class="d num">${L.d}</span>${bar}</div>`;
   }).join('');
   const allday = days.map((d) => {
     const list = d.events.filter((e) => !span(e));
@@ -148,9 +149,10 @@ export function renderWeek(el, data, nowMs) {
       const sp = span(e), c = cat(e), k = e.kind || '';
       const past = gone || (isT && sp && sp[1] <= nowMin), on = isT && sp && sp[0] <= nowMin && nowMin < sp[1];
       const time = sp ? `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}` : '종일';
-      return `<li class="wl-ev c-${c}${k === 'study' ? ' self' : ''}${k === 'plan' ? ' plan' : ''}${isBand(e) ? ' band' : ''}${past ? ' past' : ''}${on ? ' on' : ''}"><span class="t num">${esc(time)}</span><i></i><span class="n" title="${esc(e.title)}">${esc(label(e.title))}</span></li>`;
+      return `<li class="wl-ev c-${c}${k === 'study' ? ' self' : ''}${k === 'plan' ? ' plan' : ''}${k === 'box' ? ' box' : ''}${isBand(e) ? ' band' : ''}${past ? ' past' : ''}${on ? ' on' : ''}"><span class="t num">${esc(time)}</span><i></i><span class="n" title="${esc(e.title)}">${esc(label(e.title))}</span></li>`;
     }).join('') : '<li class="wl-none">일정 없음</li>';
-    return `<section class="wl-day${isT ? ' today' : ''}${gone ? ' gone' : ''}"><header><b class="num">${L.d}</b><span>${isT ? '오늘' : L.w + '요일'}</span>${bar}</header><ol>${rowsHtml}</ol></section>`;
+    const bx = isT ? ` role="button" tabindex="0" data-act="box" data-d="${d.date}" aria-label="오늘 문제집 배치(Daily-boxing) 열기"` : '';
+    return `<section class="wl-day${isT ? ' today' : ''}${gone ? ' gone' : ''}"><header${bx}><b class="num">${L.d}</b><span>${isT ? '오늘' : L.w + '요일'}</span>${isT ? '<span class="wl-box">Daily-boxing</span>' : ''}${bar}</header><ol>${rowsHtml}</ol></section>`;
   }).join('')}</div>`;
 
   el.innerHTML = `<div class="wk" style="--rows:${rows}">
@@ -201,6 +203,35 @@ export function mountWeek({ el, nowMs }) {
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 10 * 60e3);
-  el.addEventListener('click', (e) => { if (e.target.closest('[data-act="week-retry"]')) { data = null; prev = ''; draw(); load(); } });
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="week-retry"]')) { data = null; prev = ''; draw(); load(); return; }
+    const bx = e.target.closest('[data-act="box"]');
+    if (bx) openBox(bx.dataset.d, load);
+  });
+  el.addEventListener('keydown', (e) => { const bx = e.target.closest && e.target.closest('[data-act="box"]'); if (bx && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBox(bx.dataset.d, load); } });
   return { draw, load };
+}
+
+// 오늘 날짜를 누르면 Daily-boxing(2026-12-29, /decide/box)이 위에서 내려온다(사용자 요청). 닫으면 주간 보드를 다시 읽어 Confirm한 배치가 보이게 한다. 슬라이드 줄 밖(body)에 붙여
+// 판 안에서 끌어도 WS가 옆으로 넘어가지 않는다. Confirm하면 그 안에서 구글 캘린더(Daily-boxing)로 넘어간다
+export function openBox(date, onClose) {
+  if (document.querySelector('.boxsheet')) return;
+  const sh = document.createElement('div');
+  sh.className = 'boxsheet';
+  sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Daily-boxing');
+  sh.innerHTML = `<iframe title="Daily-boxing" src="/decide/box?embed=1${date ? '&date=' + encodeURIComponent(date) : ''}"></iframe><button type="button" class="boxsheet-x" aria-label="닫기">닫기</button>`;
+  document.body.appendChild(sh);
+  const prevFocus = document.activeElement;
+  requestAnimationFrame(() => sh.classList.add('on'));
+  const close = () => {
+    if (sh._closing) return; sh._closing = true;
+    sh.classList.remove('on');
+    removeEventListener('keydown', onKey);
+    if (onClose) onClose();
+    setTimeout(() => { sh.remove(); if (prevFocus && prevFocus.focus) prevFocus.focus(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', onKey);
+  sh.querySelector('.boxsheet-x').addEventListener('click', close);
+  sh.querySelector('.boxsheet-x').focus();
 }

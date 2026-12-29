@@ -348,6 +348,16 @@ html,body{background:#ecebe5}
 .wk-dh.today{box-shadow:inset 0 -2px 0 var(--blue)}
 .wk-dh.today .w,.wk-dh.today .d{color:var(--blue)}
 .wk-dh.today .w{font-weight:600}
+/* 오늘 날짜 → Daily-boxing(2026-12-29) */
+.wk-dh[data-act="box"],.wl-day header[data-act="box"]{cursor:pointer}
+.wk-dh[data-act="box"]:focus-visible,.wl-day header[data-act="box"]:focus-visible{outline:2px solid #EC5A15;outline-offset:-2px}
+.wk-boxdot{display:inline-block;width:6px;height:6px;border-radius:1.5px;background:#EC5A15;margin-left:5px;vertical-align:1px}
+.wl-box{margin-left:auto;font:700 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#121316;border-radius:6px;padding:4px 7px}
+.boxsheet{position:fixed;inset:0;z-index:2147483001;background:#F7FBFA;transform:translate3d(0,-100%,0);transition:transform .62s var(--ice,cubic-bezier(.13,.86,.18,1));box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.boxsheet.on{transform:none}
+.boxsheet iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.boxsheet-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;z-index:2;appearance:none;border:0;border-radius:8px;height:36px;padding:0 14px;background:#121316;color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.boxsheet{transition:none}}
 .wk-gut{position:relative}
 .wk-adrow{border-top:1px solid var(--line)}
 .wk-adrow .wk-gut span{position:absolute;top:7px;left:0;font:500 9.5px/1 var(--mono);color:var(--ink4);letter-spacing:.04em}
@@ -796,6 +806,9 @@ html,body{background:var(--ground)}
 .film-ov iframe{display:block;width:100%;height:100%;border:0}
 .bf-film{display:none;order:4;min-height:44px;margin:-15px 0;padding:0 2px;border:0;background:none;color:inherit;font:700 13px/1 var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 html[data-film] .bf-film{display:inline-flex;align-items:center}
+/* Daily-boxing에서 Confirm한 문제집(kind box, 2026-12-29): 검은 블록 + 주황 줄. 과목 색보다 뒤·더 구체적으로 둬서 이긴다 */
+#w-week .wk-ev.box.box{background:#121316;border-color:#121316;box-shadow:inset 3px 0 0 #EC5A15}#w-week .wk-ev.box.box b{color:#fff;text-shadow:none}#w-week .wk-ev.box.box .num{color:#A9ADB3}
+#w-week .wl-ev.box.box i{background:#EC5A15;box-shadow:none}
 </style>
 </head>
 <body>
@@ -834,6 +847,6 @@ html[data-film] .bf-film{display:inline-flex;align-items:center}
 
 <script src="/sabathia.js"></script>
 <script src="/decide/glass.js"></script>
-<script type="module" src="/decide/ws.js?v=72"></script>
+<script type="module" src="/decide/ws.js?v=73"></script>
 </body>
 </html>

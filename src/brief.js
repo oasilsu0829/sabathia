@@ -33,6 +33,13 @@ const COLS = 'id, date, start, "end" AS "end", title, location, kind, updated_at
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 export const DL_DAYS = 60, DL_MAX = 8;
 
+// box_place 줄 → 일정 모양. 같은 날·같은 시작·같은 제목이 gcal_events에 이미 있으면 뺀다
+export function mergeBox(events, boxed) {
+  const have = new Set(events.map((e) => `${e.date}|${e.start}|${e.title}`));
+  return boxed.filter((b) => !have.has(`${b.date}|${b.start}|${b.title}`))
+    .map((b) => ({ id: `box:${b.date}:${b.book}`, date: b.date, start: b.start, end: b.end, title: b.title, location: null, kind: 'box', updated_at: null }));
+}
+
 // 두 표의 마감을 한 모양 { title, date, time, note, from } 으로. 같은 날 같은 제목은 하나만. 날짜 → 시각(없으면 뒤) → 제목
 export function mergeDeadlines(kakao = [], ev = [], max = DL_MAX) {
   const out = [], seen = new Set();
@@ -67,7 +74,14 @@ export async function briefApi(req, env, path) {
     // 2026-12-24 사용자 요청: 오늘부터 7일 대신 이번 주 월요일~일요일로 고정
     const from = weekStart(today), to = addDays(from, 6);
     const { results } = await env.DB.prepare(`SELECT ${COLS} FROM gcal_events WHERE date BETWEEN ? AND ?`).bind(from, to).all();
-    const sorted = sortEvents(results);
+    // Daily-boxing에서 Confirm한 문제집(표 box_place, 2026-12-29)도 그 주 일정으로 보여 준다(kind 'box').
+    // 아침 루틴이 Daily-boxing 캘린더를 읽어 같은 일정이 이미 있으면 겹치지 않게 뺀다. 표가 아직 없으면 건너뛴다
+    let boxed = [];
+    try {
+      const bx = await env.DB.prepare('SELECT date, book, start, "end" AS "end", title FROM box_place WHERE date BETWEEN ? AND ?').bind(from, to).all();
+      boxed = mergeBox(results, bx.results || []);
+    } catch {}
+    const sorted = sortEvents([...results, ...boxed]);
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(from, i);
       return { date, events: sorted.filter((e) => e.date === date) };

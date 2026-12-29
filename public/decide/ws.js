@@ -10,7 +10,7 @@
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js';
-import { mountWeek } from './week.js';
+import { mountWeek } from './week.js?v=73';
 import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week'];

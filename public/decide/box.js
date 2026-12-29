@@ -207,6 +207,8 @@ async function loadDay(date){const my=++seq;
   for(const [id,v] of Object.entries(sent)){if(place[id]||(local&&id in local))continue;const m=toMin(v.start),sl=SLOTS.find(([a,b])=>m>=a&&m<b);if(sl)place[id]=hm(sl[0])}
   built=false;day.innerHTML='';renderDay();layoutLane(first);
   setTimeout(()=>window.boxGlass&&window.boxGlass(),first?600:60);first=false}
-loadDay(TODAY);
+const QP=new URLSearchParams(location.search);
+if(QP.get('embed')){document.body.classList.add('embed')}
+loadDay(DATES.includes(QP.get('date'))?QP.get('date'):TODAY);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>layoutLane(),120)});
 window.__ice={get place(){return place},get sent(){return sent},get SLOTS(){return SLOTS},BOOKS,st:()=>({drag:!!drag,raf,d:drag&&{px:[drag.px.x,drag.px.to,drag.px.v],py:[drag.py.x,drag.py.to,drag.py.v],sw:drag.sw,sh:drag.sh,land:drag.land}})};
