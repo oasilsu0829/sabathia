@@ -4,7 +4,7 @@
 // 예전 슬라이드(이번 주 · NOW · TODAY · DEADLINES · PLANNER)와 판단 엔진(engine/·sources.js)·도시 배경(city.js)은
 // 2026-12-21 사용자 결정으로 지웠다. git 기록(커밋 400bf8b 이전)에 남아 있어 되돌릴 수 있다.
 //
-// 넘기기: 좁은 화면은 가로 줄(.sl-rail)이 scroll-snap으로 한 장씩 멈춘다. 1180px 이상은 두 장을 나란히 놓는다(넘기기 없음).
+// 넘기기: 가로 줄(.sl-rail)이 scroll-snap으로 한 장씩 멈춘다. 넓은 화면도 한 장씩(2026-12-29 사용자 결정, 그 전엔 두 장 나란히).
 // 주소 ?v=brief|news(넘길 때 replaceState, 위치 표시를 누를 때만 pushState). 첫 화면은 늘 오늘.
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
@@ -15,8 +15,6 @@ import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week'];
 const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주' };
-// 넓은 화면은 쪽 두 개: 0쪽 = 오늘 + Morning Brief, 1쪽 = 이번 주
-const pageOf = (i) => (i === 2 ? 1 : 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const q = new URLSearchParams(location.search);
 const pinned = q.get('now') ? new Date(q.get('now')).getTime() : NaN;
@@ -42,17 +40,14 @@ function tick() {
 // ---------- 슬라이드 ----------
 const rail = document.getElementById('rail');
 const slides = ids.map((id) => document.getElementById('w-' + id));
-const wideMq = matchMedia('(min-width:1180px)');
-const wide = () => wideMq.matches;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
-const pageLeft = (p) => (p ? slides[2].offsetLeft - slides[0].offsetLeft : 0);
 const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
 let cur = -1, target = null, targetT;
 function setCur(i) {
   if (i === cur) return;
   cur = i;
-  slides.forEach((el, k) => el.classList.toggle('cur', wide() ? pageOf(k) === pageOf(i) : k === i));
+  slides.forEach((el, k) => el.classList.toggle('cur', k === i));
   updatePips();
 }
 function setUrl(push) {
@@ -87,23 +82,16 @@ export function glide(scroller, els, dx, ms = 480) {
 }
 function go(i, { push = false, instant = false } = {}) {
   i = clamp(i, 0, ids.length - 1);
-  if (wide()) {
-    const from = rail.scrollLeft;
-    rail.scrollLeft = pageLeft(pageOf(i));
-    if (!instant && rail.scrollLeft !== from) glide(rail, slides, rail.scrollLeft - from, 520);
-  } else {
-    target = i; clearTimeout(targetT); targetT = setTimeout(() => { target = null; }, 900);
-    const from = rail.scrollLeft;
-    rail.style.scrollSnapType = 'none';
-    rail.scrollTo({ left: i * step(), behavior: 'auto' });
-    if (!instant && rail.scrollLeft !== from) glide(rail, slides, rail.scrollLeft - from);
-    else rail.style.scrollSnapType = '';
-  }
+  target = i; clearTimeout(targetT); targetT = setTimeout(() => { target = null; }, 900);
+  const from = rail.scrollLeft;
+  rail.style.scrollSnapType = 'none';
+  rail.scrollTo({ left: i * step(), behavior: 'auto' });
+  if (!instant && rail.scrollLeft !== from) glide(rail, slides, rail.scrollLeft - from);
+  else rail.style.scrollSnapType = '';
   setCur(i); setUrl(push);
 }
 let settleT;
 rail.addEventListener('scroll', () => {
-  if (wide()) return;
   const i = readIdx();
   if (target != null) { if (i !== target) return; target = null; }
   setCur(i);
@@ -113,13 +101,12 @@ addEventListener('popstate', () => {
   const i = ids.indexOf(new URL(location.href).searchParams.get('v'));
   if (i >= 0 && i !== cur) go(i);
 });
-const place = () => { rail.scrollLeft = wide() ? pageLeft(pageOf(cur)) : cur * step(); };
-wideMq.addEventListener('change', () => { const i = cur; cur = -1; setCur(i); place(); });
+const place = () => { rail.scrollLeft = cur * step(); };
 
 // 위치 표시: 막대 + 이름. 오늘 슬라이드에는 오늘·내일 마감 수를 빨간 숫자로
 const pipsEl = document.getElementById('pips');
 pipsEl.innerHTML = ids.map((id, i) => `<button class="pip-b" data-act="pip" data-i="${i}" aria-current="false"><span class="bar"></span><span class="n">${NAMES[id]}</span><span class="bd num"></span></button>`).join('') + '<i class="pip-ind" aria-hidden="true"></i>';
-// 탭 표시: 흰 면이 지금 탭(넓은 화면은 지금 쪽의 탭들)을 덮는다. 옮길 때 가는 쪽 끝이 먼저 늘어나고
+// 탭 표시: 흰 면이 지금 탭을 덮는다. 옮길 때 가는 쪽 끝이 먼저 늘어나고
 // 뒤쪽 끝이 늦게 따라붙는다(얇아지는 효과는 2026-12-29 '먹'에서 뺌). 끝은 넘침 없이 --ice 로 멈춘다
 const pipInd = pipsEl.querySelector('.pip-ind');
 let indL = null, indR = null;
@@ -143,18 +130,17 @@ let hot = 0;
 function updatePips() {
   pipsEl.querySelectorAll('.pip-b').forEach((b, i) => {
     const n = ids[i] === 'brief' ? hot : 0;
-    b.setAttribute('aria-current', String(wide() ? pageOf(i) === pageOf(cur) : i === cur));
+    b.setAttribute('aria-current', String(i === cur));
     b.setAttribute('aria-label', `${NAMES[ids[i]]}${n ? ` · 임박한 마감 ${n}개` : ''}`);
     b.querySelector('.bd').textContent = n ? String(n) : '';
   });
   moveInd();
 }
 
-// Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다(넓은 화면에서는 늘)
+// Morning Brief 에서는 ←/→ 가 카드를 먼저 넘긴다
 let newsUi = null;
 const newsStep = (dir, e) => {
-  const onNews = wide() ? pageOf(cur) === 0 : ids[cur] === 'news';
-  return onNews && !!newsUi && newsUi.step(dir);
+  return ids[cur] === 'news' && !!newsUi && newsUi.step(dir);
 };
 
 // 휠·트랙패드로는 넘기지 않는다(2026-12-21 사용자 결정): 휠은 슬라이드·카드 안을 위아래로 굴리기만 한다.
@@ -164,7 +150,7 @@ const newsStep = (dir, e) => {
 let tx = 0, ty = 0, axis = null;
 rail.addEventListener('touchstart', (e) => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; axis = null; }, { passive: true });
 rail.addEventListener('touchmove', (e) => {
-  if (axis || e.touches.length > 1 || wide()) return;
+  if (axis || e.touches.length > 1) return;
   const t = e.touches[0], dx = Math.abs(t.clientX - tx), dy = Math.abs(t.clientY - ty);
   if (dx < 8 && dy < 8) return;
   axis = dy > dx ? 'y' : 'x';
@@ -176,7 +162,6 @@ rail.addEventListener('touchcancel', touchEnd);
 
 // 옆에 흐리게 보이는 슬라이드를 누르면 그 슬라이드로
 rail.addEventListener('click', (e) => {
-  if (wide()) return;
   const s = e.target.closest('.slide');
   if (!s || s.classList.contains('cur')) return;
   e.preventDefault(); e.stopPropagation();
@@ -186,9 +171,8 @@ rail.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  // 넓은 화면: → 는 Morning Brief 카드를 넘기다 끝에서 이번 주 쪽으로, ← 는 이번 주에서 1쪽으로
-  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e)) go(wide() ? 2 : cur + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e)) go(wide() ? (pageOf(cur) ? 1 : cur) : cur - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e)) go(cur + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e)) go(cur - 1); }
   else if (/^[123]$/.test(e.key)) go(+e.key - 1);
 });
 
