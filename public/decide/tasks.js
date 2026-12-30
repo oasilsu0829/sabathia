@@ -49,3 +49,49 @@ export function byAcademy(tasks, today) {
   for (const g of m.values()) g.items.sort((a, b) => rank(a) - rank(b) || a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
   return [...m.values()].sort((a, b) => key(a).localeCompare(key(b)));
 }
+
+// 한 줄 입력(2026-12-30 사용자 의견 '숙제 추가하기가 너무 번거로워') → 숙제 줄들.
+// "수학 유인물 1-40 금요일까지", "국어 오답노트 내일, 실모 2회". 쉼표로 여러 개, 학원·교재·마감은 앞뒤 줄의 것을 이어 쓴다
+// ctx = { today, academies: [{ name, subject, match_title }], books: [{ book, academy }] }. 못 읽은 것은 null 로 두고 화면이 묻는다
+const plus = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+const ymd = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d)); return m >= 1 && m <= 12 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : null; };
+function takeDue(s, today) {
+  const y = +today.slice(0, 4), wd = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7;   // 월=0
+  const E = '\\s*(?:까지)?(?=\\s|$)', B = '(^|\\s)';
+  const rules = [
+    [B + '(오늘|내일|모레|글피)' + E, (m) => plus(today, { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 }[m[2]])],
+    [B + '(\\d{1,2})일\\s*(?:뒤|후)' + E, (m) => plus(today, +m[2])],
+    [B + '(\\d{1,2})(?:/|월\\s*)(\\d{1,2})일?' + E, (m) => { const d = ymd(y, +m[2], +m[3]); return d && d < today ? ymd(y + 1, +m[2], +m[3]) : d; }],
+    [B + '(\\d{1,2})일' + E, (m) => { const mo = +today.slice(5, 7), d = ymd(y, mo, +m[2]); return d && d >= today ? d : ymd(mo === 12 ? y + 1 : y, mo % 12 + 1, +m[2]); }],
+    [B + '(다음\\s*주|담주|이번\\s*주)?\\s*([월화수목금토일])(?:요일\\s*(?:까지)?|까지)(?=\\s|$)', (m) => { const i = '월화수목금토일'.indexOf(m[3]); return /다음|담/.test(m[2] || '') ? plus(today, 7 - wd + i) : plus(today, (i - wd + 7) % 7 || (m[2] ? 0 : 7)); }],
+  ];
+  for (const [re, f] of rules) { const m = new RegExp(re).exec(s), d = m && f(m); if (d) return [s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length), d]; }
+  return [s, null];
+}
+export function parseAdd(text, { today, academies = [], books = [] }) {
+  const out = [], names = [...academies].sort((a, b) => b.name.length - a.name.length), bks = books.filter((b) => b.book).sort((a, b) => b.book.length - a.book.length);
+  for (const part of String(text || '').split(/\n|,(?!\d)|(?<!\d),/)) {
+    let s = ' ' + part.replace(/\s+/g, ' ').trim() + ' ', due, from = null, to = null, ac = null, book = '';
+    if (!s.trim()) continue;
+    [s, due] = takeDue(s, today);
+    // 번호: 1-40, 1~40번, 40번까지. "4~6회", "1-3쪽"처럼 다른 단위가 붙으면 내용으로 둔다
+    let m = /(^|\s)(\d{1,4})번?\s*[-~–]\s*(\d{1,4})번?\s*(?:까지)?(?=\s|$)/.exec(s);
+    if (m && +m[3] >= +m[2]) { from = +m[2]; to = +m[3]; } else { m = /(^|\s)(\d{1,4})번까지(?=\s|$)/.exec(s); if (m && +m[2] > 0) { from = 1; to = +m[2]; } else m = null; }
+    if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length);
+    s = s.replace(/\s+/g, ' ');
+    const cut = (w) => { const i = s.indexOf(w); s = (s.slice(0, i) + ' ' + s.slice(i + w.length)).replace(/\s+/g, ' '); };
+    ac = names.find((a) => s.includes(' ' + a.name + ' ')) || null; if (ac) cut(' ' + ac.name + ' ');
+    const bk = bks.find((b) => s.includes(' ' + b.book + ' ') && (!ac || b.academy === ac.name)) || bks.find((b) => s.includes(' ' + b.book + ' '));
+    if (bk) { book = bk.book; cut(' ' + bk.book + ' '); if (!ac) ac = names.find((a) => a.name === bk.academy) || null; }
+    if (!ac) { ac = academies.find((a) => a.subject && s.includes(' ' + a.subject + ' ')) || null; if (ac) cut(' ' + ac.subject + ' '); }
+    if (!ac) ac = names.find((a) => (a.match_title || '').split('|').some((w) => w && s.includes(w))) || null;
+    out.push({ academy: ac && ac.name, subject: ac ? ac.subject : '', book, title: s.trim(), from, to, due });
+  }
+  const dues = out.map((x) => x.due).filter(Boolean);
+  out.forEach((x, i) => {
+    const p = out[i - 1]; if (!x.due) x.due = (p && p.due) || dues[0] || null;
+    if (p && !x.academy && p.academy) { x.academy = p.academy; x.subject = p.subject; }
+    if (p && !x.book && p.book && x.academy === p.academy && x.from != null) x.book = p.book;
+  });
+  return out.filter((x) => x.book || x.title || x.from != null);
+}
