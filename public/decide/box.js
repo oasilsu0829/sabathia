@@ -74,7 +74,7 @@ async function confirmAll(){const cf=document.getElementById('cf'),items=pending
   cf.dataset.busy=1;const btn=cf.querySelector('.go'),st=cf.querySelector('.st');btn.disabled=true;btn.lastChild.textContent='보내는 중';msg('');
   const date=DATE,t=times();let ok=false,j={};
   try{const r=await fetch('/api/box',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({date,items})});
-    j=await r.json().catch(()=>({}));ok=r.ok&&j.ok;if(r.status===401)j.error='잠겨 있어요. WS를 PIN으로 다시 연 뒤 눌러 주세요';}
+    j=await r.json().catch(()=>({}));ok=r.ok&&j.ok;if(r.status===401)j.error='잠겨 있어요. WS를 다시 연 뒤 눌러 주세요';}
   catch{j.error='인터넷 연결을 확인해 주세요'}
   if(date!==DATE){delete cf.dataset.busy;return}
   if(ok){for(const id of j.done||[]){if(t[id])sent[id]=t[id];else delete sent[id]}
@@ -214,7 +214,7 @@ async function loadDay(date){const my=++seq;
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.d===date));
   let j,k;
   try{const[r,q]=await Promise.all(['/api/box','/api/tasks'].map(p=>fetch(p+'?date='+date,{cache:'no-store',credentials:'same-origin'})));
-    if(r.status===401||r.status===503){msg('잠겨 있어요. WS를 PIN으로 연 뒤 다시 열어 주세요.','/decide/ws');return}
+    if(r.status===401||r.status===503){msg('잠겨 있어요. WS를 연 뒤 다시 열어 주세요.','/decide/ws');return}
     if(!r.ok||!q.ok)throw 0;j=await r.json();k=await q.json()}catch{if(my===seq)msg('일정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');return}
   if(my!==seq)return;
   msg('');DATE=date;ready=!!j.ready;

@@ -115,7 +115,7 @@
     var list = [].slice.call(document.querySelectorAll('.sb-glass[data-refract]'));
     (function next() { var el = list.shift(); if (!el) return; idle(function () { refract(el); next(); }, { timeout: 1500 }); })();
   };
-  // 부팅 화면(boot.js, html.sab-booting)이 도는 동안에는 굴절을 계산하지 않는다(부팅 애니메이션이 끊기지 않게)
+  // 오프닝(opening.js, html.sab-booting)이 도는 동안에는 굴절을 계산하지 않는다(부팅 애니메이션이 끊기지 않게)
   var start = function () {
     var de = document.documentElement;
     if (!de.classList.contains('sab-booting')) return go();

@@ -9,7 +9,7 @@
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
-import { mountNews } from './news.js';
+import { mountNews } from './news.js?v=83';
 import { mountWeek } from './week.js?v=76';
 import { mountTask } from './task.js';
 import { mountFilm } from './film.js';
@@ -185,7 +185,7 @@ document.addEventListener('click', (e) => {
 let fitT;
 addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(place, 80); });
 
-// 앱을 닫지 않고 1분 넘게 나갔다 돌아와도 '열 때마다'에 맞게 PIN 오프닝부터(2026-12-26). 새로 열면 서버가 잠금 화면을 준다. 오프라인이면 그대로 둔다
+// 앱을 닫지 않고 1분 넘게 나갔다 돌아와도 '열 때마다'에 맞게 오프닝부터(2026-12-26). 새로 열면 서버가 잠금 화면을 준다. 오프라인이면 그대로 둔다
 let leftAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { leftAt = Date.now(); return; }
@@ -197,7 +197,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- 시작 ----------
 tick();
 setInterval(tick, 5000);
-// PIN 오프닝(pin.js)이 떠 있으면 맞을 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
+// 오프닝(opening.js)이 떠 있으면 터치할 때까지 기다린다. 그 전에는 /api/* 가 잠겨 있다
 if (window.sabPin) await window.sabPin.ok;
 mountFilm({ nowMs });   // 아침에 처음 열면 영상 브리핑(film.js)
 const briefEl = document.getElementById('b-brief');

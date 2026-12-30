@@ -1,4 +1,4 @@
-// WS 아침 영상(2026-12-27). 그날 아침(04~12시, 한국 시각)에 이 기기에서 처음 열면 PIN 오프닝 뒤에 전체 화면으로 나온다.
+// WS 아침 영상(2026-12-27). 그날 아침(04~12시, 한국 시각)에 이 기기에서 처음 열면 오프닝 뒤에 전체 화면으로 나온다.
 // 순서: 브리핑(내 하루) → 브리프(세상 소식) → 저절로 닫힘. 다시 보기 = 오늘 슬라이드 '01 브리핑' 줄의 '영상 보기'.
 // 영상은 외부(Claude)가 매일 아침 D1 films 에 넣는 그리기 코드다(/api/film). 일정·뉴스에서 나온 코드라 믿지 않는다:
 //   sandbox iframe(allow-scripts 만, 출처 없음) + CSP(밖으로 연결 금지) 안에서만 돌려서 쿠키·/api·WS 화면에 손댈 수 없다.
@@ -114,7 +114,7 @@ export function mountFilm({ nowMs }) {
   // 영상이 떠 있는 동안 뒤의 WS 키(←/→·1·2·3)는 막고 Esc 로 닫는다
   addEventListener('keydown', (e) => { if (!box) return; e.stopImmediatePropagation(); if (e.key === 'Escape') shut(true); }, true);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-act="film"]')) open(); });
-  // PIN 오프닝·부팅 화면이 걷힌 뒤에
+  // 오프닝·부팅 화면이 걷힌 뒤에
   const clear = () => !root.dataset.lock && !root.classList.contains('sab-booting');
   const opened = new Promise((r) => { if (clear()) return r(); const mo = new MutationObserver(() => { if (clear()) { mo.disconnect(); r(); } }); mo.observe(root, { attributes: true, attributeFilter: ['data-lock', 'class'] }); });
   (async () => {

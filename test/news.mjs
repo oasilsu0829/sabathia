@@ -1,6 +1,7 @@
 // WS 'Morning Brief' 검사: 카드 모양 맞추기(서버), 안전한 그리기(화면). 실행: node test/news.mjs
 import assert from 'node:assert/strict';
 import { normCard, parseCards } from '../src/news.js';
+import { ARTS, artFor } from '../public/decide/mbart.js';
 import { renderNews, cardCode } from '../public/decide/news.js';
 
 // 서버: 이름이 달라도 받고, 링크·이미지는 http(s)만
@@ -47,7 +48,12 @@ assert.match(h, /data-c="#2a6a3a,#c8a23a,#08140a" data-a="#c8f08a"/); // 색이 
 assert.match(h, /<span>Photo · X<\/span>/);                           // 링크가 아니면 글자만
 assert.match(h, /Question of the day<\/b><h1 class="mb-t">&lt;b&gt;질문/);
 assert.ok(!/mb-nav|mb-next|mb-prev/.test(h)); // Back/Next 버튼 없음(2026-12-21)
-assert.equal((h.match(/class="mb-ph"/g) || []).length, 1);           // 사진 없는 카드는 사진 칸 없음
+assert.equal((h.match(/class="mb-ph"/g) || []).length, 1);           // 사진 있는 카드 하나
+assert.ok((h.match(/class="mb-ph art"><svg class="mb-art"/g) || []).length >= 1);   // 사진 없는 카드는 그래픽
+assert.equal(ARTS.length, 10);
+ARTS.forEach((a) => { const s = a(); assert.ok(s.length < 60000 && !/NaN|undefined|Gradient|filter/.test(s)); });
+assert.equal(new Set(Array.from({ length: 10 }, (_, i) => artFor(i))).size, 10);    // 열 장까지 안 겹침
+assert.equal(artFor(3), artFor(3));                                                  // 다시 그려도 그대로
 
 // 길게 누르기 코드: 기사 카드에만, 질문 카드에는 없음
 assert.equal(cardCode('2026-12-18', 2), 'MB-20261218-3');
