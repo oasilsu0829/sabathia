@@ -1,66 +1,85 @@
-/* WS Task 화면(2026-12-29 사용자 결정: Daily-boxing과 따로). 토큰(--black·--shout·--k-box …)은 ws.html의 '먹'. 모두 #w-task 안에만 걸린다 */
-#w-task .s-math{--c:var(--sky);--k:var(--k-box)}#w-task .s-kor{--c:var(--amber);--k:var(--k-circle)}#w-task .s-chem{--c:var(--violet);--k:var(--k-hexagon)}#w-task .s-etc{--c:var(--lemon);--k:var(--k-tri)}
-#w-task .k{flex:none;display:inline-block;width:.8em;height:.8em;background:currentColor;-webkit-mask:var(--k) center/contain no-repeat;mask:var(--k) center/contain no-repeat}
-#w-task .wb{padding:0 0 90px}
-#w-task .ws{flex:1}
-#w-task .tk-box{align-self:stretch;padding:0 var(--pad) 0 34px;background:var(--hover);color:var(--white);font:italic 900 23px/1 var(--shout);text-transform:uppercase;white-space:nowrap;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
-#w-task input{min-width:0;width:100%;height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--white);padding:0 2px;font:500 17px/1 var(--text)}
-#w-task input::placeholder{color:var(--mut)}#w-task input:focus{outline:0;border-color:var(--white)}
-#w-task summary:focus-visible{outline-offset:-4px}
-#w-task .b{min-height:46px;padding:0 26px 0 24px;background:var(--white);color:var(--black);font-weight:900;font-size:16px;white-space:nowrap;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%)}
-#w-task .b.q{background:var(--edge);color:var(--white)}
-#w-task .lk{min-height:44px;padding:0 8px;color:var(--mut);font-weight:700}
-#w-task .up{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mut)}#w-task .up input::placeholder{color:var(--edge)}#w-task .up span{margin-right:8px}#w-task .up input{width:64px;text-align:center;font:italic 900 26px/1 var(--shout)}
-@media (hover:hover){#w-task .b.q:hover,#w-task .tk-box:hover{background:var(--line)}}
-/* 흐르는 라벨: 장식이라 색 없이 얇게. 다른 화면을 보는 동안은 멈춘다 */
-#w-task .tape{height:44px;overflow:hidden;border-bottom:2px solid var(--edge)}
+/* WS Task 화면. 깔끔하고 둥글게(2026-12-30 사용자 요청 '깔끔하게, 너무 직선만 쓰지 말고'): 선·비스듬한 면·원색 채움 없음.
+   둥근 판과 알약 버튼, 세운 글자, 색은 과목 점·고리에만 작게. 가장 밝은 것은 지금 할 것의 이름과 '끝냈다' 하나 */
+#w-task{--c0:#101113;--c1:#17181b;--c2:#232529;--c3:#33363b;--w:#f3f3f1;--t:#c9cacc;--m:#8e9196;--hot:#ff7a6b;background:var(--c0);font-family:var(--text);color:var(--t)}
+#w-task .s-math{--c:#8cc0f2}#w-task .s-kor{--c:#ecb35c}#w-task .s-chem{--c:#b09af0}#w-task .s-etc{--c:#ddd48a}
+#w-task .sh{height:64px;border:0;align-items:center;padding-right:var(--pad)}
+#w-task .wt{color:var(--w);font:700 24px/1 "Inter Tight",var(--text);letter-spacing:-.02em}
+#w-task .ws{flex:1;color:var(--m)}
+#w-task .tk-box{height:40px;padding:0 20px;border-radius:99px;background:var(--c2);color:var(--w);font-weight:700;font-size:15px;white-space:nowrap}
+#w-task .wb{display:flex;flex-direction:column;padding:0 0 100px}
+#w-task .list{flex:1;display:flex;flex-direction:column}
+#w-task .dot{flex:none;display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c)}
+/* 흐르는 라벨: 장식. 양 끝이 스르르 사라지고, 다른 화면을 보는 동안은 멈춘다 */
+#w-task .tape{flex:none;height:34px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 #w-task .tape div{display:flex;width:max-content;height:100%;animation:tape var(--d,40s) linear infinite}
 #w-task .tape p{display:flex;height:100%;flex:none}
-#w-task .tape span{display:flex;align-items:center;gap:.5em;padding:0 22px;color:var(--line);font:400 19px/1 var(--ko);white-space:nowrap}
-#w-task .tape .l{color:var(--mut)}
-#w-task .tape em{font:italic 900 1.15em/1 var(--shout)}
+#w-task .tape span{display:flex;align-items:center;gap:9px;padding:0 16px;color:#6d7076;font-size:14px;font-weight:500;white-space:nowrap}
+#w-task .tape .l{color:var(--t);font-weight:700}#w-task .tape .l em{display:none}
+#w-task .tape em{font-style:normal;font-variant-numeric:tabular-nums}
 @keyframes tape{to{transform:translateX(-50%)}}
 #w-task:not(.cur) .tape div{animation-play-state:paused}
 
-/* 1. 지금 할 것 하나. 화면에서 가장 크고, 빨강은 급할 때 여기에만 채운다 */
-#w-task .now{display:grid;grid-template-columns:300px minmax(0,1fr);border-bottom:2px solid var(--edge)}
-#w-task .now>strong{display:flex;align-items:center;padding:0 34px 0 var(--pad);background:var(--pan);color:var(--white);font:italic 900 132px/1 var(--shout);letter-spacing:-.045em;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 34px) 100%,0 100%)}
-#w-task .now.hot>strong{background:var(--red);color:#000}
-#w-task .now>div{padding:28px var(--pad) 26px 22px}
-#w-task .now p{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--mut)}#w-task .now p .k{color:var(--c)}
-#w-task .now h2{margin:8px 0 10px;color:var(--white);font:400 46px/1.12 var(--ko);letter-spacing:-.02em}
-#w-task .now form{margin-top:20px}
-/* 2. 학원, 3. 숙제 줄. 칸 너비와 줄 높이가 모두 같아 옆 칸과 줄이 맞는다 */
-#w-task .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0}
-#w-task .ac{padding:0 var(--pad) 22px;border-right:2px solid var(--edge)}#w-task .ac:last-child{border-right:0}
-#w-task .ac h3{display:flex;align-items:center;gap:9px;height:66px;padding-top:12px;color:var(--white);font:400 23px/1 var(--ko);letter-spacing:-.01em}#w-task .ac h3 .k{color:var(--c)}
-#w-task .tk{border-top:1px solid var(--rule)}
-#w-task .tk-r{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;gap:12px;align-items:center;height:56px;list-style:none;cursor:pointer}
+#w-task .board{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad) 0}
+#w-task .now,#w-task .ac{background:var(--c1);border-radius:28px}
+/* 지금 할 것 */
+#w-task .now{padding:34px 30px 28px;display:flex;flex-direction:column;align-items:center;text-align:center}
+#w-task .ring{position:relative;width:190px;height:190px;flex:none}
+#w-task .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#w-task .ring circle{fill:none;stroke:var(--c2);stroke-width:7}#w-task .ring .on{stroke:var(--c);stroke-linecap:round}
+#w-task .ring strong{position:absolute;inset:0;display:grid;place-items:center;color:var(--w);font:700 50px/1 "Inter Tight",var(--text);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#w-task .now.hot .ring strong{color:var(--hot)}
+#w-task .tx{margin-top:26px;min-width:0}
+#w-task .now p{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;color:var(--m)}
+#w-task .now h2{margin:7px 0 9px;color:var(--w);font:700 27px/1.3 var(--text);letter-spacing:-.035em}
+#w-task .now form{width:100%;margin-top:24px}
+#w-task .now .ab .b{flex:1;min-height:54px;font-size:17px}#w-task .now .ab .q{flex:0 0 96px}
+#w-task .now .up{justify-content:center;margin-top:8px}
+/* 나머지 */
+#w-task .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
+#w-task .ac{padding:20px 12px 12px}
+#w-task .ac h3{display:flex;align-items:center;gap:10px;padding:0 12px 10px;color:var(--w);font:700 17px/1.4 var(--text);letter-spacing:-.02em}
+#w-task .tk{display:flex;align-items:flex-start;border-radius:18px;transition:opacity .3s}
+#w-task .tk:has([open]){background:var(--c2)}
+#w-task .ck{flex:none;display:grid;place-items:center;width:48px;height:52px;border-radius:18px;color:var(--m);font-weight:700}
+#w-task button.ck::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid #5b5f66;transition:background .2s,border-color .2s}
+#w-task .did .ck::before,#w-task .fin .ck::before{border-color:var(--c);background:var(--c)}
+#w-task .tk details{flex:1;min-width:0}
+#w-task .tk summary{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:12px;align-items:center;min-height:52px;padding-right:12px;list-style:none;cursor:pointer}
 #w-task summary::-webkit-details-marker{display:none}
-#w-task .tk b{color:var(--txt);font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#w-task .tk[open] b{color:var(--white);white-space:normal}#w-task .tk[open] .tk-r{height:auto;min-height:56px}
-#w-task .tk em{font-style:normal;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
-#w-task .dd{text-align:right;color:var(--mut);font:italic 900 24px/1 var(--shout);letter-spacing:-.01em;white-space:nowrap}
-#w-task .dd.hot{color:var(--red)}
-@media (hover:hover){#w-task .tk-r:hover b{color:var(--white)}}
-#w-task form,#w-task .ab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#w-task .tk form{padding:6px 0 18px}#w-task .ab{width:100%}
-#w-task .row{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;width:100%;margin-bottom:8px}
-#w-task .tk .up{margin:4px 0 0;flex-basis:100%}#w-task .now .up{margin-left:14px}
-#w-task .err{order:9;width:100%;color:#ff8a82;font-size:14px}#w-task .err:empty{display:none}
-#w-task .tk.fin b{color:var(--mut);text-decoration:line-through}
-#w-task .old{padding:0 var(--pad);border-top:2px solid var(--edge)}#w-task .old>summary{list-style:none;padding:18px 0;color:var(--mut);cursor:pointer}
-#w-task .none{padding:26px var(--pad);color:var(--mut)}
-#w-task .now,#w-task .tk{transition:opacity .3s}
-#w-task .did form{visibility:hidden}#w-task .did h2,#w-task .did b{color:var(--mut);text-decoration:line-through}
-#w-task .now.did>strong{background:var(--pan);color:var(--white);font:400 72px/1 var(--ko)}#w-task .did .dd{color:var(--mut);font:400 17px/1 var(--ko)}
-.tk-msg{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 18px;background:var(--white);color:#000;font-weight:700;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);padding-inline:28px}
-.tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:900;text-decoration:underline;text-underline-offset:4px}
-@media (max-width:999px){#w-task .cols{display:block}#w-task .ac{padding-bottom:8px;border-right:0;border-bottom:2px solid var(--edge)}}
+#w-task .tk b{color:var(--w);font-size:16px;font-weight:500;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#w-task .tk [open] b{white-space:normal}
+#w-task .tk em{font-style:normal;font-size:14px;color:var(--m);font-variant-numeric:tabular-nums}
+#w-task .dd{text-align:right;color:var(--m);font:700 15px/1 "Inter Tight",var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+#w-task .dd.hot{color:var(--hot)}
+#w-task .tk form{padding:4px 14px 16px 0}
+@media (hover:hover){#w-task button.ck:hover::before{border-color:var(--c)}#w-task .tk:hover{background:var(--c2)}#w-task .b.q:hover,#w-task .tk-box:hover{background:var(--c3)}}
+/* 입력과 버튼 */
+#w-task form,#w-task .ab,#w-task .up{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#w-task .ab{width:100%}#w-task .up{width:100%;color:var(--m);font-size:15px}
+#w-task .b{min-height:44px;padding:0 22px;border-radius:99px;background:var(--w);color:#111;font-weight:700;font-size:15px;text-align:center;white-space:nowrap}
+#w-task .b.q{background:var(--c2);color:var(--w)}#w-task .tk .b.q{background:var(--c3)}
+#w-task .lk{min-height:44px;padding:0 10px;color:var(--m);font-weight:500}
+#w-task input{width:100%;min-width:0;height:44px;padding:0 15px;border:2px solid transparent;border-radius:14px;background:var(--c0);color:var(--w);font:500 16px/1 var(--text)}
+#w-task .up input{width:78px;padding:0 6px;text-align:center;background:var(--c2)}#w-task .tk .up input{background:var(--c0)}
+#w-task input::placeholder{color:#777b82}#w-task input:focus{outline:0;border-color:var(--m)}
+#w-task .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+#w-task .tip{font-size:14px;color:var(--m)}
+#w-task .err{order:9;width:100%;color:var(--hot);font-size:14px}#w-task .err:empty{display:none}
+#w-task .did form{visibility:hidden}#w-task .did h2,#w-task .did b,#w-task .fin b{color:var(--m);text-decoration:line-through}
+#w-task .now.did .ring strong{font-size:34px;color:var(--w)}#w-task .now.did .ring .on{opacity:1;stroke-dasharray:100 100;transition:stroke-dasharray .7s var(--ice)}
+#w-task .old{align-self:start}#w-task .old>summary{list-style:none;padding:14px 24px;color:var(--m);cursor:pointer}
+#w-task .none{padding:40px var(--pad);color:var(--m)}
+.tk-msg{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:12px 22px;border-radius:99px;background:#f3f3f1;color:#111;font-weight:700}
+.tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:999px){#w-task .board{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
-#w-task .tape{height:36px}#w-task .tape span{font-size:16px;padding:0 16px}
-#w-task .now{display:block}#w-task .now>strong{width:max-content;height:92px;padding-right:44px;font-size:88px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
-#w-task .now>div{padding:18px var(--pad) 22px}#w-task .now h2{font-size:33px}#w-task .now.did>strong{font-size:46px}
-#w-task .now .up{margin:4px 0 0;flex-basis:100%}
+#w-task .sh{height:56px}#w-task .board{gap:12px;padding:10px 12px 0}#w-task .cols{grid-template-columns:minmax(0,1fr);gap:12px}
+#w-task .now{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 18px;padding:22px 20px 20px;text-align:left}
+#w-task .ring{width:104px;height:104px}#w-task .ring strong{font-size:28px}#w-task .now.did .ring strong{font-size:22px}
+#w-task .tx{margin:0}#w-task .now p{justify-content:flex-start;font-size:14px}#w-task .now h2{margin:4px 0 5px;font-size:22px}
+#w-task .now form{grid-column:1/-1;margin-top:18px}#w-task .now .up{justify-content:flex-start}
 }
-#pips .bd{padding:0 9px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+/* 아래 탭: 지금 탭을 알약 모양으로 */
+.pip-ind{inset:8px auto 8px 0;clip-path:inset(0 5px round 99px)}
+#pips .bd{min-width:21px;height:21px;padding:0 6px;border-radius:99px;background:#ff7a6b;font:700 13px/1 "Inter Tight",var(--text)}
+.boxsheet{background:#101113}.boxsheet-x{top:calc(env(safe-area-inset-top) + 14px);right:16px;border-radius:99px;background:#232529;color:#f3f3f1}

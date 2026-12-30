@@ -4,7 +4,7 @@
 // 블록을 눌러 적는 완료 표시는 /api/tasks 로 바로 저장한다. 학원별 숙제 목록과 범위 답은 WS의 Task 화면(task.js)에 따로 있다(2026-12-29 사용자 결정).
 // 모션(스프링·끌기·펼치기)은 승인된 시안(ws-glass/ice-wave-mock.html) 그대로.
 import { freeSlots, placedTimes, diff, hm, toMin, cutPoints, isStudy } from './boxing.js?v=2';
-import { portion, toBlock, isLate, lecturesOf, dueLabel, subj } from './tasks.js?v=2';
+import { portion, toBlock, isLate, lecturesOf, daysTo, dueLabel, subj } from './tasks.js?v=2';
 
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* 웨이브에 뜨는 것: 열린 숙제의 오늘 분량(/api/tasks → tasks.js). 날짜를 바꿀 때마다 새로 만든다 */
@@ -31,8 +31,9 @@ function step(s,dt){const c=2*Math.sqrt(s.k)*s.z,n=Math.max(1,Math.ceil(dt/.004)
 /* ── 그리기 ── */
 const lane=$('#lane'),day=$('#day');
 function blockEl(b,small){const d=document.createElement('div');d.className='ice '+subj(b.sub);d.dataset.id=b.id;
-  d.innerHTML=`<div class="nm">${esc(small?b.sh:b.name)}</div><div class="mt">${dur(b.est)}${b.fin||b.left==null?'':` <b class="${b.hot?'hot':''}">${b.left<=0?'오늘 마감':'D-'+b.left}</b>`}</div>`;d.classList.toggle('fin',!!b.fin);return d}
-const W=()=>innerWidth<=640?150:190;   // 모두 같은 너비
+  const left=b.due?daysTo(TODAY,b.due):0;   // 어느 날 탭에서든 오늘부터 센다(Task 화면과 같은 숫자)
+  d.innerHTML=`<div class="nm">${esc(small?b.sh:b.name)}</div><div class="mt">${dur(b.est)}${b.fin||!b.due?'':` <b class="${left<=1?'hot':''}">${left<=0?'오늘 마감':'D-'+left}</b>`}</div>`;d.classList.toggle('fin',!!b.fin);return d}
+const W=()=>innerWidth<=640?152:196;   // 모두 같은 너비
 let cutOpen='';   // '나누기'를 눌러 시각을 고르는 중인 칸
 function slotHtml(s,m,ins,used){const p=cutPoints([toMin(s.t),toMin(s.e)]),j=CUTS.includes(s.t)&&SLOTS.some(([,b])=>hm(b)===s.t),on=cutOpen===s.t;
   return `<div class="cap"><span>${used>m?dur(used-m)+' 넘침':used===m?'꽉 참':dur(m-used)}</span>${j?`<button type="button" class="cutb" data-join="${s.t}">위와 합치기</button>`:''}${p.length?`<button type="button" class="cutb" data-co="${s.t}" aria-expanded="${on}">나누기</button>`:''}</div>${on?`<div class="cuts">${p.map(t=>`<button type="button" data-cut="${t}" aria-label="${t}에서 나누기">${t}</button>`).join('')}</div>`:''}`}
@@ -85,7 +86,7 @@ async function confirmAll(){const cf=document.getElementById('cf'),items=pending
 const L=new Map();          // id -> {el, sx:spring, sc:spring(stretch)}
 let raf=0;
 function layoutLane(enter){
-  const ids=BOOKS.filter(b=>!place[b.id]&&!b.fin);const pad=innerWidth<=640?18:26;let x=pad;const gap=10;
+  const ids=BOOKS.filter(b=>!place[b.id]&&!b.fin);const pad=innerWidth<=640?16:26;let x=pad;const gap=10;
   for(const b of ids){let o=L.get(b.id);
     if(!o){const el=blockEl(b,true);el.style.width=W(b)+'px';lane.appendChild(el);o={el,b,sx:spring({x:lane.clientWidth+40+x*.6,k:240,z:1}),st:spring({x:0,k:300,z:.9})};el.style.transform=`translate3d(${o.sx.x}px,0,0)`;L.set(b.id,o)}
     if(o.b!==b){o.b=b;const n=blockEl(b,true);o.el.innerHTML=n.innerHTML}   // 날짜가 바뀌면 분량·남은 날도 바뀐다
