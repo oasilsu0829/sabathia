@@ -159,6 +159,13 @@ public/decide/      Sabathia WS (2026-11-18 sabathiaWS 저장소 MVP를 옮김 �
                       기사 카드 길게 누르기(2026-12-18, 0.5초, 10px 넘게 움직이면 취소): 진동 30ms + 강조색 글로우 + 코드 복사 + 토스트 '복사됨 · 코드'. 질문 카드에는 없음
                       코드 = MB-YYYYMMDD-N (news.js cardCode): D1 news_briefs 의 그 날짜 행, cards 의 N번째(1부터). Claude가 이 코드를 받으면 그 행을 읽어 기사를 찾는다
                       클립보드가 사용자 동작 없이 막히면 손을 뗄 때 다시 복사. 카드 글자는 길게 눌러 선택되지 않게 user-select:none
+                    - **숙제 task(2026-12-29, 사용자 요청 'task시스템').** Daily-boxing 웨이브 = 진짜 숙제. src/tasks.js(/api/tasks) + tasks.js(분량 나누기, 화면·검사 공용) + D1 tasks·academies(migrations/0005). 답·완료 입력은 Task 화면에서
+                      답할 것: status ask(범위 모름) 또는 마감 지난 open. 채우면 <id>-1… 로 새 줄, 원래 줄은 filled. 하루 분량 = 남은 번호 ÷ 남은 날(마감 날 빼고), 한 문제 3분, 1시간 단위로 올려 번호를 더 채움
+                      빈 시간 규칙(사용자 결정, boxing.js): 10~22시, 1시간 이상만, 이어진 시간은 자동으로 안 나누고 '나누기'로 직접(localStorage ws-box-cuts:<날짜>), '과제·복습'·'학원 숙제' 일정은 빈 시간. 인강은 블록이 아니라 인강 일정 줄의 체크
+                      같은 날 사용자 결정: **Task와 Daily-boxing은 따로.** Task = WS 네 번째 슬라이드(task.js·task.css, 키 4, 흐르는 라벨 .tape는 장식, 학원별 목록). 위계 셋(사용자 의견 '어디에 시선을 둬야 할지 모르겠다'): 마감이 가장 가까운 숙제 하나(.now, 고리 + 큰 이름 + 버튼) → 학원 이름 → 숙제 줄(이름|범위|남은 날, 마감 순, 누르면 열림). 색 채움과 큰 글자는 .now 에만, 라벨은 무채색으로 얇게. 탭의 빨간 숫자 = 답할 것 수
+                      Daily-boxing(box.html, '먹')은 시간에 놓기만. Task 오른쪽 위 버튼이나 이번 주의 오늘 칸으로 연다. 캘린더로 넘어간 블록은 오른쪽 끝 주황 띠
+                      모양 규칙(2026-12-30 사용자 요청 '깔끔하게, 너무 직선만 쓰지 말고'. 그 전의 비스듬히 자른 면은 '짜친다'고 해서 전부 뺌): 둥근 판(28px)과 알약 버튼, 세운 글자, 구분선 대신 간격. 색은 과목 점·고리와 옅은 블록 면에만, 흰 채움은 '끝냈다' 하나, 빨강 글자는 급한 마감, 주황은 캘린더. 숙제 줄은 동그라미를 누르면 끝난 것. Task(task.css)와 Daily-boxing(box.html)은 같은 색 변수를 쓴다. box-911.jpg·glass.js는 이제 안 씀
+                      숙제를 모으는 것은 예약 작업이 카톡 시트를 읽어 D1에 넣는다. 카톡 내용은 이 공개 저장소에 적지 말 것
 docs/design-language.md  디자인 언어 v1.0 + 12장(홈 아이콘 예외) + 13장(Sabathia 공통) + 14장(움직임)
 public/keys.html    폰에서 VAPID 키/토큰 생성 (브라우저 안에서만 생성)
 src/brief.js        /api/today(오늘 브리프 + 일정 + deadlines, 2026-12-21)·/api/week(7일, 날짜별, WS는 더 안 씀). D1 briefs·gcal_events 를 읽기만 한다. 날짜는 Asia/Seoul

@@ -1,14 +1,17 @@
 // Daily-boxing 빈 시간 계산(2026-12-29). 화면(box.js)과 검사(test/boxing.mjs)가 함께 쓴다.
-// 하루 08:00~23:00에서 일정(장소가 있으면 이동 앞뒤 20분), 점심 12:30~13:30, 저녁 18:00~18:30을 빼고,
-// 30분이 안 되는 틈은 버리고, 2시간 넘는 틈은 1시간 반씩 나눈다. 오늘이면 지금(10분 단위 올림)부터.
+// 승찬 결정(12/29): 하루 10:00~22:00에서 일정(장소가 있으면 이동 앞뒤 20분), 점심 12:30~13:30, 저녁 18:00~18:30을 뺀다.
+// 단위는 1시간이라 1시간이 안 되는 틈은 버린다. 이어진 시간은 자동으로 나누지 않고, 승찬이 고른 곳(cuts)에서만 나눈다.
+// '과제·복습'과 '학원 숙제' 일정은 숙제하는 시간이라 빈 시간으로 센다. 오늘이면 지금(10분 단위 올림)부터.
 export const toMin = (hm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : null; };
 export const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-export const OPT = { from: 480, to: 1380, meals: [[750, 810], [1080, 1110]], pad: 20, min: 30, max: 120, chunk: 90 };
+export const OPT = { from: 600, to: 1320, meals: [[750, 810], [1080, 1110]], pad: 20, min: 60 };
+export const isStudy = (title) => /^\s*(과제\s*[·.]\s*복습|학원 숙제)/.test(title || '');
 
 // 일정 [{start,end,location,title}] → 바쁜 구간 [[s,e]]
 export function busyOf(events, o = OPT) {
   const out = [];
   for (const e of events) {
+    if (isStudy(e.title)) continue;
     const s = toMin(e.start); if (s == null) continue;          // 종일 일정은 시간을 막지 않는다
     let en = toMin(e.end); if (en == null || en <= s) en = s + 60;
     const p = e.location ? o.pad : 0;
@@ -17,7 +20,7 @@ export function busyOf(events, o = OPT) {
   return out;
 }
 
-export function freeSlots(events, { now = null, ...rest } = {}) {
+export function freeSlots(events, { now = null, cuts = [], ...rest } = {}) {
   const o = { ...OPT, ...rest };
   const busy = [...busyOf(events, o), ...o.meals];
   if (now != null) busy.push([0, Math.ceil(now / 10) * 10]);
@@ -33,11 +36,16 @@ export function freeSlots(events, { now = null, ...rest } = {}) {
   const out = [];
   for (let [a, b] of free) {
     if (b - a < o.min) continue;
-    while (b - a > o.max) { out.push([a, a + o.chunk]); a += o.chunk; }
-    if (b - a >= o.min) out.push([a, b]);
+    for (const c of cuts.map(toMin).filter((c) => c != null).sort((x, y) => x - y)) {
+      if (c - a >= o.min && b - c >= o.min) { out.push([a, c]); a = c; }
+    }
+    out.push([a, b]);
   }
   return out;
 }
+
+// 이 칸에서 나눌 수 있는 자리: 시작에서 1시간마다, 뒤에 1시간 이상 남는 곳
+export function cutPoints([a, b], min = OPT.min) { const l = []; for (let t = a + min; b - t >= min; t += min) l.push(hm(t)); return l; }
 
 // 칸 안 블록들의 실제 시각: 칸 시작부터 책 순서대로 이어 붙인다 → { id: {start, end} }
 export function placedTimes(books, place, slots) {

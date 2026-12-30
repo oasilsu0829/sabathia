@@ -1,5 +1,5 @@
 // Sabathia WS 화면(2026-12-21 다시 씀). 슬라이드 세 장: 오늘(브리핑·마감·일정, brief.js) + Morning Brief(과학 뉴스, news.js)
-// + 이번 주(7일 주간 보드, week.js, 2026-12-23).
+// + 이번 주(7일 주간 보드, week.js, 2026-12-23) + Task(학원별 숙제, task.js, 2026-12-29. 여기만 /api/tasks 에 쓴다).
 // 둘 다 외부(Claude)가 매일 아침 D1에 채운 것을 읽기만 한다. 기기에 아무것도 저장하지 않는다.
 // 예전 슬라이드(이번 주 · NOW · TODAY · DEADLINES · PLANNER)와 판단 엔진(engine/·sources.js)·도시 배경(city.js)은
 // 2026-12-21 사용자 결정으로 지웠다. git 기록(커밋 400bf8b 이전)에 남아 있어 되돌릴 수 있다.
@@ -9,12 +9,13 @@
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
-import { mountNews } from './news.js?v=78';
+import { mountNews } from './news.js?v=83';
 import { mountWeek } from './week.js?v=76';
+import { mountTask } from './task.js';
 import { mountFilm } from './film.js';
 
-const ids = ['brief', 'news', 'week'];
-const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주' };
+const ids = ['brief', 'news', 'week', 'task'];
+const NAMES = { brief: '오늘', news: 'Morning Brief', week: '이번 주', task: 'Task' };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const q = new URLSearchParams(location.search);
 const pinned = q.get('now') ? new Date(q.get('now')).getTime() : NaN;
@@ -43,12 +44,14 @@ const slides = ids.map((id) => document.getElementById('w-' + id));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
 const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
+let taskUi = null;
 let cur = -1, target = null, targetT;
 function setCur(i) {
   if (i === cur) return;
   cur = i;
   slides.forEach((el, k) => el.classList.toggle('cur', k === i));
   updatePips();
+  if (ids[i] === 'task' && taskUi) taskUi.load();
 }
 function setUrl(push) {
   const u = new URL(location.href);
@@ -128,12 +131,12 @@ function moveInd(instant) {
 }
 addEventListener('resize', () => moveInd(true));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveInd(true));
-let hot = 0;
+let hot = 0, need = 0;
 function updatePips() {
   pipsEl.querySelectorAll('.pip-b').forEach((b, i) => {
-    const n = ids[i] === 'brief' ? hot : 0;
+    const n = ids[i] === 'brief' ? hot : ids[i] === 'task' ? need : 0;
     b.setAttribute('aria-current', String(i === cur));
-    b.setAttribute('aria-label', `${NAMES[ids[i]]}${n ? ` · 임박한 마감 ${n}개` : ''}`);
+    b.setAttribute('aria-label', `${NAMES[ids[i]]}${n ? ` · ${ids[i] === 'task' ? '답할 숙제' : '임박한 마감'} ${n}개` : ''}`);
     b.querySelector('.bd').textContent = n ? String(n) : '';
   });
   moveInd();
@@ -167,7 +170,7 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); if (!newsStep(1, e)) go(cur + 1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); if (!newsStep(-1, e)) go(cur - 1); }
-  else if (/^[123]$/.test(e.key)) go(+e.key - 1);
+  else if (/^[1-4]$/.test(e.key)) go(+e.key - 1);
 });
 
 let tt;
@@ -205,5 +208,6 @@ setInterval(() => { if (!document.hidden) briefUi.draw(); }, 60_000);
 newsUi = mountNews({ el: document.getElementById('b-news'), nowMs });
 const weekUi = mountWeek({ el: document.getElementById('b-week'), nowMs });
 setInterval(() => { if (!document.hidden) weekUi.draw(); }, 60_000);
+taskUi = mountTask({ el: document.getElementById('b-task'), nowMs, onNeed: (n) => { need = n; updatePips(); } });
 // 첫 화면은 늘 오늘(예전과 같다)
 go(0, { instant: true });
