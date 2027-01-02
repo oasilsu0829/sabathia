@@ -39,7 +39,7 @@ ol,ul{list-style:none}
 b,strong,h1,h2,h3{color:var(--white)}
 :focus-visible{outline:2px solid var(--white);outline-offset:3px}
 .num{font-variant-numeric:tabular-nums}
-.si,.mb-bg,.mb-row,.wk-mix,.bf-film{display:none}
+.si,.mb-bg,.mb-row,.wk-mix,.td-d .bf-film{display:none}
 
 /* 과목 색 */
 .c-math{--c:var(--sky)}.c-kor{--c:var(--amber)}.c-chem{--c:var(--violet)}.c-meet{--c:var(--green)}.c-etc{--c:var(--lemon)}
@@ -76,22 +76,24 @@ html.sab-pin #wsLogo{filter:none}   /* 오프닝의 색 로고가 내려앉은 �
 .pip-b:hover{color:var(--white)}
 .pip-b:focus-visible{outline-offset:-6px;border-radius:99px}
 .pip-b .bar{display:none}
-.pip-b[aria-current=true]{color:#111}
-.pip-b .bd{color:#111}.pip-b .bd,#pips .bd{display:grid;place-items:center}#pips .bd:empty{display:none}
+.pip-b[aria-current=true]{color:var(--on,#111)}
+.pip-b .bd{color:var(--on,#111)}.pip-b .bd,#pips .bd{display:grid;place-items:center}#pips .bd:empty{display:none}
 .pip-ind{position:absolute;z-index:-1;background:var(--white)}
 
 /* 오늘: 지금 하나를 크게, 그 아래 다음 일정과 가까운 마감. 나머지는 접어 둔다 */
-.td{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:var(--g);align-items:start;padding-top:8px}
-.td-now,.bf-next,.bf-brief{grid-column:1}.bf-due{grid-column:2;grid-row:1}
+/* 2027-01-02 사용자: 좌우로 나누지 말고 공책에 필기하듯 위에서 아래로. 넓은 화면도 한 줄 */
+.td{display:flex;flex-direction:column;gap:var(--g);max-width:760px;margin-inline:auto;padding-top:8px}
+.td-d{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:52px}
+.td-d h2{font:700 26px/1.2 var(--text);letter-spacing:-.035em}
 .td-now,.bf-sec{background:var(--c1);border-radius:var(--r)}
-.td-now{padding:var(--in);align-self:stretch}.bf-due{align-self:stretch}
+.td-now{padding:var(--in)}
 .td-now.on{background:color-mix(in srgb,var(--c) 16%,var(--c1))}
 .td-now .k{font-size:15px;font-weight:700;color:var(--mut)}
 .td-now.on .k{color:color-mix(in srgb,var(--c) 72%,#fff)}
 .td-now h3{margin:8px 0 8px;font:700 clamp(40px,6cqi,var(--t1))/1.14 var(--text);letter-spacing:-.045em;overflow-wrap:anywhere}
 .td-now .m{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}
 .td-now .memo{margin-top:6px;font-size:17px;color:var(--white)}
-.pg{height:6px;margin-top:28px;border-radius:9px;background:#0c0d0f80;overflow:hidden}.pg i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.pg{height:6px;margin-top:28px;border-radius:9px;background:var(--pgb,#0c0d0f80);overflow:hidden}.pg i{display:block;height:100%;border-radius:9px;background:var(--c)}
 /* 다음 · 마감 */
 .bf-sec{padding:22px var(--in) 12px}
 .bf-sec>h3{font-size:15px;font-weight:700;color:var(--mut);margin-bottom:8px}
@@ -113,22 +115,14 @@ html.sab-pin #wsLogo{filter:none}   /* 오프닝의 색 로고가 내려앉은 �
 .bf-more summary::after,.wk-caret{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .bf-more[open] summary::after{transform:translateY(2px) rotate(225deg)}
 .bf-more summary:hover{color:var(--white)}
-.bf-brief{position:relative;padding:0 var(--in)}
-.bf-film{position:absolute;top:4px;right:0;height:40px;padding:0 18px;border-radius:99px;background:var(--c2);color:var(--white);font-weight:700}
-html[data-film] .bf-film{display:block}
-.bf-md{font-size:17px;line-height:1.75;max-width:680px;padding-top:4px}
-.bf-md p{margin-bottom:12px}
-.bf-md h2,.bf-md h3,.bf-md h4{font-size:18px;margin:18px 0 6px}
-.bf-md li{padding:6px 0}
-.bf-md a{text-underline-offset:4px}
-.bf-md code{background:var(--c2);border-radius:6px;padding:1px 6px}
-.bf-md blockquote{color:var(--mut)}
-.bf-md li.task::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid var(--mut);border-radius:50%;margin-right:10px;vertical-align:-2px}
-.bf-md li.task.done{color:var(--mut);text-decoration:line-through}.bf-md li.task.done::before{background:var(--mut)}
-.bf-upd{margin:8px 0 18px;font-size:13px;color:var(--mut)}
+.td-b{height:48px;padding:0 24px;border-radius:99px;background:var(--c2);color:var(--white);font-weight:700}
+.bf-film.td-b{height:40px;padding:0 18px;font-size:15px}
+.td-b.main{background:var(--white);color:var(--on,#111)}
+.td-bs{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+html[data-film] .td-d .bf-film{display:block}
 .bf-empty{padding:40px 0;color:var(--mut)}#w-week .bf-empty{padding-inline:var(--pad)}
 .bf-big{font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--white)}
-.bf-btn,.mb-btn{display:inline-flex;align-items:center;min-height:48px;margin-top:18px;padding:0 24px;border-radius:99px;background:var(--white);color:#111;font-weight:700;text-decoration:none}
+.bf-btn,.mb-btn{display:inline-flex;align-items:center;min-height:48px;margin-top:18px;padding:0 24px;border-radius:99px;background:var(--white);color:var(--on,#111);font-weight:700;text-decoration:none}
 
 /* Morning Brief */
 #w-news .wb{padding:0;overflow:hidden;display:flex}
@@ -157,7 +151,7 @@ html[data-film] .bf-film{display:block}
 .mb-src{display:flex;align-items:center;min-height:54px;font-size:14px;color:var(--mut);text-decoration:none}.mb-src:hover{color:var(--white)}
 .mb-q{padding:36px 30px}.mb-q>b{font-size:15px;color:var(--mut)}
 .mb-dim{color:var(--mut)}
-.mb-toast,.toast{position:absolute;left:50%;bottom:24px;z-index:9;transform:translate(-50%,8px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:99px;background:var(--white);color:#111;font-weight:700;white-space:nowrap;transition:opacity .18s,transform .18s}
+.mb-toast,.toast{position:absolute;left:50%;bottom:24px;z-index:9;transform:translate(-50%,8px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:99px;background:var(--white);color:var(--on,#111);font-weight:700;white-space:nowrap;transition:opacity .18s,transform .18s}
 .toast{position:fixed;bottom:80px}
 .mb-toast.on,.toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -189,7 +183,7 @@ html[data-film] .bf-film{display:block}
 .wk-dh .w{font-size:14px;color:var(--mut)}
 .wk-dh.gone .d{color:var(--mut)}
 .wk-dh.today{cursor:pointer}.wk-dh.today .w{color:var(--white);font-weight:700}
-.wk-dh.today .d{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--white);color:#111;font-weight:700;font-size:18px}
+.wk-dh.today .d{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--white);color:var(--on,#111);font-weight:700;font-size:18px}
 .wk-dh.today:focus-visible{border-radius:18px;outline-offset:-6px}
 .wk-adrow .wk-gut span{display:block;padding:3px 0 0 14px;font-size:13px;color:var(--mut)}
 .wk-ad{display:flex;flex-direction:column;gap:3px;padding:0 3px}
@@ -253,9 +247,10 @@ html[data-film] .bf-film{display:block}
   .wb{padding-bottom:22px}
   .sl-pips{padding-inline:6px}
   .pip-b{flex:1 1 auto;min-width:0;padding:0 10px}
-  .td{display:flex;flex-direction:column;align-items:stretch;padding-top:0}
-  .wk-h{font-size:20px}.td-now,.bf-next,.bf-due,.bf-brief{grid-column:1;grid-row:auto}
+  .td{padding-top:0}
+  .wk-h{font-size:20px}
   .td-now h3{font-size:var(--t1);margin:5px 0 7px}.td-now .m{font-size:15px;gap:0 12px}
+  .td-d h2{font-size:22px}.td-bs{margin-top:22px}
   .td-now .memo{font-size:15px}.pg{margin-top:22px}
   .mb-slide{padding-bottom:10px}.mb-ph{height:232px}.mb-in{padding:20px 20px 0}.mb-prog{padding-inline:20px}
   .wk-top{padding:0 0 6px}.wk-side .bf-kick{display:none}
@@ -268,7 +263,7 @@ html[data-film] .bf-film{display:block}
   .wl-day header span{font-size:15px;color:var(--mut)}
   .wl-day.gone header b{color:var(--mut)}
   .wl-day.today header{min-height:70px;cursor:pointer}
-  .wl-day.today header b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--white);color:#111;font-weight:700;font-size:20px}
+  .wl-day.today header b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--white);color:var(--on,#111);font-weight:700;font-size:20px}
   .wl-day.today header span{color:var(--white);font-weight:700}
   .wl-day header .wl-box{margin-left:auto;padding:0 16px;border-radius:99px;background:var(--c2);font-size:14px;line-height:38px}
   .wl-day header .wk-mix{display:none}
@@ -284,7 +279,7 @@ html[data-film] .bf-film{display:block}
 }
 @media (prefers-reduced-motion:reduce){#stage *,#stage *::before,#stage *::after,.boxsheet{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/decide/task.css" />
+<link rel="stylesheet" href="/decide/task.css?v=86" />
 </head>
 <body>
 <!-- 등록한 기기에서 열 때마다(<html data-lock="touch">) 오프닝. 표시가 없으면(오프라인) 바로 WS -->
@@ -323,6 +318,6 @@ html[data-film] .bf-film{display:block}
 </div>
 
 <script src="/sabathia.js"></script>
-<script type="module" src="/decide/ws.js?v=85"></script>
+<script type="module" src="/decide/ws.js?v=86"></script>
 </body>
 </html>

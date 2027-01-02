@@ -21,6 +21,18 @@
 
 #w-task .board{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad) 0}
 #w-task .now,#w-task .ac{background:var(--c1);border-radius:16px}
+/* 한 줄로 추가 */
+#w-task form.add{display:block;padding:12px var(--pad) 0}
+#w-task .add .ln{display:flex;align-items:center;min-height:56px;padding:0 6px 0 8px;border-radius:28px;background:var(--c1)}
+#w-task .add .ln:focus-within{box-shadow:inset 0 0 0 2px var(--m)}
+#w-task .add .ln textarea,#w-task .add .ln textarea:focus{border-color:transparent;outline:0}
+#w-task .add textarea{flex:1;min-width:0;height:48px;padding:10px 16px;border:0;background:none;color:var(--w);font:inherit;font-size:17px;line-height:28px;resize:none;overflow:hidden}
+#w-task .add textarea::placeholder{color:var(--m)}
+#w-task .add.many .ln{align-items:flex-end;padding-block:6px;border-radius:16px}#w-task .add.many textarea{line-height:36px}
+#w-task .rd p{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px;padding:9px 22px 0;color:var(--m);font-size:15px}#w-task .rd p b{color:var(--w);font-weight:700}
+#w-task .rd:empty{display:none}
+#w-task .pk{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 2px}
+#w-task .pk button{min-height:44px;padding:0 18px;border-radius:99px;background:var(--c2);color:var(--w);font-weight:500}#w-task .pk [aria-pressed=true]{background:var(--w);color:var(--on,#111)}
 /* 지금 할 것 */
 #w-task .now{padding:34px 30px 28px;display:flex;flex-direction:column;align-items:center;text-align:center}
 #w-task .ring{position:relative;width:190px;height:190px;flex:none}
@@ -56,7 +68,7 @@
 /* 입력과 버튼 */
 #w-task form,#w-task .ab,#w-task .up{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #w-task .ab{width:100%}#w-task .up{width:100%;color:var(--m);font-size:15px}
-#w-task .b{min-height:44px;padding:0 22px;border-radius:99px;background:var(--w);color:#111;font-weight:700;font-size:15px;text-align:center;white-space:nowrap}
+#w-task .b{min-height:44px;padding:0 22px;border-radius:99px;background:var(--w);color:var(--on,#111);font-weight:700;font-size:15px;text-align:center;white-space:nowrap}
 #w-task .b.q{background:var(--c2);color:var(--w)}#w-task .tk .b.q{background:var(--c3)}
 #w-task .lk{min-height:44px;padding:0 10px;color:var(--m);font-weight:500}
 #w-task input{width:100%;min-width:0;height:44px;padding:0 15px;border:2px solid transparent;border-radius:14px;background:var(--c0);color:var(--w);font:500 16px/1 var(--text)}
@@ -69,11 +81,11 @@
 #w-task .now.did .ring strong{font-size:34px;color:var(--w)}#w-task .now.did .ring .on{opacity:1;stroke-dasharray:100 100;transition:stroke-dasharray .7s var(--ice)}
 #w-task .old{align-self:start}#w-task .old>summary{list-style:none;padding:14px 24px;color:var(--m);cursor:pointer}
 #w-task .none{padding:40px var(--pad);color:var(--m)}
-.tk-msg{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:12px 22px;border-radius:99px;background:#f3f3f1;color:#111;font-weight:700}
+.tk-msg{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));z-index:95;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:12px 22px;border-radius:99px;background:var(--white);color:var(--on,#111);font-weight:700}
 .tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 @media (max-width:999px){#w-task .board{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
-#w-task .sh{height:56px}#w-task .board{gap:12px;padding:10px var(--pad) 0}#w-task .cols{grid-template-columns:minmax(0,1fr);gap:12px}
+#w-task .sh{height:56px}#w-task form.add{padding:8px var(--pad) 0}#w-task .add textarea{font-size:16px}#w-task .add:not(.many) textarea{white-space:nowrap}#w-task .board{gap:12px;padding:10px var(--pad) 0}#w-task .cols{grid-template-columns:minmax(0,1fr);gap:12px}
 #w-task .now{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 18px;padding:22px 20px 20px;text-align:left}
 #w-task .ring{width:104px;height:104px}#w-task .ring strong{font-size:28px}#w-task .now.did .ring strong{font-size:22px}
 #w-task .tx{margin:0}#w-task .now p{justify-content:flex-start;font-size:14px}#w-task .now h2{margin:4px 0 5px;font-size:22px}

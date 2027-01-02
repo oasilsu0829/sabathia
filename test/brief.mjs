@@ -1,7 +1,7 @@
 // WS '오늘' 슬라이드 검사: 한국 날짜, 일정 정렬, 마크다운(안전), 지금 상태. 실행: node test/brief.mjs
 import assert from 'node:assert/strict';
 import { kstDate, addDays, sortEvents, mergeDeadlines } from '../src/brief.js';
-import { md, states, toMin, kstHM, renderBrief, daysUntil, ddayLabel, ddayTone, focus, memos } from '../public/decide/brief.js';
+import { md, states, toMin, kstHM, renderBrief, daysUntil, ddayLabel, ddayTone, focus, evening, memos } from '../public/decide/brief.js';
 
 // 한국 날짜: UTC 15:00 = 다음 날 00:00 KST
 assert.equal(kstDate(Date.parse('2026-12-17T14:59:00Z')), '2026-12-17');
@@ -87,13 +87,19 @@ renderBrief(box, {
   deadlines: [{ title: '보고서', date: '2026-12-21', time: '23:55' }, { title: '거점학교', date: '2027-01-13', note: '권장' }],
 }, Date.parse('2026-12-21T03:00:00Z'));
 const bh = box.innerHTML;
-assert.match(bh, /td-now[\s\S]*6시간 비어 있어요[\s\S]*<h3>다음<\/h3>[\s\S]*<h3>마감<\/h3>[\s\S]*브리핑 글 전체/);
+assert.match(bh, /td-now[\s\S]*6시간 비어 있어요[\s\S]*<h3>다음<\/h3>[\s\S]*<h3>마감<\/h3>/);
 assert.match(bh, /class="bf-dl t-hot"><span class="bf-dd num">D-DAY<\/span>/);
 assert.match(bh, /class="bf-dl t-far"><span class="bf-dd num">D-23<\/span>/);
 assert.match(bh, /그 뒤 마감 1개<\/summary>[\s\S]*거점학교/);
 assert.match(bh, /백인대장 &lt;본수업&gt;/);
 renderBrief(box, { date: '2026-12-21', brief: null, events: [], deadlines: [] }, Date.parse('2026-12-21T03:00:00Z'));
-assert.match(box.innerHTML, /아직 오늘 브리프가 없어요/);
+assert.doesNotMatch(box.innerHTML, /브리핑 글|아직 오늘/);
+{
+  const day = [{ id: 'a', kind: 'academy', title: '수학 학원', start: '16:30', end: '18:30' }, { id: 'b', kind: 'study', title: '자습', start: '20:00', end: '22:00' }];
+  assert.equal(evening(day, 17 * 60), false); assert.equal(evening(day, 18 * 60 + 30), true); assert.equal(evening([{ ...day[0], end: '22:00' }], 20 * 60), false); assert.equal(evening([{ ...day[0], end: '22:00' }], 21 * 60), true);
+  const at = (n) => { renderBrief(box, { date: '2026-12-17', events: day, deadlines: [] }, Date.parse('2026-12-17T20:30:00+09:00'), n); return box.innerHTML; };
+  assert.match(at(0), /오늘 숙제 넣기[\s\S]*수학 학원[\s\S]*data-act="hw"[\s\S]*남은 일정[\s\S]*자습/); assert.match(at(3), /숙제 3개 넣었어요[\s\S]*data-act="box"/);
+}
 assert.match(box.innerHTML, /7일 안에 마감이 없어요/);
 
 console.log('brief ok');

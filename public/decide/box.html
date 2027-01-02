@@ -69,9 +69,10 @@ body.dragging{cursor:grabbing}
 .cuts button,.lecs button{min-height:40px;padding:0 17px;border-radius:99px;background:var(--c2);color:var(--t);font-weight:500;font-size:15px;font-variant-numeric:tabular-nums}
 .cuts button{background:var(--c3)}
 .lecs [aria-pressed=true]{background:none;color:#6d7076;text-decoration:line-through}
-.cf{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px;min-height:52px;margin:6px var(--pad) 0}
+.cf{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px;min-height:52px;padding:10px var(--pad) max(12px,env(safe-area-inset-bottom));position:sticky;bottom:0;z-index:5;background:linear-gradient(transparent,var(--c0) 14px)}
 .cf .st{font-size:14px;color:var(--m)}
 .cf button{height:52px;padding:0 30px;border-radius:99px;background:var(--orange);color:#1a0d05;font-weight:700;font-size:17px;transition:opacity .2s}
+.cf .clr{margin-right:-12px;padding:0 14px;background:none;color:var(--t);font-size:15px}
 .cf button[disabled]{background:var(--c3);color:var(--m);cursor:default}
 .cf.idle button{display:none}
 /* 블록을 눌러 펼친 판 */
@@ -110,6 +111,6 @@ body.dragging{cursor:grabbing}
 </main>
 <p class="msg" id="msg" role="status"></p>
 <div class="scrim" id="scrim"></div>
-<script type="module" src="/decide/box.js?v=6"></script>
+<script type="module" src="/decide/box.js?v=7"></script>
 </body>
 </html>

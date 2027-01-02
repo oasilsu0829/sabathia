@@ -1,6 +1,6 @@
 // WS '브리프' 슬라이드(2026-12-17 '오늘', 2026-12-21 다시 그림). /api/today 를 읽어 그린다(쓰지 않는다).
 // 데이터는 외부(Claude)가 매일 아침 D1 briefs·gcal_events·brief_deadlines 에 채운다. 날짜는 서버가 Asia/Seoul로 정한다.
-// 위에서부터(2027-01-02 사용자 의견 '오늘 페이지에 정보가 너무 많다'): 지금 하는 일 → 다음 일정 세 개 · 7일 안 마감 두 개. 브리핑 글은 그 시각 일정 밑에 한 줄로 붙고, 지난 일정·먼 마감·글 전체는 접어 둔다.
+// 위에서부터(2027-01-02 사용자 의견 '오늘 페이지에 정보가 너무 많다'): 지금 하는 일 → 다음 일정 세 개 · 7일 안 마감 두 개. 브리핑 글은 그 시각 일정 밑에 한 줄로 붙고, 지난 일정·먼 마감은 접어 둔다.
 // '이번 주' 슬라이드는 2026-12-21 사용자 결정으로 지웠다(서버 /api/week 는 남아 있음).
 // md()·시간 계산·dday 는 순수 함수라 test/brief.mjs 가 node로 확인한다.
 
@@ -115,7 +115,7 @@ const loadingHtml = '<div class="bf-empty"><p class="bf-big">불러오는 중</p
 const lockedHtml = (v) => `<div class="bf-empty"><p class="bf-big">잠겨 있어요</p><p>이 기기에서 코드를 다시 넣어 주세요.</p><a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=' + v)}">코드 입력</a></div>`;
 const errorHtml = '<div class="bf-empty"><p class="bf-big">불러오지 못했어요</p><p>인터넷 연결을 확인하세요.</p><button class="bf-btn" type="button" data-act="brief-retry">다시</button></div>';
 
-// 브리핑 글의 '- **16:30 수학 학원** 숙제 두 장' 줄을 그 시각 일정의 메모로 쓴다. 못 붙인 글은 아래 '브리핑 글 전체'에 그대로 있다
+// 브리핑 글의 '- **16:30 수학 학원** 숙제 두 장' 줄을 그 시각 일정의 메모로 쓴다. 글 칸은 2027-01-02 사용자 결정으로 뺐다(먼저 보는 영상과 겹침). 시각이 맞지 않는 줄은 화면에 나오지 않는다
 export function memos(text) {
   const m = {};
   for (const line of String(text || '').split('\n')) {
@@ -140,6 +140,9 @@ export function focus(list, nowMin) {
   if (nx) return { k: '다음 일정까지', e: null, name: `${hrs(span(nx)[0] - nowMin)} 비어 있어요`, sub: [`${nx.start} ${nx.title}`] };
   return { k: '오늘', e: null, name: timed.length ? '일정이 다 끝났어요' : '일정이 없어요', sub: [] };
 }
+// 저녁(2027-01-02 사용자: 숙제는 거의 저녁에 몰아서 넣는다): 18시 뒤로 그날 학교·학원이 다 끝났거나 21시가 넘으면 숙제 넣기가 주인공. 시각 기준은 Claude가 정한 것
+const isClass = (e) => (e.kind === 'school' || e.kind === 'academy') && span(e);
+export const evening = (list, nowMin) => nowMin >= 21 * 60 || (nowMin >= 18 * 60 && list.filter(isClass).every((e) => span(e)[1] <= nowMin));
 const hmOf = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 // ---------- 오늘 시간 구성(2026-12-24): 06~24시를 분 단위로 칠해 종류별 시간을 센다 ----------
@@ -156,14 +159,6 @@ export function breakdown(list, from = 6 * 60, to = 24 * 60) {
   return order.filter((k) => mins[k]).map((k) => ({ k, min: mins[k] }));
 }
 const hrs = (m) => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`; };
-// 브리핑 글의 굵은 'HH:MM …' 줄에 그 시각 일정의 종류 색을 입힌다
-function tint(html, list) {
-  return html.replace(/<strong>(\d{1,2}:\d{2})/g, (all, hm) => {
-    const e = list.find((x) => x.start === hm.padStart(5, '0') || x.start === hm);
-    return e ? `<strong class="bt c-${cat(e)}">${hm}` : all;
-  });
-}
-
 // ---------- 마감 ----------
 // 오늘부터 며칠 남았나(한국 날짜끼리). 지난 마감은 서버가 빼지만 화면도 음수를 '지남'으로 둔다
 export function daysUntil(today, date) {
@@ -180,50 +175,45 @@ function dlRow(d, today) {
   return `<li class="bf-dl t-${ddayTone(n)}"><span class="bf-dd num">${ddayLabel(n)}</span><div class="bf-main"><div class="bf-title">${esc(d.title)}</div><div class="bf-sub"><span class="num">${when}</span>${d.note ? `<span class="dot">·</span><span>${esc(d.note)}</span>` : ''}</div></div></li>`;
 }
 
-export function renderBrief(el, data, nowMs) {
+export function renderBrief(el, data, nowMs, added = 0) {
   if (!data) { el.innerHTML = loadingHtml; return; }
   if (data.error) { el.innerHTML = errorHtml; return; }
   if (data.locked) { el.innerHTML = lockedHtml('brief'); return; }
   const list = data.events || [];
   const hm = kstHM(nowMs), nowMin = toMin(hm);
   const st = states(list, nowMin);
-  const b = data.brief;
-  const text = b && String(b.body_md || '').trim();
-  const fc = focus(list, nowMin), memo = memos(text);
+  const fc = focus(list, nowMin), memo = memos(data.brief && data.brief.body_md);
   const dls = (data.deadlines || []).filter((x) => x && x.title && x.date);
   const near = dls.filter((x) => daysUntil(data.date, x.date) <= 7).slice(0, 2), far = dls.filter((x) => !near.includes(x));
-  const todo = list.filter((e) => st[e.id] !== 'past' && e !== fc.e && e.kind !== 'deadline'), up = todo.slice(0, 3);
+  const eve = evening(list, nowMin), ac = list.filter((e) => e.kind === 'academy' && span(e) && span(e)[1] <= nowMin).map((e) => e.title);
+  const todo = list.filter((e) => st[e.id] !== 'past' && (eve || e !== fc.e) && e.kind !== 'deadline'), up = todo.slice(0, 3);
   const fold = (id, name, body) => `<details class="bf-more" data-f="${id}"><summary>${name}</summary>${body}</details>`;
   const evs = (up.length ? `<ol class="bf-list">${up.map((e) => evRow(e, st, memo)).join('')}</ol>` : '<p class="bf-none">남은 일정이 없어요</p>')
     + (list.length > up.length ? fold('all', `오늘 전체 ${list.length}개`, `<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>`) : '');
   const dl = (near.length ? `<ol class="bf-dls">${near.map((x) => dlRow(x, data.date)).join('')}</ol>` : '<p class="bf-none">7일 안에 마감이 없어요</p>')
     + (far.length ? fold('far', `그 뒤 마감 ${far.length}개`, `<ol class="bf-dls">${far.map((x) => dlRow(x, data.date)).join('')}</ol>`) : '');
-  const brief = text
-    ? `<article class="bf-md">${tint(md(text), list)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
-    : '';
+  const day = dayLabel(data.date);
+  const act = (a, t, main) => `<button class="td-b${main ? ' main' : ''}" type="button" data-act="${a}">${t}</button>`;
+  const hero = eve ? `<section class="td-now eve" aria-label="숙제"><p class="k">저녁</p><h3>${added ? `숙제 ${added}개 넣었어요` : '오늘 숙제 넣기'}</h3><p class="m">${(added ? ['이제 시간에 놓으면 돼요'] : ac.length ? ac : ['한 줄에 하나씩, 여러 개를 한 번에']).map((x) => `<span>${esc(x)}</span>`).join('')}</p><div class="td-bs">${added ? act('box', 'Daily-boxing', 1) + act('hw', '더 넣기') : act('hw', '숙제 넣기', 1)}</div></section>`
+    : `<section class="td-now${fc.e ? ` on c-${cat(fc.e)}` : ''}" aria-label="지금"><p class="k">${fc.k}</p><h3>${esc(fc.name)}</h3>${fc.sub.length ? `<p class="m num">${fc.sub.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}${fc.e && memo[fc.e.start] ? `<p class="memo">${esc(memo[fc.e.start])}</p>` : ''}${fc.e ? `<div class="pg" aria-hidden="true"><i style="width:${fc.p}%"></i></div>` : ''}</section>`;
   el.innerHTML = `<div class="td">
-    <section class="td-now${fc.e ? ` on c-${cat(fc.e)}` : ''}" aria-label="지금"><p class="k">${fc.k}</p><h3>${esc(fc.name)}</h3>${fc.sub.length ? `<p class="m num">${fc.sub.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}${fc.e && memo[fc.e.start] ? `<p class="memo">${esc(memo[fc.e.start])}</p>` : ''}${fc.e ? `<div class="pg" aria-hidden="true"><i style="width:${fc.p}%"></i></div>` : ''}</section>
-    <section class="bf-sec bf-next" aria-label="다음 일정"><h3>다음</h3>${evs}</section>
+    <header class="td-d"><h2>${day.m}월 ${day.d}일 ${day.w}요일</h2><button class="td-b bf-film" type="button" data-act="film">영상 보기</button></header>
+    ${hero}
+    <section class="bf-sec bf-next" aria-label="다음 일정"><h3>${eve ? '남은 일정' : '다음'}</h3>${evs}</section>
     <section class="bf-sec bf-due" aria-label="마감"><h3>마감</h3>${dl}</section>
-    <div class="bf-brief">${text ? fold('brief', '브리핑 글 전체', brief) : '<p class="bf-none">아직 오늘 브리프가 없어요</p>'}<button class="bf-film" type="button" data-act="film">영상 보기</button></div>
   </div>`;
-}
-
-// updated_at: ISO면 한국 시각 HH:MM, 아니면 그대로
-function updLabel(s) {
-  const t = Date.parse(s);
-  return Number.isFinite(t) && /T|\d{2}:\d{2}/.test(s) ? `${kstHM(t)} 업데이트` : `${s} 업데이트`;
 }
 
 // ---------- 연결 ----------
 // mount(): 처음·화면으로 돌아올 때(1분 넘었으면)·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
 // draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다
-export function mountBrief({ el, nowMs }) {
+// added(): 오늘 직접 넣은 숙제 수(Task 화면이 센다)
+export function mountBrief({ el, nowMs, added = () => 0 }) {
   let today = null, busy = false, last = 0, prev = '';
   const open = new Set();   // 펼쳐 둔 접기는 1분마다 다시 그려도 그대로 둔다
   const draw = () => {
     const box = { innerHTML: '' };
-    renderBrief(box, today, nowMs());
+    renderBrief(box, today, nowMs(), added());
     if (box.innerHTML === prev) return;
     prev = box.innerHTML; el.innerHTML = prev;
     for (const d of el.querySelectorAll('details')) d.open = open.has(d.dataset.f);
@@ -243,5 +233,7 @@ export function mountBrief({ el, nowMs }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60e3) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 10 * 60e3);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-act="brief-retry"]')) { today = null; draw(); load(); } });
-  return { draw, load };
+  // 저녁에 숙제 칸에 미리 써 둘 오늘 학원 수업 제목
+  const classes = () => ((today && today.events) || []).filter((e) => e.kind === 'academy' && span(e)).map((e) => e.title);
+  return { draw, load, classes };
 }

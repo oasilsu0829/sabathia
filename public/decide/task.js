@@ -1,17 +1,19 @@
 // WS Task 화면(2026-12-29 사용자 결정: Daily-boxing과 따로). 학원별 숙제 목록 + 위에 흐르는 라벨(장식).
 // /api/tasks 를 읽고, 범위 답·여기까지·끝냈다를 바로 저장한다. 시간에 놓는 일은 Daily-boxing(box.js)이 맡는다.
-import { isLate, dueLabel, daysTo, subj, byAcademy } from './tasks.js?v=2';
+import { isLate, dueLabel, daysTo, subj, byAcademy, parseAdd } from './tasks.js?v=3';
 import { openBox } from './week.js?v=85';
 
 const KST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nameOf = (t) => [t.book, t.title].filter(Boolean).join(' ') || '숙제';
 const rowHtml = () => '<div class="row"><input name="book" placeholder="교재" aria-label="교재" list="bks" autocomplete="off"><input name="title" placeholder="단원" aria-label="단원이나 내용" autocomplete="off"><input name="from" placeholder="시작 번호" aria-label="시작 번호" inputmode="numeric" autocomplete="off"><input name="to" placeholder="끝 번호" aria-label="끝 번호" inputmode="numeric" autocomplete="off"></div>';
+// 여기서 넣은 숙제의 아이디에는 넣은 시각이 들어 있다(t-me-<36진수 ms>-n)
+const madeOn = (id) => { const m = /^t-me-([a-z0-9]+)-/.exec(id); return m ? KST.format(parseInt(m[1], 36)) : ''; };
 const ERR = '<p class="err" role="alert"></p>';
 
 export function mountTask({ el, nowMs, onNeed }) {
-  let TASKS = [], today = KST.format(nowMs()), seq = 0, tapeKey = '', undoT;
-  el.innerHTML = '<div class="tape" aria-hidden="true"><div></div></div><div class="list"><p class="none">숙제를 불러오는 중</p></div>';
+  let TASKS = [], CTX = { academies: [], books: [] }, today = KST.format(nowMs()), seq = 0, tapeKey = '', undoT;
+  el.innerHTML = '<div class="tape" aria-hidden="true"><div></div></div><form class="add"><div class="ln"><textarea name="t" rows="1" maxlength="600" autocomplete="off" enterkeyhint="done" aria-label="숙제 추가" placeholder="숙제 추가: 수학 유인물 1-40 금요일까지"></textarea><button class="b" hidden>추가</button></div><div class="rd" role="status"></div></form><div class="list"><p class="none">숙제를 불러오는 중</p></div>';
   const tapeEl = el.querySelector('.tape div'), list = el.querySelector('.list'), sum = document.getElementById('tkSum');
   const msgEl = document.createElement('p'); msgEl.className = 'tk-msg'; msgEl.setAttribute('role', 'status'); document.getElementById('stage').append(msgEl);
   const dday = (t) => { const n = daysTo(today, t.due); return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + -n; };
@@ -67,7 +69,7 @@ export function mountTask({ el, nowMs, onNeed }) {
     }
     for (const d of list.querySelectorAll('details')) if (open.has(d.dataset.t)) d.open = true;
     sum.textContent = left ? `${left}개 남음` : '';
-    onNeed(need); tape(byAcademy(TASKS.filter((t) => t.status === 'open'), today));
+    onNeed(need, TASKS.filter((t) => t.source === 'me' && madeOn(t.id) === today).length); tape(byAcademy(TASKS.filter((t) => t.status === 'open'), today));
   }
   // 한 벌이 화면보다 짧으면 되풀이해 채우고, 똑같은 두 벌을 이어 끊김 없이 돈다. 초당 50px
   function tape(g) {
@@ -85,7 +87,7 @@ export function mountTask({ el, nowMs, onNeed }) {
       const r = await fetch('/api/tasks?date=' + today, { cache: 'no-store', credentials: 'same-origin' });
       if (!r.ok) throw r.status;
       const j = await r.json(); if (my !== seq) return;
-      TASKS = j.items || []; draw();
+      TASKS = j.items || []; CTX = { academies: j.academies || [], books: j.books || [] }; draw();
     } catch (e) {
       if (my !== seq || TASKS.length) return;
       list.innerHTML = `<p class="none">${e === 401 || e === 503 ? '잠겨 있어요. WS를 다시 열어 주세요.' : '숙제를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'}</p>`;
@@ -93,7 +95,7 @@ export function mountTask({ el, nowMs, onNeed }) {
   }
   function msg(t, id) {
     clearTimeout(undoT); msgEl.textContent = t || ''; if (!t) return;
-    if (id) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '되돌리기'; b.onclick = async () => { const j = await send({ op: 'reopen', id }); msg(j.ok ? '' : j.error); if (j.ok) load(); }; msgEl.append(' ', b); }
+    if (id) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '되돌리기'; b.onclick = async () => { const j = await send(typeof id === 'string' ? { op: 'reopen', id } : id); msg(j.ok ? '' : j.error); if (j.ok) load(); }; msgEl.append(' ', b); }
     undoT = setTimeout(() => msg(''), 8000);
   }
   async function answer(f, body) {
@@ -124,8 +126,56 @@ export function mountTask({ el, nowMs, onNeed }) {
     answer(f, k === 'zero' ? { op: 'upto', n: 0 } : { op: k });
   });
   document.querySelector('[data-tk="box"]').addEventListener('click', () => openBox(today, load));
+  // 한 줄로 숙제 추가. 치는 동안 어떻게 읽었는지 아래에 보이고, 학원을 못 읽었을 때만 고르게 한다
+  const addF = el.querySelector('.add'), addI = addF.elements.t, rd = addF.querySelector('.rd'); let pick = '', addErr = '', many = false;
+  function readAdd() {
+    // 줄마다 따로 읽는다: 다른 학원의 마감이 옮겨 붙지 않게. 학원을 안 쓴 줄은 바로 윗줄 학원
+    const l = [];
+    for (const ln of addI.value.split('\n')) for (const x of parseAdd(ln, { today, academies: CTX.academies, books: CTX.books })) {
+      const p = l[l.length - 1]; if (!x.academy && p && p.academy) { x.academy = p.academy; x.subject = p.subject; x.due = x.due || p.due; }
+      l.push(x);
+    }
+    for (const x of l) {
+      if (!x.academy && pick) { const a = CTX.academies.find((a) => a.name === pick); x.academy = pick; x.subject = a ? a.subject : ''; }
+      // 이 학원에 '숙제 있었나요?'가 하나뿐이면 그 답으로 채운다. 마감을 안 썼으면 그 수업의 다음 수업 날, 없으면 일주일 뒤
+      const as = TASKS.filter((t) => t.status === 'ask' && t.academy === x.academy); x.ask = as.length === 1 ? as[0] : null;
+      if (!x.due) x.due = x.ask ? x.ask.due : new Date(Date.parse(today + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+    }
+    return l;
+  }
+  function showAdd() {
+    const l = readAdd(), bt = addF.querySelector('.b'); bt.hidden = many ? !l.length : !addI.value.trim(); bt.textContent = l.length > 1 ? `${l.length}개 추가` : '추가';
+    addF.classList.toggle('many', many); addI.enterKeyHint = many ? 'enter' : 'done'; addI.style.height = ''; if (many || addI.value.includes('\n')) addI.style.height = Math.max(addI.scrollHeight, many ? 128 : 0) + 'px';
+    rd.innerHTML = l.map((x) => `<p class="${subj(x.subject)}">${x.academy ? `<i class="dot"></i>${esc(x.academy)} · ` : ''}<b>${esc(nameOf(x))}</b>${x.from == null ? '' : ` ${x.from}–${x.to}번`} · ${dueLabel(x.due)}까지${x.ask ? ` · ${dueLabel(x.ask.assigned)} 수업 숙제` : ''}</p>`).join('')
+      + (l.some((x) => !x.academy) || pick ? `<div class="pk">${[...CTX.academies.map((a) => a.name), '그 밖'].map((n) => `<button type="button" data-ac="${esc(n)}" aria-pressed="${pick === n}">${esc(n)}</button>`).join('')}</div>` : '') + (addErr ? `<p class="err" role="alert">${esc(addErr)}</p>` : '');
+  }
+  // 여러 줄로 넣는 동안은 Enter가 줄바꿈, 한 줄이면 바로 추가
+  addI.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && (many ? e.ctrlKey || e.metaKey : !e.shiftKey)) { e.preventDefault(); addF.requestSubmit(); } });
+  // 저녁 오늘 화면에서 온다: 오늘 수업한 학원을 한 줄씩 써 두고 첫 줄 끝에서 시작. 비워 둔 줄은 들어가지 않는다
+  async function openMany(titles) {
+    many = true; showAdd(); addI.focus({ preventScroll: true });
+    if (!CTX.academies.length) await load();
+    if (!addI.value.trim()) {
+      const ns = [...new Set(titles.map((t) => { const a = CTX.academies.find((a) => t.includes(a.name) || (a.match_title || '').split('|').some((w) => w && t.includes(w))); return a && a.name; }).filter(Boolean))];
+      addI.value = ns.map((n) => n + ' ').join('\n'); const p = ns.length ? ns[0].length + 1 : 0; addI.setSelectionRange(p, p); showAdd();
+    }
+  }
+  addI.addEventListener('input', () => { addErr = ''; if (!addI.value.trim()) pick = ''; showAdd(); });
+  addI.addEventListener('blur', () => { if (many && !addI.value.trim()) { many = false; showAdd(); } });
+  rd.addEventListener('click', (e) => { const b = e.target.closest('[data-ac]'); if (b) { pick = pick === b.dataset.ac ? '' : b.dataset.ac; addErr = ''; showAdd(); addI.focus(); } });
+  addF.addEventListener('submit', async (e) => {
+    e.preventDefault(); const l = readAdd(); if (!l.length || addF.dataset.busy) return;
+    if (l.some((x) => !x.academy)) { addErr = '어느 학원 숙제인지 골라 주세요'; return showAdd(); }
+    if (l.length > 8) { addErr = '한 번에 8개까지 넣을 수 있어요'; return showAdd(); }
+    addF.dataset.busy = 1;
+    const j = await send({ op: 'add', items: l.map((x) => ({ academy: x.academy, subject: x.subject, book: x.book, title: x.title, from: x.from, to: x.to, due: x.due, ask: x.ask ? x.ask.id : '' })) });
+    delete addF.dataset.busy;
+    if (!j.ok) { addErr = j.error; return showAdd(); }
+    addI.value = ''; pick = ''; many = false; showAdd(); await load();
+    msg(j.ids.length > 1 ? `숙제 ${j.ids.length}개를 추가했어요.` : '숙제를 추가했어요.', { op: 'unadd', ids: j.ids, asks: j.asks });
+  });
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (TASKS.length) draw(); }, 150); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   load();
-  return { load };
+  return { load, many: openMany };
 }

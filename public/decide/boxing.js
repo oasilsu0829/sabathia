@@ -67,3 +67,16 @@ export function diff(books, times, sent) {
   }
   return items;
 }
+
+// 배치안(2026-12-30 사용자 의견 '타임박싱하기가 너무 번거로워'): 아직 안 놓은 블록을 마감 순서로, 들어가는 가장 이른 칸에 이어 붙인다.
+// 칸을 나누지는 않는다(12/29 결정 그대로). skip 은 승찬이 직접 빼 둔 것. 안 들어가는 블록은 웨이브에 남는다
+export function autoPlace(books, place, slots, skip = new Set()) {
+  const out = { ...place }, used = new Map(slots.map(([a]) => [hm(a), 0]));
+  for (const b of books) if (used.has(out[b.id])) used.set(out[b.id], used.get(out[b.id]) + b.est);
+  for (const b of books) {
+    if (out[b.id] || b.fin || skip.has(b.id)) continue;
+    const s = slots.find(([a, e]) => used.get(hm(a)) + b.est <= e - a);
+    if (s) { out[b.id] = hm(s[0]); used.set(hm(s[0]), used.get(hm(s[0])) + b.est); }
+  }
+  return out;
+}

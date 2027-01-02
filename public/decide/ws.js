@@ -8,10 +8,10 @@
 // 주소 ?v=brief|news(넘길 때 replaceState, 위치 표시를 누를 때만 pushState). 첫 화면은 늘 오늘.
 // 컴퓨터: ←/→ 는 Morning Brief 카드를 먼저 넘기고 끝 카드에서 옆 슬라이드로, 1·2 키로 이동. 휠로는 넘기지 않는다.
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
-import { mountBrief } from './brief.js';
+import { mountBrief } from './brief.js?v=86';
 import { mountNews } from './news.js?v=83';
-import { mountWeek } from './week.js?v=85';
-import { mountTask } from './task.js';
+import { mountWeek, openBox } from './week.js?v=85';
+import { mountTask } from './task.js?v=86';
 import { mountFilm } from './film.js';
 
 const ids = ['brief', 'news', 'week', 'task'];
@@ -27,6 +27,7 @@ const KST = (o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', ..
 const fClock = KST({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fDate = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' });
 const fYM = KST({ year: '2-digit', month: 'numeric' });
+const kstDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 let lastClock = '';
 function tick() {
   const t = new Date(nowMs()), c = fClock.format(t);
@@ -44,7 +45,7 @@ const slides = ids.map((id) => document.getElementById('w-' + id));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const step = () => slides[1].offsetLeft - slides[0].offsetLeft || 1;
 const readIdx = () => clamp(Math.round(rail.scrollLeft / step()), 0, ids.length - 1);
-let taskUi = null;
+let taskUi = null, added = 0;
 let cur = -1, target = null, targetT;
 function setCur(i) {
   if (i === cur) return;
@@ -201,13 +202,19 @@ setInterval(tick, 5000);
 if (window.sabPin) await window.sabPin.ok;
 mountFilm({ nowMs });   // 아침에 처음 열면 영상 브리핑(film.js)
 const briefEl = document.getElementById('b-brief');
-const briefUi = mountBrief({ el: briefEl, nowMs });
+const briefUi = mountBrief({ el: briefEl, nowMs, added: () => added });
+// 저녁 오늘 화면의 버튼: 숙제 넣기 = Task의 여러 줄 입력, Daily-boxing = 시간에 놓기
+briefEl.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act="hw"],[data-act="box"]'); if (!a || !taskUi) return;
+  if (a.dataset.act === 'box') return openBox(kstDay.format(nowMs()), taskUi.load);
+  go(ids.indexOf('task'), { push: true }); taskUi.many(briefUi.classes());
+});
 // 임박(오늘·내일) 마감 수는 그려진 화면에서 센다
 new MutationObserver(() => { hot = briefEl.querySelectorAll('.bf-dl.t-hot').length; updatePips(); }).observe(briefEl, { childList: true });
 setInterval(() => { if (!document.hidden) briefUi.draw(); }, 60_000);
 newsUi = mountNews({ el: document.getElementById('b-news'), nowMs });
 const weekUi = mountWeek({ el: document.getElementById('b-week'), nowMs });
 setInterval(() => { if (!document.hidden) weekUi.draw(); }, 60_000);
-taskUi = mountTask({ el: document.getElementById('b-task'), nowMs, onNeed: (n) => { need = n; updatePips(); } });
+taskUi = mountTask({ el: document.getElementById('b-task'), nowMs, onNeed: (n, m) => { need = n; updatePips(); if (m !== added) { added = m; briefUi.draw(); } } });
 // 첫 화면은 늘 오늘(예전과 같다)
 go(0, { instant: true });
