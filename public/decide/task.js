@@ -1,7 +1,7 @@
 // WS Task 화면(2026-12-29 사용자 결정: Daily-boxing과 따로). 학원별 숙제 목록 + 위에 흐르는 라벨(장식).
 // /api/tasks 를 읽고, 범위 답·여기까지·끝냈다를 바로 저장한다. 시간에 놓는 일은 Daily-boxing(box.js)이 맡는다.
 import { isLate, dueLabel, daysTo, subj, byAcademy } from './tasks.js?v=2';
-import { openBox } from './week.js?v=76';
+import { openBox } from './week.js?v=85';
 
 const KST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

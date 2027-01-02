@@ -87,11 +87,11 @@ export function weekName(mon, thisMon) {
 }
 const mdRange = (mon) => { const f = dayLabel(mon), t = dayLabel(addDays(mon, 6)); return `${f.m}.${f.d} – ${t.m}.${t.d}`; };
 
-function block(it, a, past, ki) {
-  const { e, s, en, l, n, w = 1 } = it, c = cat(e), k = e.kind || '';
+function block(it, a, past, ki, nowMin) {
+  const { e, s, en, l, n, w = 1 } = it, c = cat(e), k = e.kind || '', on = nowMin != null && s <= nowMin && nowMin < en;
   const style = `--t:${(s - a) / 60};--d:${(en - s) / 60};--l:${l};--n:${n};--w:${w};--i:${ki}`;
   const narrow = n / w >= 3;
-  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', k === 'box' ? 'box' : '', past ? 'past' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
+  const cls = ['wk-ev', 'c-' + c, k === 'study' ? 'self' : '', k === 'plan' ? 'plan' : '', k === 'box' ? 'box' : '', past ? 'past' : '', on ? 'on' : '', en - s <= 45 ? 'tiny' : '', narrow ? 'narrow' : ''].filter(Boolean).join(' ');
   const time = `${shortHM(e.start)}${e.end ? '–' + shortHM(e.end) : ''}`;
   return `<div class="${cls}" style="${style}" title="${esc(time + ' ' + e.title)}"><b>${esc(label(e.title))}</b><span class="num">${esc(time)}</span></div>`;
 }
@@ -110,7 +110,6 @@ export function renderWeek(el, data, nowMs, open = false) {
   const today = kstDate(nowMs), nowMin = toMin(kstHM(nowMs));
   const [a, b] = range(days);
   const rows = (b - a) / 60;
-  const seen = new Set();
   let ki = 0;
 
   const heads = days.map((d) => {
@@ -120,11 +119,10 @@ export function renderWeek(el, data, nowMs, open = false) {
     const tot = mix.reduce((a2, x) => a2 + x.min, 0);
     const bar = tot ? `<span class="wk-mix">${mix.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}<i class="c-free" style="flex:${1080 - tot}"></i></span>` : '<span class="wk-mix"><i class="c-free" style="flex:1"></i></span>';
     const bx = isT ? ` role="button" tabindex="0" data-act="box" data-d="${d.date}" aria-label="오늘 문제집 배치(Daily-boxing) 열기"` : '';
-    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"${bx}><span class="w">${isT ? '오늘' : L.w}${isT ? '<i class="wk-boxdot" aria-hidden="true"></i>' : ''}</span><span class="d num">${L.d}</span>${bar}</div>`;
+    return `<div class="wk-dh${isT ? ' today' : ''}${d.date < today ? ' gone' : ''}${L.wd === 0 || L.wd === 6 ? ' we' : ''}"${bx}><span class="w">${isT ? '오늘' : L.w}${isT ? '' : ''}</span><span class="d num">${L.d}</span>${bar}</div>`;
   }).join('');
   const allday = days.map((d) => {
     const list = d.events.filter((e) => !span(e));
-    list.forEach((e) => seen.add(cat(e)));
     return `<div class="wk-ad">${list.map((e) => `<span class="wk-chip c-${cat(e)}${d.date < today ? ' past' : ''}" title="${esc(e.title)}">${esc(e.title)}</span>`).join('')}</div>`;
   }).join('');
   const hasAllday = days.some((d) => d.events.some((e) => !span(e)));
@@ -132,11 +130,10 @@ export function renderWeek(el, data, nowMs, open = false) {
   const cols = days.map((d) => {
     const isT = d.date === today, gone = d.date < today;
     const timed = d.events.filter((e) => span(e));
-    timed.forEach((e) => seen.add(cat(e)));
     const pastOf = (e) => gone || (isT && span(e)[1] <= nowMin);
     const fg = timed.filter((e) => !isBand(e));
     const bands = timed.filter(isBand).map((e) => band(e, a, pastOf(e), fg)).join('');
-    const evs = lanes(fg).map((it) => block(it, a, pastOf(it.e), ki++)).join('');
+    const evs = lanes(fg).map((it) => block(it, a, pastOf(it.e), ki++, isT ? nowMin : null)).join('');
     const now = isT && nowMin >= a && nowMin <= b ? `<i class="wk-now" style="--t:${(nowMin - a) / 60}"><em class="num">${hm(nowMin)}</em></i>` : '';
     return `<div class="wk-col${isT ? ' today' : ''}${gone ? ' gone' : ''}">${bands}${evs}${now}</div>`;
   }).join('');
@@ -146,8 +143,6 @@ export function renderWeek(el, data, nowMs, open = false) {
 
   const f = dayLabel(data.from || days[0]?.date), t = dayLabel(data.to || days[days.length - 1]?.date);
   const n = days.reduce((s, d) => s + d.events.length, 0);
-  const order = ['school', 'math', 'kor', 'chem', 'meet', 'hot', 'etc'].filter((c) => seen.has(c));
-  const legend = `<div class="wk-legend">${order.map((c) => `<span><i class="wk-sw c-${c}"></i>${CATS[c]}</span>`).join('')}<span><i class="wk-sw self"></i>자습</span></div>`;
 
   // 폰(2026-12-24): 7칸 시간표는 너무 좁아 겹침이 읽히지 않는다 → 요일별 목록으로 보여 준다(CSS가 폭에 따라 하나만 보임)
   const list = `<div class="wk-list">${days.map((d) => {
@@ -178,7 +173,6 @@ export function renderWeek(el, data, nowMs, open = false) {
       <div class="wk-row wk-body"><div class="wk-gut wk-hours">${hours.join('')}</div>${cols}</div>
     </div>
     ${list}
-    ${legend}
   </div>`;
 }
 

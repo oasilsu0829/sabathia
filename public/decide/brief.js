@@ -1,9 +1,8 @@
 // WS '브리프' 슬라이드(2026-12-17 '오늘', 2026-12-21 다시 그림). /api/today 를 읽어 그린다(쓰지 않는다).
 // 데이터는 외부(Claude)가 매일 아침 D1 briefs·gcal_events·brief_deadlines 에 채운다. 날짜는 서버가 Asia/Seoul로 정한다.
-// 위에서부터: 창가 그림(날씨) → 날짜 → 브리프 글 → 마감 D-day(가까운 순) → 오늘 일정(하루 띠 + 시간순 줄).
+// 위에서부터(2027-01-02 사용자 의견 '오늘 페이지에 정보가 너무 많다'): 지금 하는 일 → 다음 일정 세 개 · 7일 안 마감 두 개. 브리핑 글은 그 시각 일정 밑에 한 줄로 붙고, 지난 일정·먼 마감·글 전체는 접어 둔다.
 // '이번 주' 슬라이드는 2026-12-21 사용자 결정으로 지웠다(서버 /api/week 는 남아 있음).
 // md()·시간 계산·dday 는 순수 함수라 test/brief.mjs 가 node로 확인한다.
-import { art, weatherOf, sceneFor, caption, handAngles } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -84,7 +83,7 @@ export function states(list, nowMin) {
   return st;
 }
 
-const KINDS = { school: '학교', academy: '학원', study: '자습', plan: '계획', exam: '시험', personal: '개인' };
+const KINDS = { school: '학교', academy: '학원', study: '자습', plan: '계획', exam: '시험', personal: '개인', deadline: '마감', box: 'Daily-boxing' };
 // 과목 색(사용자 구글 캘린더 색에 맞춤, 2026-12-24 오늘·이번 주 공통): 회색 = 학교, 파랑 = 수학, 주황 = 국어, 보라 = 화학,
 // 초록 = 약속, 빨강 = 마감·급함, 노랑 = 기타. gcal_events 에는 색 칸이 없어서 제목 낱말로 나눈다. 모양은 종류로: 학원 채움 · 자습 테두리 · 계획 점선
 export const CATS = { school: '학교', math: '수학', kor: '국어', chem: '화학', meet: '약속', hot: '마감·급함', etc: '기타' };
@@ -116,42 +115,32 @@ const loadingHtml = '<div class="bf-empty"><p class="bf-big">불러오는 중</p
 const lockedHtml = (v) => `<div class="bf-empty"><p class="bf-big">잠겨 있어요</p><p>이 기기에서 코드를 다시 넣어 주세요.</p><a class="bf-btn" href="/lock?next=${encodeURIComponent('/decide/ws?v=' + v)}">코드 입력</a></div>`;
 const errorHtml = '<div class="bf-empty"><p class="bf-big">불러오지 못했어요</p><p>인터넷 연결을 확인하세요.</p><button class="bf-btn" type="button" data-act="brief-retry">다시</button></div>';
 
-function strip(list, st, nowMin) {
-  const timed = list.filter((e) => span(e));
-  if (!timed.length) return '';
-  let a = 6 * 60, b = 24 * 60;
-  for (const e of timed) { const [s, en] = span(e); a = Math.min(a, Math.floor(s / 60) * 60); b = Math.max(b, Math.ceil(en / 60) * 60); }
-  b = Math.min(b, 24 * 60 + 360);
-  const pct = (m) => ((m - a) / (b - a)) * 100;
-  const hours = [];
-  for (let h = a; h <= b; h += 180) hours.push(`<span style="left:${pct(h)}%">${String((h / 60) % 24).padStart(2, '0')}</span>`);
-  // 2026-12-24: 학교처럼 긴 '자리' 일정은 바닥 띠로 깔고, 나머지는 그 위에 얹는다. 위 일정끼리 겹치면 줄(lane)을 나눈다
-  const band = (e) => cat(e) === 'school' && span(e)[1] - span(e)[0] >= 120;
-  const flag = (e) => `${st[e.id] === 'past' ? ' past' : ''}${st[e.id] === 'now' ? ' on' : st[e.id] === 'next' ? ' nx' : ''}`;
-  const pos = (s, en) => `left:${pct(s)}%;width:${Math.max(0.8, pct(en) - pct(s))}%`;
-  const bands = timed.filter(band).map((e) => { const [s, en] = span(e); return `<i class="bd c-school${flag(e)}" style="${pos(s, en)}" title="${esc(e.title)}"></i>`; });
-  const tops = timed.filter((e) => !band(e)).map((e) => ({ e, sp: span(e) })).sort((x, y) => x.sp[0] - y.sp[0]);
-  const ends = [];
-  for (const t of tops) { let l = ends.findIndex((x) => x <= t.sp[0]); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = t.sp[1]; t.l = l; }
-  const n = Math.max(1, ends.length);
-  const bars = bands.join('') + tops.map(({ e, sp, l }) => `<i class="tp c-${cat(e)} sh-${shape(e)}${flag(e)}" style="${pos(sp[0], sp[1])};--l:${l};--n:${n}" title="${esc(e.title)}"></i>`).join('');
-  const now = nowMin >= a && nowMin <= b ? `<b class="bf-now" style="left:${pct(nowMin)}%"></b>` : '';
-  return `<div class="bf-strip" aria-hidden="true"><div class="bf-track">${bars}${now}</div><div class="bf-hours">${hours.join('')}</div></div>`;
+// 브리핑 글의 '- **16:30 수학 학원** 숙제 두 장' 줄을 그 시각 일정의 메모로 쓴다. 못 붙인 글은 아래 '브리핑 글 전체'에 그대로 있다
+export function memos(text) {
+  const m = {};
+  for (const line of String(text || '').split('\n')) {
+    const x = /^\s*[-*+]\s+\*\*(\d{1,2}:\d{2})[^*]*\*\*[\s:–-]*(.+)$/.exec(line);
+    if (x) m[x[1].padStart(5, '0')] = x[2].replace(/[*`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+  }
+  return m;
 }
 
-function evRow(e, st) {
-  const s = st[e.id], k = kindKey(e.kind);
+function evRow(e, st, memo = {}) {
   const time = e.start ? `<span class="t1 num">${esc(e.start)}</span>${e.end ? `<span class="t2 num">${esc(e.end)}</span>` : ''}` : '<span class="t1">종일</span>';
-  const tags = s === 'now' ? '<span class="bf-chip on">진행 중</span>' : s === 'next' ? '<span class="bf-chip nx">다음</span>' : '';
-  const sub = [kindName(e.kind) && `<span class="kn">${esc(kindName(e.kind))}</span>`, e.location && `<span>${esc(e.location)}</span>`].filter(Boolean).join('<span class="dot">·</span>');
-  return `<li class="bf-ev st-${s} c-${cat(e)} sh-${shape(e)}"><div class="bf-time">${time}</div><span class="bf-k" aria-hidden="true"></span><div class="bf-main"><div class="bf-title">${esc(e.title)}${tags}</div>${sub ? `<div class="bf-sub">${sub}</div>` : ''}</div></li>`;
+  const sub = esc(memo[e.start] || e.location || (kindName(e.kind) === e.title ? '' : kindName(e.kind)));
+  return `<li class="bf-ev st-${st[e.id]} c-${cat(e)} sh-${shape(e)}"><div class="bf-time">${time}</div><i class="bf-k" aria-hidden="true"></i><div class="bf-main"><div class="bf-title">${esc(e.title)}</div>${sub ? `<div class="bf-sub">${sub}</div>` : ''}</div></li>`;
 }
 
-function legend(list) {
-  const seen = [...new Set(list.map((e) => kindKey(e.kind)).filter((k) => k !== 'none'))];
-  if (!seen.length) return '';
-  return `<div class="bf-legend">${seen.map((k) => `<span><i class="bf-k k-${k}"></i>${esc(k === 'etc' ? '기타' : KINDS[k])}</span>`).join('')}</div>`;
+// 지금 하는 일. 겹치면 늦게 시작한 것(하루 띠·시간 구성과 같은 규칙). 없으면 다음 일정까지의 빈 시간
+export function focus(list, nowMin) {
+  const timed = list.filter(span).sort((x, y) => span(x)[0] - span(y)[0]);
+  const on = timed.filter((e) => span(e)[0] <= nowMin && nowMin < span(e)[1]).pop();
+  if (on) return { k: '지금', e: on, name: on.title, sub: [`${hmOf(span(on)[1])}까지`, `${hrs(span(on)[1] - nowMin)} 남음`, on.location].filter(Boolean), p: Math.round((nowMin - span(on)[0]) / (span(on)[1] - span(on)[0]) * 100) };
+  const nx = timed.find((e) => span(e)[0] > nowMin);
+  if (nx) return { k: '다음 일정까지', e: null, name: `${hrs(span(nx)[0] - nowMin)} 비어 있어요`, sub: [`${nx.start} ${nx.title}`] };
+  return { k: '오늘', e: null, name: timed.length ? '일정이 다 끝났어요' : '일정이 없어요', sub: [] };
 }
+const hmOf = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 // ---------- 오늘 시간 구성(2026-12-24): 06~24시를 분 단위로 칠해 종류별 시간을 센다 ----------
 // 겹치면 늦게 시작한 일정이 그 시간을 가져간다(장면 고르기와 같은 규칙). 나머지는 빈 시간
@@ -167,15 +156,6 @@ export function breakdown(list, from = 6 * 60, to = 24 * 60) {
   return order.filter((k) => mins[k]).map((k) => ({ k, min: mins[k] }));
 }
 const hrs = (m) => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`; };
-function mix(list) {
-  const parts = breakdown(list);
-  if (!parts.length || (parts.length === 1 && parts[0].k === 'free')) return '';
-  const total = parts.reduce((a, x) => a + x.min, 0);
-  const name = (k) => (k === 'free' ? '빈 시간' : CATS[k]);
-  return `<div class="bf-mix" role="img" aria-label="${parts.map((x) => `${name(x.k)} ${hrs(x.min)}`).join(', ')}">
-    <div class="bf-mixbar">${parts.map((x) => `<i class="c-${x.k}" style="flex:${x.min}"></i>`).join('')}</div>
-    <div class="bf-mixkey">${parts.map((x) => `<span class="c-${x.k}"><i></i>${name(x.k)} <b class="num">${hrs(x.min)}</b></span>`).join('')}</div></div>`;
-}
 // 브리핑 글의 굵은 'HH:MM …' 줄에 그 시각 일정의 종류 색을 입힌다
 function tint(html, list) {
   return html.replace(/<strong>(\d{1,2}:\d{2})/g, (all, hm) => {
@@ -207,34 +187,26 @@ export function renderBrief(el, data, nowMs) {
   const list = data.events || [];
   const hm = kstHM(nowMs), nowMin = toMin(hm);
   const st = states(list, nowMin);
-  const { m, d, w } = dayLabel(data.date);
   const b = data.brief;
   const text = b && String(b.body_md || '').trim();
-  const wx = weatherOf(text);
-  const sc = sceneFor(list, nowMin);
-  const scene = sc.scene;
-  const WXN = { clear: '맑음', cloud: '흐림', rain: '비', snow: '눈' };
+  const fc = focus(list, nowMin), memo = memos(text);
   const dls = (data.deadlines || []).filter((x) => x && x.title && x.date);
-  const soon = dls.filter((x) => daysUntil(data.date, x.date) <= 1).length;
-
-  // 맨 위: 지금 일정 장면 그림 → 지금 하는 일 한 줄 → 하루 띠(2026-12-22). 하루 띠는 아래 '오늘 일정'에서 이리로 옮겼다
-  const head = `<div class="bf-art" data-scene="${scene}" data-wx="${wx}">${art(scene, wx, nowMin)}</div>
-    <div class="bf-top"><p class="bf-cap">${caption(sc)}</p>${strip(list, st, nowMin)}${mix(list)}</div>
-    <header class="bf-head"><span class="bf-num num" aria-hidden="true">${d}</span><div><p class="bf-kick num">${data.date.replace(/-/g, '.')}${text && wx !== 'clear' ? ` · ${WXN[wx]}` : ''}</p><h2 class="bf-h">${m}월 ${d}일 <span>${w}요일</span></h2></div></header>`;
+  const near = dls.filter((x) => daysUntil(data.date, x.date) <= 7).slice(0, 2), far = dls.filter((x) => !near.includes(x));
+  const todo = list.filter((e) => st[e.id] !== 'past' && e !== fc.e && e.kind !== 'deadline'), up = todo.slice(0, 3);
+  const fold = (id, name, body) => `<details class="bf-more" data-f="${id}"><summary>${name}</summary>${body}</details>`;
+  const evs = (up.length ? `<ol class="bf-list">${up.map((e) => evRow(e, st, memo)).join('')}</ol>` : '<p class="bf-none">남은 일정이 없어요</p>')
+    + (list.length > up.length ? fold('all', `오늘 전체 ${list.length}개`, `<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>`) : '');
+  const dl = (near.length ? `<ol class="bf-dls">${near.map((x) => dlRow(x, data.date)).join('')}</ol>` : '<p class="bf-none">7일 안에 마감이 없어요</p>')
+    + (far.length ? fold('far', `그 뒤 마감 ${far.length}개`, `<ol class="bf-dls">${far.map((x) => dlRow(x, data.date)).join('')}</ol>`) : '');
   const brief = text
     ? `<article class="bf-md">${tint(md(text), list)}</article>${b.updated_at ? `<p class="bf-upd num">${esc(updLabel(b.updated_at))}</p>` : ''}`
-    : '<div class="bf-empty sm"><p class="bf-big">아직 오늘 브리프가 없어요</p><p>매일 아침 채워지면 여기에 보여요.</p></div>';
-  const dl = dls.length
-    ? `<ol class="bf-dls">${dls.map((x) => dlRow(x, data.date)).join('')}</ol>`
-    : '<p class="bf-none">앞으로 60일 안에 적힌 마감이 없어요</p>';
-  const evs = list.length
-    ? `<ol class="bf-list">${list.map((e) => evRow(e, st)).join('')}</ol>${legend(list)}`
-    : '<p class="bf-none">오늘 일정이 없어요</p>';
-  const label = (en, kr, extra = '') => `<h3 class="bf-label"><span>${en}</span><b>${kr}</b>${extra}</h3>`;
-  el.innerHTML = `${head}
-    <section class="bf-sec" aria-label="브리프">${label('01', '브리핑', '<button class="bf-film" type="button" data-act="film">영상 보기</button>')}${brief}</section>
-    <section class="bf-sec" aria-label="마감">${label('02', '마감', dls.length ? `<em class="num${soon ? ' hot' : ''}">${soon ? `임박 ${soon}` : `${dls.length}개`}</em>` : '')}${dl}</section>
-    <section class="bf-sec" aria-label="오늘 일정">${label('03', '오늘 일정', list.length ? `<em class="num">${list.length}개</em>` : '')}${evs}</section>`;
+    : '';
+  el.innerHTML = `<div class="td">
+    <section class="td-now${fc.e ? ` on c-${cat(fc.e)}` : ''}" aria-label="지금"><p class="k">${fc.k}</p><h3>${esc(fc.name)}</h3>${fc.sub.length ? `<p class="m num">${fc.sub.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}${fc.e && memo[fc.e.start] ? `<p class="memo">${esc(memo[fc.e.start])}</p>` : ''}${fc.e ? `<div class="pg" aria-hidden="true"><i style="width:${fc.p}%"></i></div>` : ''}</section>
+    <section class="bf-sec bf-next" aria-label="다음 일정"><h3>다음</h3>${evs}</section>
+    <section class="bf-sec bf-due" aria-label="마감"><h3>마감</h3>${dl}</section>
+    <div class="bf-brief">${text ? fold('brief', '브리핑 글 전체', brief) : '<p class="bf-none">아직 오늘 브리프가 없어요</p>'}<button class="bf-film" type="button" data-act="film">영상 보기</button></div>
+  </div>`;
 }
 
 // updated_at: ISO면 한국 시각 HH:MM, 아니면 그대로
@@ -245,39 +217,18 @@ function updLabel(s) {
 
 // ---------- 연결 ----------
 // mount(): 처음·화면으로 돌아올 때(1분 넘었으면)·10분마다 다시 받는다. 받은 값은 메모리에만(기기에 저장하지 않음)
-// draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다(그림 움직임이 처음부터 다시 시작하지 않게)
+// draw()는 1분마다 불러 진행 중·다음 표시만 고친다. 같은 내용이면 DOM을 다시 쓰지 않는다
 export function mountBrief({ el, nowMs }) {
-  let today = null, busy = false, last = 0, prev = '', intro = false;
+  let today = null, busy = false, last = 0, prev = '';
+  const open = new Set();   // 펼쳐 둔 접기는 1분마다 다시 그려도 그대로 둔다
   const draw = () => {
     const box = { innerHTML: '' };
     renderBrief(box, today, nowMs());
-    if (box.innerHTML !== prev) {
-      // 장면·날씨가 같으면 그림은 옛 것을 그대로 옮겨 둔다(움직임이 끊기지 않게). 마감 줄 등장 움직임은 처음 한 번만(.fresh)
-      const old = el.querySelector('.bf-art');
-      const first = !intro && today && !today.error && !today.locked;
-      if (first) intro = true;
-      prev = box.innerHTML; el.innerHTML = prev;
-      const nw = el.querySelector('.bf-art');
-      if (old && nw && old.dataset.scene === nw.dataset.scene && old.dataset.wx === nw.dataset.wx) nw.replaceWith(old);
-      else watchArt();
-      if (first) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1200); }
-    }
-    // 창 배경 색(2026-12-24): 지금 장면·날씨를 슬라이드에 적어 CSS가 배경을 바꾼다
-    const art0 = el.querySelector('.bf-art'), slide = el.closest('.slide');
-    if (art0 && slide) { slide.dataset.scene = art0.dataset.scene; slide.dataset.wx = art0.dataset.wx; }
-    if (slide && art0 && !slide.classList.contains('tint-on')) setTimeout(() => slide.classList.add('tint-on'), 1500);
-    const { h, m } = handAngles(toMin(kstHM(nowMs())));
-    el.querySelectorAll('[data-hand]').forEach((p) => p.setAttribute('transform', `rotate(${p.dataset.hand === 'h' ? h : m})`));
+    if (box.innerHTML === prev) return;
+    prev = box.innerHTML; el.innerHTML = prev;
+    for (const d of el.querySelectorAll('details')) d.open = open.has(d.dataset.f);
   };
-  // 그림이 화면 밖(아래로 굴렸을 때)이면 움직임을 멈춘다(.bf-art.off). 다시 보이면 이어서
-  let io = null;
-  function watchArt() {
-    if (io) io.disconnect();
-    const a = el.querySelector('.bf-art');
-    if (!a || typeof IntersectionObserver === 'undefined') return;
-    io = new IntersectionObserver(([e]) => a.classList.toggle('off', !e.isIntersecting));
-    io.observe(a);
-  }
+  el.addEventListener('toggle', (e) => { const f = e.target.dataset.f; if (f && e.target.isConnected) open[e.target.open ? 'add' : 'delete'](f); }, true);
   async function load() {
     if (busy) return;
     busy = true; last = Date.now();

@@ -69,7 +69,7 @@ async function check(){
   pass();                                   // ws.js 가 데이터를 불러오기 시작한다
   // 열리는 도중에 그리느라 끊기지 않게, 첫 화면이 그려질 때까지 잠깐(최대 1.2초) 기다린다
   const t0=performance.now();
-  while(performance.now()-t0<1200&&!document.querySelector('#b-brief .bf-num,#b-brief .bf-btn'))await new Promise(r=>setTimeout(r,40));
+  while(performance.now()-t0<1200&&!document.querySelector('#b-brief .td,#b-brief .bf-btn'))await new Promise(r=>setTimeout(r,40));
   return{ok:true};
 }
 

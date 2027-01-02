@@ -10,7 +10,7 @@
 // 폰·패드: 손가락으로 옆으로 밀어 넘긴다(가로 스크롤 그대로). Back/Next 버튼은 없다(2026-12-21)
 import { mountBrief } from './brief.js';
 import { mountNews } from './news.js?v=83';
-import { mountWeek } from './week.js?v=76';
+import { mountWeek } from './week.js?v=85';
 import { mountTask } from './task.js';
 import { mountFilm } from './film.js';
 
@@ -25,7 +25,7 @@ const nowMs = () => (Number.isFinite(pinned) ? pinned + (Date.now() - T0) : Date
 // ---------- 머리줄: 날짜·시계(한국 시각) ----------
 const KST = (o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', ...o });
 const fClock = KST({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const fDate = KST({ weekday: 'short', month: 'short', day: 'numeric' });
+const fDate = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' });
 const fYM = KST({ year: '2-digit', month: 'numeric' });
 let lastClock = '';
 function tick() {

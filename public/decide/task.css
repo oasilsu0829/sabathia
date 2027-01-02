@@ -1,6 +1,6 @@
 /* WS Task 화면. 깔끔하고 둥글게(2026-12-30 사용자 요청 '깔끔하게, 너무 직선만 쓰지 말고'): 선·비스듬한 면·원색 채움 없음.
    둥근 판과 알약 버튼, 세운 글자, 색은 과목 점·고리에만 작게. 가장 밝은 것은 지금 할 것의 이름과 '끝냈다' 하나 */
-#w-task{--c0:#101113;--c1:#17181b;--c2:#232529;--c3:#33363b;--w:#f3f3f1;--t:#c9cacc;--m:#8e9196;--hot:#ff7a6b;background:var(--c0);font-family:var(--text);color:var(--t)}
+#w-task{--c0:#101113;--c1:#18191c;--c2:#232529;--c3:#33363b;--w:#f3f3f1;--t:#c9cacc;--m:#8e9196;--hot:#ff7a6b;background:var(--c0);font-family:var(--text);color:var(--t)}
 #w-task .s-math{--c:#8cc0f2}#w-task .s-kor{--c:#ecb35c}#w-task .s-chem{--c:#b09af0}#w-task .s-etc{--c:#ddd48a}
 #w-task .sh{height:64px;border:0;align-items:center;padding-right:var(--pad)}
 #w-task .wt{color:var(--w);font:700 24px/1 "Inter Tight",var(--text);letter-spacing:-.02em}
@@ -20,7 +20,7 @@
 #w-task:not(.cur) .tape div{animation-play-state:paused}
 
 #w-task .board{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad) 0}
-#w-task .now,#w-task .ac{background:var(--c1);border-radius:28px}
+#w-task .now,#w-task .ac{background:var(--c1);border-radius:16px}
 /* 지금 할 것 */
 #w-task .now{padding:34px 30px 28px;display:flex;flex-direction:column;align-items:center;text-align:center}
 #w-task .ring{position:relative;width:190px;height:190px;flex:none}
@@ -73,7 +73,7 @@
 .tk-msg:empty{display:none}.tk-msg button{margin-left:8px;min-height:30px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 @media (max-width:999px){#w-task .board{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
-#w-task .sh{height:56px}#w-task .board{gap:12px;padding:10px 12px 0}#w-task .cols{grid-template-columns:minmax(0,1fr);gap:12px}
+#w-task .sh{height:56px}#w-task .board{gap:12px;padding:10px var(--pad) 0}#w-task .cols{grid-template-columns:minmax(0,1fr);gap:12px}
 #w-task .now{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 18px;padding:22px 20px 20px;text-align:left}
 #w-task .ring{width:104px;height:104px}#w-task .ring strong{font-size:28px}#w-task .now.did .ring strong{font-size:22px}
 #w-task .tx{margin:0}#w-task .now p{justify-content:flex-start;font-size:14px}#w-task .now h2{margin:4px 0 5px;font-size:22px}
